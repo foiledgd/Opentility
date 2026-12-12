@@ -29,6 +29,24 @@ run('const padSource = () => dev || travelDevice; const navigate = target => {vi
 const report = () => run('keyboardCapabilities.currentReport()');
 const menu = () => { run('sidebar()'); return nodes.get('#sidebar').innerHTML; };
 
+// Fresh workspaces are neutral; saved selections and actual device names remain intact.
+assert.equal(run('prefs.keyboard'), 'Other keyboard');
+assert.equal(run('prefs.home'), 'universal');
+assert.equal(run('view'), 'universal');
+assert.equal(run('displayModel(modelInfo())'), 'Universal keyboard');
+assert.equal(report().editing, false);
+run("prefs.keyboard='Missing model'");
+assert.equal(run('displayModel(modelInfo())'), 'Universal keyboard');
+assert.equal(run('driverHref(modelInfo())'), '');
+run("travelDevice={board:{name:'Custom connected device'},travelAvailable:false}");
+assert.equal(run('displayModel(modelInfo())'), 'Custom connected device');
+assert.equal(report().editing, false);
+run("travelDevice=null; restorePrefs({keyboard:'X68 HE',home:'gamepad'})");
+assert.equal(run('prefs.keyboard'), 'X68 HE');
+assert.equal(run('prefs.home'), 'gamepad');
+assert.equal(run('displayModel(modelInfo())'), 'Attack Shark X68 HE');
+assert.equal(run('brandOf(modelInfo())'), 'Attack Shark');
+
 for (const name of run("catalogItems.map(m => m.name)")) {
   context.keyName = name;
   run('prefs.keyboard = keyName');
