@@ -2,11 +2,9 @@
 
 Check what your keyboard supports, edit onboard keys and lighting, or turn key presses into gamepad input. Opentility works in desktop Chrome and Edge and as a Windows x64 app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Windows releases](https://github.com/foiledgd/Opentility/releases) · [Connect your keyboard](#connect-your-keyboard) · [Accounts and backups](#optional-accounts) · **v6.3.0**
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.4.0](RELEASE-NOTES.md)
 
-[![Attack Shark R68 HE showing the orange Wave effect and onboard lighting controls](https://opentility.kamiliscool.com/screenshots/6.3/verified-lighting.png)](https://opentility.kamiliscool.com/screenshots/6.3/verified-lighting.png)
-
-*Opentility 6.x screenshots use simulated USB devices and a demo account. Select any screenshot to open it at full size.*
+![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
 
 ## Connect your keyboard
 
@@ -17,68 +15,70 @@ Check what your keyboard supports, edit onboard keys and lighting, or turn key p
 
 **No USB connection?** Choose **Use any keyboard** for digital key testing, Input Lab and software remaps. A keyboard can have RGB controlled by Fn shortcuts or manufacturer software even if the browser cannot access it.
 
-| Choose your keyboard | Connect over USB |
-| --- | --- |
-| [![The keyboard directory showing Attack Shark, AULA HERO and custom layout options](https://opentility.kamiliscool.com/screenshots/6.3/directory.png)](https://opentility.kamiliscool.com/screenshots/6.3/directory.png) | [![Connection dialog with options for choosing a USB device and showing all HID devices](https://opentility.kamiliscool.com/screenshots/6.3/usb-picker.png)](https://opentility.kamiliscool.com/screenshots/6.3/usb-picker.png) |
-
 ## Optional accounts
 
 On the web or Windows, choose **Sign in → Create account**. Use a private username and password to sign in directly in Opentility. Your public Community name appears on posts. You can still edit your keyboard and share presets as a guest.
 
 **Save your login in a password manager.** There is no password recovery. If you used an account in 6.2, choose **Upgrade existing account** in the browser where you’re still signed in to keep your Community name and posts.
 
-**Account → Back up now** encrypts and saves one copy of your profiles, remaps, macros, gamepad maps and preferences. To move them, sign in on the other device and choose **Restore**. Changes stay local between backups.
+**Account → Back up now** encrypts and saves one copy of your profiles, remaps, macros, gamepad maps and preferences. To move them, sign in on the other device and choose **Restore**. Changes stay local between backups. [Account setup, upgrades and privacy](ACCOUNTS.md)
 
-| Sign in or create an account | Encrypted backups |
-| --- | --- |
-| [![The sign-in form with a private username, password and guest option](https://opentility.kamiliscool.com/screenshots/6.3/sign-in.png)](https://opentility.kamiliscool.com/screenshots/6.3/sign-in.png) | [![Demo account with a saved profile and controls to restore it or change the password](https://opentility.kamiliscool.com/screenshots/6.3/account.png)](https://opentility.kamiliscool.com/screenshots/6.3/account.png) |
+![Opentility sign-in](docs/screenshots/sign-in.png)
+
+![Opentility account and private backup controls](docs/screenshots/account.png)
 
 ## Moving from the old web address
 
-In the same browser profile, open the [previous web app](https://Opentility.kamiliscool.com/?legacy=1) and choose **Settings → Transfer settings → Export all**. On [opentility.kamiliscool.com](https://opentility.kamiliscool.com/), use **Settings → Transfer settings → Import**. The new site needs its own USB permission. Keep the old site data to manage posts made with your original guest identity.
+In the same browser profile, open the [previous web app](https://attackting.kamiliscool.com/?legacy=1) and choose **Settings → Transfer settings → Export all**. On [opentility.kamiliscool.com](https://opentility.kamiliscool.com/), use **Settings → Transfer settings → Import**. The new site needs its own USB permission. Keep the old site data to manage posts made with your original guest identity.
 
-The Windows app keeps its own local settings. Before upgrading from Opentility 5.x, export your settings and keep the backup until you’ve checked the new app.
+The Windows app keeps its own local settings. See [upgrading on Windows](win/UPGRADING.md) for the one-time move from Attackting 5.x.
 
 ## What can I edit?
 
 | Interface | Available after a successful check |
 | --- | --- |
-| Attack Shark | Main backlight checks on 50 revisions. Five X68 HE and X68 Pro HE revisions can also edit actuation, Rapid Trigger, Snappy Tappy, keymaps and per-key colours. Travel is checked separately. |
-| VIA keyboard | Read layers, download the original keymap, change a standard assignment, undo or restore a key. Lighting depends on the firmware and matching definition. |
-| Wooting | Read-only analog depth on 11 families. Selected HE models expose separate session lighting. |
-| USB LampArray | Select programmable RGB lamps and apply solid colours or gradients. **Restore device lighting** or disconnect to resume the keyboard’s own effects. |
-| Windows app | System-wide software actions and virtual Xbox controller output. Both require manual activation. The browser can preview them. |
+| Any keyboard | Digital key testing, Input Lab, editable layouts and local binding previews. These tools need no USB pairing. |
+| [VIA keyboard](VIA-HID.md) | Read layers, download the original keymap, change a standard assignment, undo or restore a key. [Lighting](VIA-LIGHTS.md) depends on the firmware and matching definition. |
+| [USB LampArray](LAMP-ARRAY.md) | Select programmable RGB lamps and apply solid colours or gradients. **Restore device lighting** or disconnect to resume the keyboard’s own effects. |
+| [Wooting](WOOTING.md) | Read-only analog depth on 11 families. Selected HE models expose separate [session lighting](WOOTING-RGB.md). |
+| [Attack Shark](ATTACK-RGB.md) | Main backlight checks on 50 revisions. Five X68 HE and X68 Pro HE revisions can also edit actuation, Rapid Trigger, Snappy Tappy, keymaps and per-key colours. Travel is checked separately. |
+| Windows app or [web gamepad helper](WEB-GAMEPAD.md) | Virtual Xbox controller output after explicit activation. The Windows app also supports reviewed system-wide software actions. |
 
-The VIA compatibility list includes 1,770 USB definitions. Of those, 896 describe standard RGB controls. These counts identify candidates for a device check. Firmware and USB mode determine what works on a particular keyboard.
+The [VIA compatibility list](VIA-Compatibility.csv) includes 1,770 [USB definitions](VIA-DEFINITIONS.md). Of those, 896 describe standard RGB controls. These counts identify candidates for a device check. Firmware and USB mode determine what works on a particular keyboard.
 
-| VIA key editing | Wooting session lighting |
+| USB connection | VIA key editing |
 | --- | --- |
-| [![ANGLE65 keyboard with a selected key, layer controls and lighting settings](https://opentility.kamiliscool.com/screenshots/6.3/via-editor.png)](https://opentility.kamiliscool.com/screenshots/6.3/via-editor.png) | [![The Sunset gradient on a Wooting 60HE+ with controls to restore device lighting](https://opentility.kamiliscool.com/screenshots/6.3/usb-lighting.png)](https://opentility.kamiliscool.com/screenshots/6.3/usb-lighting.png) |
+| ![USB device chooser and connection troubleshooting](docs/screenshots/usb-picker.png) | ![VIA editor with physical keys and layer controls](docs/screenshots/via-editor.png) |
 
 ## Find or design a layout
 
-**Choose keyboard** lists 405 models across 65 brands. Search for AULA HERO, Keychron, Wooting or a model number, or browse **Temu & budget**. The directory suggests an approximate layout for testing. Hardware access requires a separate USB check.
+**Choose keyboard** lists 405 models across 65 brands. Search by brand, model or device ID, or browse **Budget keyboards**. The directory suggests an approximate layout for testing. Hardware access requires a separate USB check.
 
 - **Add custom** creates a named keyboard. In **Key Tester → Edit layout**, change labels or key codes, hide keys and add missing keys.
 - **Import VIA** previews an unrotated VIA or QMK definition. Pair it with a matching keymap for labels and live highlighting. Use **Edit VIA** for changes to the keyboard itself.
 - **Remap** supports drag-and-drop bindings, recorded shortcuts, symbols and emoji. **Try in app** previews changes. **Global Remap** shares assignments between linked local profiles.
-- On Windows, review bindings and choose **Start actions** to enable shortcuts, mouse movement, scrolling, Discord hotkeys or OBS controls. **F12** stops output.
+- On Windows, review bindings and choose **Start actions** to enable shortcuts, mouse movement, scrolling, Discord hotkeys or OBS controls. **F12** stops output. [Setup and limits](win/REMAPPING.md)
 
-| Key Tester | Remap |
-| --- | --- |
-| [![W and D held together on a full-size keyboard in Key Tester](https://opentility.kamiliscool.com/screenshots/6.3/digital.png)](https://opentility.kamiliscool.com/screenshots/6.3/digital.png) | [![Copy and Paste assigned to the right side of an X68 HE](https://opentility.kamiliscool.com/screenshots/6.3/remap.png)](https://opentility.kamiliscool.com/screenshots/6.3/remap.png) |
+Model references cover [mainstream brands](docs/mainstream.md), [enthusiast boards](docs/enthusiast.md), [budget brands](docs/budget.md) and [Attack Shark models](Catalog-sources.md). See the [compatibility table](Compatibility.csv) and [protocol notes](Protocol-notes.txt) for revision details.
+
+## Multiple Snap Tap pairs
+
+Open **Snappy Tappy** on a supported keyboard. Enable a pair, choose **Add pair** and enable another. For example, A + D and W + S can run together, each using last-input priority. **Active pairs** shows every enabled pair and its predicted output.
+
+Select a pair to tune it, choose **Update pair** after replacing its keys, or remove it without changing the others. Each key can belong to one pair. Onboard changes save automatically and support undo; the preview only displays events received by this window. The app enables onboard controls only after a compatible device check.
 
 ## Lighting and gamepad
 
-| Flames preview | 3D gamepad |
-| --- | --- |
-| [![X68 HE showing the Flames effect and colour, brightness and speed controls](https://opentility.kamiliscool.com/screenshots/6.3/flames.png)](https://opentility.kamiliscool.com/screenshots/6.3/flames.png) | [![Interactive controller with stick bindings and a response curve](https://opentility.kamiliscool.com/screenshots/6.3/gamepad.png)](https://opentility.kamiliscool.com/screenshots/6.3/gamepad.png) |
-| Change tint, speed and brightness. Freeze a still on supported per-key RGB hardware. | Rotate the controller and try bindings in either app. Windows output uses the optional bundled ViGEmBus installer. |
+Lighting controls follow the connected keyboard’s capabilities. Change supported effects, brightness and colours; paint individual keys when the firmware exposes them. A preview alone does not change the keyboard.
 
-## Privacy and testing
+Rotate the 3D controller and assign keyboard keys to buttons, sticks and triggers. Use the Windows app directly, or connect the web app to its local Windows helper for game output. A browser alone can preview inputs but cannot create a system controller. [Web gamepad setup](WEB-GAMEPAD.md)
+
+![Interactive 3D controller with sticks, triggers and keyboard bindings](docs/screenshots/gamepad.png)
+
+## Privacy, builds and tests
 
 Profiles live in the current browser profile. Keep exported settings private because they can contain macros. Community presets are public under your Community name or a guest ID. The service excludes macros, key assignments and USB identifiers from posts.
 
-The Windows executable is unsigned. Physical keyboard and Windows driver testing is still needed.
+The [build guide](BUILD.md) covers the Windows launcher, automatic update checks and tests. The [web guide](site/README.md) covers the editor, community service and database. The Windows executable is unsigned. USB tests and hardware screenshots use simulated devices. Physical keyboard and Windows driver testing is still needed.
 
-Opentility is an independent project.
+Opentility is an independent project. See [third-party credits](app/credits.txt) and the [controller model credits](app/models/models-NOTICE.txt).

@@ -36,7 +36,7 @@ if (($#)); then
 fi
 run_check node node --test tests/test-*.cjs || status=1
 tail -n 9 "$report/node"
-for src in gamepad driver native-update; do
+for src in gamepad pad-owner driver native-update; do
   run_check "$src" native_check "$src" || status=1
 done
 if [[ -f tests/test-hostactions.c ]]; then

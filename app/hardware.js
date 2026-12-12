@@ -51,7 +51,7 @@ const hardwareTools = (() => {
       try {return await lighting(device);} catch(e){failure=e;}
     }
     if (via) return {viaDevice:via};
-    throw failure || Error('No verified USB lighting, VIA, Attack Shark or Wooting interface was found. Try wired mode or use the digital tester.');
+    throw failure || Error('No supported configuration interface responded. Try wired USB mode or use the digital tester.');
   }
   function mount(d) {
     const lamp=d.lamp;

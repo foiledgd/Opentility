@@ -13,6 +13,7 @@ const desktopPad = () =>
 const padSession = {
   active: 0,
   starting: false,
+  stopping: false,
   epoch: 0,
   group: 0,
   listen: -1,
@@ -30,6 +31,7 @@ const canReadTravel = () => !!padSource() && padSource().travelAvailable !== fal
 const wantsTravel = () => padCfg().mode !== 'digital' && canReadTravel();
 const padDriver = 'https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0';
 const padStates = {
+  busy: 'Another Opentility window owns the controller. Stop output there first.',
   missing:
     'Could not open the bundled controller library. Check your free space or download the app again.',
   driver:
@@ -52,13 +54,17 @@ function padPersist() {
     return false;
   }
 }
+// A private owner ID prevents other local browser windows replacing this output.
+const newPadOwner = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+let padOwner = newPadOwner();
+let padStartPending = null, padStopPending = Promise.resolve({ok:true, mode:0});
 async function padRequest(...args) {
   if (!desktopPad()) throw Error('Open Opentility.exe to create a Windows controller.');
   const response = await fetch('/pad', {
     method: 'POST',
     cache: 'no-store',
     credentials: 'omit',
-    headers: { 'X-Attackting': window.ATTACKTING_SESSION, 'X-Pad': args.join(',') },
+    headers: { 'X-Attackting': window.ATTACKTING_SESSION, 'X-Pad': args.join(','), 'X-Pad-Owner': padOwner },
     keepalive: args[0] === 0,
     signal: AbortSignal.timeout(4500),
   });
@@ -137,26 +143,42 @@ function refreshPad() {
   }
 }
 function stopPad(reason = '', repaint = true) {
+  if (padSession.stopping) return padStopPending;
   const was = padSession.active || padSession.starting;
   padSession.epoch++;
   padSession.active = 0;
   padSession.starting = false;
+  padSession.stopping = !!was && desktopPad();
   padSession.pose = PadMath.fresh();
   padSession.error = reason;
   padSession.buttons = {};
   padSession.travel = {};
   padSession.demo = null;
   padSession.listen = -1;
-  if (was && desktopPad()) padRequest(0).catch(() => {});
+  if (was && desktopPad()) {
+    // A Stop issued during Start must run after its response, never before it.
+    const start = padStartPending;
+    padStopPending = Promise.resolve(start).catch(() => {}).then(() => padRequest(0)).then(result => {
+      if (result.mode !== 0) throw Error('Windows did not confirm the controller stopped.');
+      return result;
+    }).catch(e => {
+      padSession.error = (reason ? reason + ' ' : '') + e.message + ' Press F12 if needed.';
+      return {ok:false, mode:-1};
+    }).finally(() => {
+      padSession.stopping = false;
+      if (repaint) refreshPad();
+    });
+  }
   if (repaint) refreshPad();
+  return padStopPending;
 }
 function padFailure(e, epoch) {
   if (epoch !== padSession.epoch) return;
   stopPad(e.message || 'Controller unavailable.');
   if (['missing', 'driver', 'client', 'target'].includes(e.status) && !dlg.open) padSetup(e.message);
 }
-async function startPad() {
-  if (padSession.starting || padSession.active) return;
+function startPad() {
+  if (padSession.starting || padSession.active || padSession.stopping) return padStartPending;
   if (!desktopPad())
     return padSetup(
       'The HTML version supports interactive preview. Windows output needs the desktop launcher.',
@@ -177,23 +199,26 @@ async function startPad() {
       'Keyboard busy',
       'Finish live sync or reconnect the keyboard before starting output.',
     );
+  // Rotate per run: a delayed Stop from a failed request cannot stop a later run.
+  padOwner = newPadOwner();
   padSession.starting = true;
   padSession.error = '';
   padSession.demo = null;
   padSession.readError = false;
   const epoch = ++padSession.epoch;
   refreshPad();
+  const run = (async () => {
   try {
+    await padStopPending;
+    if (epoch !== padSession.epoch) return;
     if (analog) {
       const probe = await padSource().travelByCode();
       if (epoch !== padSession.epoch) return;
       if (!Object.keys(probe).length) throw Error('No analog travel available.');
     }
     const start = analog ? await padRequest(1) : await padRequest(2, ...PadMath.digital(cfg));
-    if (epoch !== padSession.epoch) {
-      if (!padSession.active && !padSession.starting) await padRequest(0);
-      return;
-    }
+    if (epoch !== padSession.epoch) return;
+    if (start.mode !== (analog ? 1 : 2)) throw Error('Windows did not confirm controller creation.');
     padSession.active = start.mode;
     padSession.starting = false;
     refreshPad();
@@ -202,6 +227,10 @@ async function startPad() {
   } catch (e) {
     padFailure(e, epoch);
   }
+  })();
+  padStartPending = run;
+  run.finally(() => { if (padStartPending === run) padStartPending = null; });
+  return run;
 }
 window.addEventListener('attackting-pulse', () => {
   const epoch = padSession.epoch;
@@ -272,7 +301,7 @@ async function readPreview() {
 }
 setInterval(readPreview, 65);
 function updatePadConfig(fn, repaint = true) {
-  if (padSession.active || padSession.starting) return;
+  if (padSession.active || padSession.starting || padSession.stopping) return;
   fn(padCfg());
   const saved = padPersist();
   padSession.listen = -1;
@@ -292,7 +321,7 @@ const padGroups = [
 ];
 const padKeyName = (c) =>
   c ? byCode[c]?.label || c.replace(/^Key|^Digit/, '').replace('Numpad', 'Num ') : '—';
-const padLock = () => (padSession.active || padSession.starting ? 'disabled' : '');
+const padLock = () => (padSession.active || padSession.starting || padSession.stopping ? 'disabled' : '');
 const padBtn = (cmd, text, cls = '', locked = false) =>
   '<button type="button" class="btn ' +
   cls +
@@ -311,9 +340,9 @@ function padHeading() {
     padBtn(
       on ? 'stop' : 'start',
       icon(on ? 'close' : 'game', 17) +
-        (on ? ' Stop output · F12' : padSession.starting ? ' Starting…' : ' Start output'),
+        (on ? ' Stop output · F12' : padSession.starting ? ' Starting…' : padSession.stopping ? ' Stopping…' : ' Start output'),
       on ? 'danger' : 'primary',
-      padSession.starting,
+      padSession.starting || padSession.stopping,
     )
   );
 }

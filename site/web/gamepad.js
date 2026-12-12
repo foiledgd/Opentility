@@ -37,10 +37,11 @@ function padPersist() {
   }
 }
 function padSetup() {
-  modal('Gamepad preview',
+  modal('Keyboard to controller',
     '<p>Click a button on the controller to rebind it. Drag a stick to test its range, or drag the body to rotate the model.</p>' +
-    '<p>To send gamepad input to Windows games, export your settings and import them in Opentility for Windows. The Windows app handles the optional driver.</p>' +
-    '<div class="dlgfoot">' + btn('cancel', 'Back to preview') + windowsLink() + '</div>');
+    '<p>For games, open Opentility 6.4 or later on Windows, then choose <b>Open Windows helper</b> here. Allow this browser session in the helper and select <b>Start output</b>. Install the included controller driver if prompted.</p>' +
+    '<p>Digital output works while your game has focus. Keep both windows open; <b>F12</b> stops output. Use the Windows app directly for analog output.</p>' +
+    '<div class="dlgfoot">' + btn('cancel', 'Close') + windowsLink() + '</div>');
 }
 function refreshPad() {
   if (view === 'gamepad') {
@@ -49,6 +50,7 @@ function refreshPad() {
   }
 }
 function stopPad(reason = '', repaint = true) {
+  if (padSession.active || padSession.starting) webPadBridge.stop();
   padSession.epoch++;
   padSession.active = 0;
   padSession.starting = false;
@@ -98,7 +100,7 @@ async function readPreview() {
 }
 setInterval(readPreview, 65);
 function updatePadConfig(fn, repaint = true) {
-  if (padSession.active || padSession.starting) return;
+  if (padSession.active || padSession.starting || webPadBridge.stopping()) return;
   fn(padCfg());
   const saved = padPersist();
   padSession.listen = -1;
@@ -118,7 +120,7 @@ const padGroups = [
 ];
 const padKeyName = (c) =>
   c ? byCode[c]?.label || c.replace(/^Key|^Digit/, '').replace('Numpad', 'Num ') : '—';
-const padLock = () => (padSession.active || padSession.starting ? 'disabled' : '');
+const padLock = () => (padSession.active || padSession.starting || webPadBridge.stopping() ? 'disabled' : '');
 const padBtn = (cmd, text, cls = '', locked = false) =>
   '<button type="button" class="btn ' +
   cls +
@@ -130,8 +132,11 @@ const padBtn = (cmd, text, cls = '', locked = false) =>
   text +
   '</button>';
 function padHeading() {
-  return btn('import', 'Import presets', 'upload') +
-    padBtn('setup', icon('help', 16) + ' How to play');
+  return btn('import', 'Import presets', 'upload', '', !!padLock()) +
+    padBtn('setup', icon('help',16) + ' Setup') +
+    padBtn(padSession.active ? 'stop' : 'start', icon(padSession.active ? 'close' : 'game',17) +
+      (padSession.active ? ' Stop output · F12' : padSession.starting ? ' Starting…' : webPadBridge.stopping() ? ' Stopping…' : webPadBridge.ready() ? ' Start output' : ' Open Windows helper'),
+      padSession.active ? 'danger' : 'primary', padSession.starting || webPadBridge.stopping());
 }
 function padBindingRows() {
   const c = padCfg(),
@@ -224,10 +229,11 @@ function gamepadPanel() {
     on = p.active,
     g = p.group;
   return (
+    webPadBridge.card() +
     '<article class="pad-stage"><div class="p-top"><span class="p-stage-state ' +
     (on ? 'connected' : '') +
     '"><i></i>' +
-    (on ? 'Output active' : 'Input preview') +
+    (on ? 'Windows output active' : 'Input preview') +
     '</span><div class="pad-3d-nav"></div></div>' +
     '<div id="pad-model"><div class="pad-3d-message" role="status">Loading controller…</div></div>' +
     '<div id="pad-bars">' +
@@ -319,7 +325,7 @@ function gamepadPanel() {
       : '') +
     '<div class="pad-platform">' +
     icon('info', 15) +
-    'Preview mode · Windows app required for game output.' +
+    (on ? 'Global keyboard input · F12 stops output.' : 'Keyboard preview here · Windows helper sends input to games.') +
     '</div></article>' +
     '<article class="pad-config"><h2>' +
     (a ? 'Analog Curve' : 'Stick Response') +
@@ -428,6 +434,7 @@ document.addEventListener('click', (e) => {
     refreshPad();
   }
   if (cmd === 'setup') padSetup();
+  if (cmd === 'start') webPadBridge.start();
   if (cmd === 'stop') stopPad();
   if (cmd === 'reset')
     modal(

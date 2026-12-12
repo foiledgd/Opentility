@@ -1,0 +1,36 @@
+.overview{background:#101113;color:#b9bdc4;font-size:16px;--gold:#f9cf55;--line:#303236}
+.overview :where(header .bar,main,footer){width:min(1180px,calc(100% - 64px))}
+.overview header{background:transparent;border-bottom:1px solid #ffffff12}
+.overview .bar{min-height:78px}
+.overview .bar nav a{display:inline-flex;align-items:center;min-height:44px;font-size:.875rem}
+.app-intro{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr);align-items:center;gap:6%;padding:70px 0 58px}
+.app-copy{min-width:0}
+.app-copy h1{font-size:clamp(2rem,3.7vw,3.2rem);font-weight:850;line-height:1.13;letter-spacing:-.045em;text-wrap:initial;max-width:15ch}
+.app-description{font-size:1.05rem;line-height:1.6;margin-top:22px;max-width:42ch;color:#bfc4cd}
+.app-actions{display:flex;flex-direction:column;gap:12px;margin-top:30px;max-width:310px}
+.app-actions a{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:12px 16px;border-radius:6px;font-size:1rem;font-weight:800;text-decoration:none;transition:background .16s,color .16s}
+.download-button{background:var(--gold);color:#161719}
+.download-button:hover{background:#ffdf82;color:#161719}
+.windows-logo{flex:none;width:21px;height:21px}
+.web-button{background:transparent;border:1px solid #606773;color:#e4e7ec}
+.web-button:hover{background:#24272c;color:#fff}
+.release-note{font-size:.825rem;color:#959eaa;line-height:1.6;margin-top:13px}
+.release-note a{display:block;width:fit-content;color:#b7c0cb;text-decoration:none;padding-top:4px;min-height:32px}
+.release-note a:hover{text-decoration:underline;color:white}
+.app-screenshot{margin:0;min-width:0}
+.app-screenshot a{display:block;border-radius:10px;border:1px solid #3a3e44;overflow:hidden;box-shadow:0 18px 55px #0005}
+.app-screenshot img{display:block;width:100%;height:auto;border:0;border-radius:0}
+.app-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;border-block:1px solid var(--line);padding:26px 0 30px}
+.app-features h2{font-size:1.05rem;font-weight:800;line-height:1.4;letter-spacing:-.02em;margin:0 0 9px}
+.app-features p{font-size:.94rem;line-height:1.6;max-width:32ch;color:#b0b7c1}
+.app-compatibility{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:24px 0 12px}
+.app-compatibility p{font-size:.875rem;max-width:67ch;line-height:1.6;color:#9fa8b5}
+.app-compatibility a{font-size:.875rem;flex-shrink:0;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.app-compatibility a:hover{text-decoration:underline}
+.overview footer{margin-top:12px;padding:16px 0 26px}
+.overview footer nav{gap:8px 25px}
+.overview footer a{display:inline-flex;align-items:center;min-height:44px;font-size:.875rem}
+@media(max-width:1000px){.app-intro{gap:4%;padding-top:48px}.app-copy h1{font-size:2.4rem}.app-description{font-size:1rem}.app-actions{max-width:285px}.app-features{gap:25px}}
+@media(max-width:740px){.overview :where(header .bar,main,footer){width:calc(100% - 40px)}.app-intro{grid-template-columns:1fr;padding:32px 0 28px;gap:30px}.app-copy h1{font-size:clamp(2rem,6vw,2.6rem);max-width:19ch}.app-description{max-width:52ch;margin-top:16px}.app-actions{flex-direction:row;max-width:none;gap:12px;margin-top:24px}.app-actions a{flex:1;min-width:0;font-size:.94rem;padding-inline:12px}.release-note a{display:inline-flex;padding:0 0 0 10px;align-items:center;min-height:32px}.app-screenshot{max-width:610px}.app-features{gap:23px;padding-block:24px}.app-features h2{font-size:1rem}.app-features p{font-size:.94rem}.app-compatibility{align-items:flex-start;gap:14px;flex-direction:column;padding-top:20px}.app-compatibility a{min-height:36px}.overview footer{margin-top:8px}}
+@media(max-width:540px){.overview :where(header .bar,main,footer){width:calc(100% - 32px)}.overview .bar{min-height:64px}.overview .bar nav a:first-child{display:none}.app-copy h1{font-size:2rem;line-height:1.13;max-width:18ch}.app-description{font-size:1rem;line-height:1.55}.app-actions{flex-direction:column;gap:10px}.app-actions a{font-size:1rem;min-height:52px}.release-note{font-size:.875rem;margin-top:12px}.release-note a{display:block;padding:0;min-height:36px}.app-intro{padding-bottom:25px;gap:20px}.app-features{grid-template-columns:1fr;gap:21px}.app-features h2{margin-bottom:5px}.app-features p{max-width:100%;font-size:1rem}.app-compatibility p{font-size:.875rem}.overview footer nav{gap:4px 24px}}
+@media(prefers-reduced-motion:reduce){.overview *{transition:none!important}}

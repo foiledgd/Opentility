@@ -1,0 +1,20 @@
+Opentility keyboard showcase models
+
+Original procedural models made for Opentility. No manufacturer product
+photography, logos, purchased stock models or AI-generated imagery is included.
+The straight-down orthographic view preserves a two-dimensional keyboard UI.
+The geometry uses ANSI key widths on a 19.05 mm pitch, with separate sculpted PBT
+keycaps, doubleshot-style legends, a recessed plate and an aluminium enclosure.
+
+Layouts
+Compact 60% — 61 keys
+Everyday 75% — 82 keys
+Tenkeyless — 87 keys
+
+These are neutral layout illustrations. They do not identify a supported device
+or imply that a keyboard exposes every Opentility hardware control.
+
+Repeatable geometry and rendering are in scripts/render-showcase.py.
+The editable 75% scene is in design/opentility-keyboard.blend.
+Legends use the freely redistributable DejaVu Sans font installed on the renderer.
+See https://dejavu-fonts.github.io/License.html for the font's licence.

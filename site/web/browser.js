@@ -2,7 +2,7 @@
 // belong to the editor, and the gallery never requests access to a USB device.
 const GALLERY_ONLY = document.documentElement.hasAttribute('data-gallery') || location.hostname.split('.')[0] === 'presets';
 const EDITOR_URL = 'https://opentility.kamiliscool.com/';
-const windowsLink = () => '<a class="btn" rel="noopener noreferrer" target="_blank" href="https://github.com/foiledgd/attackting/releases/latest">' +
+const windowsLink = () => '<a class="btn" href="/downloads/Opentility-6.4.0.exe" download>' +
   icon('download', 16) + 'Windows app</a>';
 function browserBadge() {
   return '<button class="version" data-do="nav-settings" title="Browser settings">Opentility Web · v' +
@@ -82,7 +82,7 @@ async function openPresetLink() {
     const data = await PresetCode.decode(raw);
     if (!validPreset(data)) throw Error();
     if (!supportedEditor()) {
-      return explain('Choose an onboard keyboard', 'Choose a supported X68 HE model, then open the preset again.');
+      return explain('Choose a compatible keyboard', 'Select a keyboard that supports this preset format, then open the preset again. Check its available features in Keyboard check.');
     }
     if (busy || dlg.open) return;
     navigate(data.kind === 'lighting' ? 'rgb' : 'profiles');

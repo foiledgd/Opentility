@@ -18,11 +18,11 @@ static UpdateRequest update_target;
    on its asset host. Reject every other destination, including a second hop. */
 static int update_download(const WCHAR *tag,HANDLE out) {
     const WCHAR origin[]=L"https://release-assets.githubusercontent.com";
-    /* The numeric path is the immutable foiledgd/attackting repository ID. */
-    const WCHAR assets[]=L"https://release-assets.githubusercontent.com/github-production-release-asset/1493667928/";
+    /* The numeric path is the immutable foiledgd/Opentility repository ID. */
+    const WCHAR assets[]=L"https://release-assets.githubusercontent.com/github-production-release-asset/1494181793/";
     WCHAR path[160],location[8192];
     if(FAILED(StringCchPrintfW(path,ARRAYSIZE(path),
-       L"/foiledgd/attackting/releases/download/%ls/Opentility.exe",tag)))return U_INVALID;
+       L"/foiledgd/Opentility/releases/download/%ls/Opentility.exe",tag)))return U_INVALID;
     HINTERNET net=WinHttpOpen(L"Opentility-Updater/1.0",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0);
     if(!net)return U_NETWORK;
@@ -141,7 +141,7 @@ static DWORD WINAPI update_worker(void *unused) {
     if(FAILED(StringCchPrintfW(part,ARRAYSIZE(part),L"%ls.%08lx%08lx.part",exe,random[0],random[1])) ||
        FAILED(StringCchPrintfW(backup,ARRAYSIZE(backup),L"%ls.%08lx%08lx.bak",exe,random[0],random[1])) ||
        FAILED(StringCchPrintfW(msg,ARRAYSIZE(msg),
-          L"Install Opentility %ls from github.com/foiledgd/attackting?\n\n"
+          L"Install Opentility %ls from github.com/foiledgd/Opentility?\n\n"
           L"This replaces the following file after verifying the GitHub SHA-256 digest:\n%ls\n\n"
           L"Your previous version will remain beside it as a .bak file. Close and reopen Opentility "
           L"after installation to start the new version.",tag,exe)))return U_DISK;

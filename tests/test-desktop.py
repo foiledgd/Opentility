@@ -43,7 +43,8 @@ with tempfile.TemporaryDirectory() as t:
     if os.getenv('SHOTS'):
      w.wait_for_timeout(300);w.screenshot(path='study/desk-'+n+'.png')
    assert q('#rail .active').get_attribute('data-do')=='nav-keyboard'
-   assert q('#board .key').count()==66
+   assert q('[data-do="nav-universal"].active').count()==1
+   assert q('#uni-test [data-ut-key]').count()==104
    click('nav-gamepad')
    assert q('#pad-model').is_visible()
    assert q('#pad-preset option').all_text_contents()==['Standard','Racing','Platformer']

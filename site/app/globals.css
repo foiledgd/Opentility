@@ -1,0 +1,112 @@
+@font-face {
+  font-family: Nunito;
+  src: url(/nunito.woff2) format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #17191b;
+  color: #e8e9eb;
+  font:
+    550 1.05rem/1.5 Nunito,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+main {
+  width: min(540px, 90%);
+  margin: clamp(20px, 7vh, 80px) auto;
+}
+header,
+header span,
+.path {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  font-weight: 900;
+  font-size: 1.5rem;
+  letter-spacing: -0.05em;
+}
+header span {
+  margin-left: auto;
+  color: #ffd45c;
+  font-size: 0.93rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+header span:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: currentColor;
+}
+header [data-online='true'] {
+  color: #78e6bc;
+}
+section {
+  margin: 24px auto;
+  background: #212325;
+  border: 1px solid #313438;
+  border-radius: 15px;
+  padding: clamp(18px, 5vw, 34px);
+}
+h1 {
+  font-size: clamp(1.58rem, 6vw, 2.15rem);
+  margin: 22px 0 5px;
+  font-weight: 850;
+  letter-spacing: -0.045em;
+}
+p {
+  margin: 0 0 22px;
+}
+p,
+small,
+footer {
+  color: #b6bec6;
+}
+b {
+  font-weight: 790;
+  color: #f0f1f1;
+}
+.path {
+  border-top: 1px solid #363a3d;
+  gap: 18px;
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.path svg {
+  color: #ffd45c;
+  width: 26px;
+  height: 26px;
+}
+small {
+  display: block;
+  font-size: 0.96rem;
+}
+footer {
+  font-size: 0.95rem;
+  margin: 0 4px;
+}
+.keyboard {
+  background: #101113;
+  padding: 2.2%;
+  display: grid;
+  gap: clamp(2px, 0.5vw, 4px);
+  border-radius: 9px;
+}
+.keyboard div {
+  display: flex;
+  gap: clamp(2px, 0.5vw, 4px);
+  aspect-ratio: 18;
+}
+.keyboard i {
+  border-radius: 12%/18%;
+  opacity: 0.94;
+}

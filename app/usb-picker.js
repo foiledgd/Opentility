@@ -1,7 +1,7 @@
 // This in-app dialog is independent of the browser's permission bubble.
 // No enumeration of unapproved devices and no writes while listing devices.
 const usbPicker=(()=>{
-  const describe=d=>X68Device.accepts(d)?(WootingHID.matches(d)?'Wooting analog':'Attack Shark'):
+  const describe=d=>X68Device.accepts(d)?'Analog keyboard':
     ViaHID.matches(d)?'VIA': LampArray.match(d)?'USB LampArray':
     window.WootingRGB?.match(d)?'Wooting lighting':'';
   const hex=x=>Number(x||0).toString(16).toUpperCase().padStart(4,'0');

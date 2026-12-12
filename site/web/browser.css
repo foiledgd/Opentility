@@ -19,3 +19,14 @@ button:focus-visible, a:focus-visible { outline:2px solid var(--hot); outline-of
 }
 
 .standalone-gallery header a.btn,.web-info a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+/* The editor replaces this initial text once the keyboard has mounted. */
+#shell:has(.web-start){display:block}
+#shell:has(.web-start) :is(#rail,#sidebar,#overview,#top,#hint){display:none}
+#shell:has(.web-start) main{max-width:850px;height:100%;margin:auto;padding-top:7vh}
+.web-start p{max-width:68ch;line-height:1.65}
+.web-guides{margin-top:30px;padding:16px 0 4px;border-top:1px solid #35393b;color:var(--muted);font-size:.88rem}
+.web-guides p{margin:0 0 8px;line-height:1.45}
+.web-guides strong{color:var(--body)}
+.web-guides nav{display:flex;flex-wrap:wrap;gap:6px 20px}
+.web-guides a{color:var(--body);font-weight:700;text-decoration:none;padding:4px 0}
+.web-guides a:hover,.web-guides a:focus-visible{color:var(--hot);text-decoration:underline}

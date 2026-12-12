@@ -1,23 +1,27 @@
+import { editorFooter, galleryHost, head, oldHost, origin, quiet, brandHost } from '../lib/discovery';
+import { overview } from '../lib/overview';
 import shell from '../web/generated-shell';
 
 export const dynamic = 'force-dynamic';
 
 export function GET(request: Request) {
   const url = new URL(request.url);
-  if (url.hostname === 'attackting.kamiliscool.com' && url.searchParams.get('legacy') !== '1') {
-    return new Response(null, { status: 307, headers: {
-      Location: 'https://opentility.kamiliscool.com/',
+  if (url.hostname === brandHost) return overview(request);
+  if (url.hostname === oldHost && url.searchParams.get('legacy') !== '1') {
+    return new Response(null, { status: 308, headers: {
+      Location: origin+'/',
       'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'
     } });
   }
-  const gallery = url.hostname === 'presets.kamiliscool.com';
+  const gallery = url.hostname === galleryHost;
+  const index = !gallery && url.hostname !== oldHost && !url.searchParams.has('account') && !url.searchParams.has('legacy');
+  const meta = gallery ? '<title>Community presets · Opentility</title><meta name="description" content="Browse shared keyboard and lighting presets and preview them in Opentility.">'+quiet : head('home',index);
   const body = shell
     .replace('@@FLAG@@', gallery ? ' data-gallery' : '')
-    .replace('@@ROBOTS@@', gallery ? '<meta name="robots" content="noindex, nofollow, noarchive">' : '')
-    .replace('@@TITLE@@', gallery ? 'Community presets · Opentility' : 'Opentility · Keyboard configurator')
-    .replace('@@SUMMARY@@', gallery
-      ? 'Browse shared keyboard and lighting presets and preview them in Opentility.'
-      : 'Detect supported keyboard controls over USB. Edit VIA keymaps, RGB lighting and compatible magnetic keyboards.');
+    .replace('@@HEAD@@', meta)
+    .replace('@@HEADING@@', gallery?'':'<h1>Opentility keyboard configurator</h1>')
+    .replace('@@INTRO@@', gallery?'':'<article class="wide web-start"><h2>Test your keyboard or edit a layout</h2><p>Use Key Tester and Input Lab without pairing. For onboard settings, connect a wired keyboard in desktop Chrome or Edge. Opentility checks which controls the device exposes before enabling edits.</p><p>Explore custom layouts, remap keys on compatible VIA keyboards and adjust the lighting controls your connected keyboard provides.</p><p>Explore the keyboard directory and setup guides below while the editor loads.</p></article>')
+    .replace('@@RESOURCES@@', gallery?'':editorFooter);
   return new Response(body, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
@@ -27,7 +31,7 @@ export function GET(request: Request) {
       'X-Frame-Options': 'DENY',
       'Permissions-Policy': gallery ? 'hid=(), camera=(), microphone=()' : 'hid=(self), camera=(), microphone=()',
       'Content-Security-Policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; font-src 'self'; img-src 'self' data: blob:",
-      ...(gallery ? { 'X-Robots-Tag': 'noindex, nofollow, noarchive' } : {})
+      ...(!index ? { 'X-Robots-Tag': 'noindex, nofollow, noarchive' } : {})
     }
   });
 }

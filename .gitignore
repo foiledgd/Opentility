@@ -1,0 +1,15 @@
+/dist/
+/study/
+__pycache__/
+*.py[cod]
+.venv/
+.zig-cache/
+zig-out/
+node_modules/
+.env*
+*.pem
+*.bak
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

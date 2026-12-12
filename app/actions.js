@@ -256,7 +256,7 @@ function deviceDialog() {
         '</div>',
     );
   modal(
-    'Attack Shark ' + dev.board.name,
+    esc(displayModel(modelInfo())),
     '<dl><dt>Device ID</dt><dd>' +
       dev.deviceId +
       '</dd><dt>Firmware</dt><dd>' +

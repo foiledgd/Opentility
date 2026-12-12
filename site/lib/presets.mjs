@@ -2,6 +2,7 @@ import { validPreset } from './preset-schema.js';
 
 const utf8 = new TextEncoder();
 const headers = {
+  'X-Robots-Tag':'noindex, nofollow',
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
   'Access-Control-Allow-Origin': '*',

@@ -1,62 +1,72 @@
-# Opentility 6.3.0 for the browser
+# Opentility web app
 
-This directory contains the keyboard editor, the Community gallery and the services for accounts, backups and shared presets. The editor and the gallery run on one Cloudflare Worker. Each deployment uses its own D1 database.
+Keyboard testing, compatible onboard settings, community presets and optional accounts. The same editor runs in the [web app](https://opentility.kamiliscool.com/) and the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
+
+[Website](https://kamiliscool.com/) · [Windows 6.4.0](https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.4.0-Repo.zip)
 
 ## Run locally
 
-Use Node.js 22.13 or newer and npm. Run these commands in the `site` directory.
+Use Node.js 22.13 or newer. From this directory:
 
 ```sh
-npm ci
-npm test
+npm run install:ci
+npm run build
 npm run dev
 ```
 
-Open the localhost URL printed by Wrangler. The development command builds the editor and applies the SQL migrations to a local database. It does not publish anything. Wrangler stores development data in `.wrangler/`. Restart the command after editing browser source files to rebuild the assets.
+Open the localhost URL printed by the server. The development server and build run `scripts/build-browser.mjs` first to assemble the editor assets. Restart development after editing `web/` files. `npm start` previews the built Worker locally; it does not publish it.
 
-For USB editing, open the site directly in a desktop browser with WebHID and connect the keyboard by cable. The browser requires a secure context, such as localhost or HTTPS. You can also choose **Use any keyboard** to test ordinary key presses without pairing a device.
+The editor works without accounts or a database connection. Accounts and community presets require the local D1 schema described below. USB pairing needs desktop Chrome or Edge and a secure context such as localhost or HTTPS. **Use any keyboard** tests ordinary keys without USB pairing.
 
-## Build and test
+## Source map
 
-- `npm run build` compiles `web/` into hashed assets in `public/`, generates `web/generated-shell.ts` and bundles `dist/worker.mjs`. The controller viewer loads separately. Its prebuilt Three.js bundle, source entry point, model and license notices are under `web/vendor/` and `web/models/`.
-- `npm test` rebuilds the site and tests both hostnames, the Worker, the preset service and the browser modules. The service tests apply the checked-in migrations to an in-memory SQLite database. USB tests use simulated reports.
-- `npx wrangler deploy --dry-run` checks packaging and bindings after a build. It does not deploy to Cloudflare.
-
-Keep `public/favicon.svg`, `public/nunito.woff2` and `public/OFL.txt` in source control. Generated files and local database state are ignored.
-
-## Routes
-
-| Request | Behavior |
+| Path | Purpose |
 | --- | --- |
-| `GET /` | Returns the editor or the gallery, based on the hostname. |
-| `GET /status` | Returns a status page. HTTP 200 means the presets table is readable. HTTP 503 indicates a database problem. |
-| `GET /api/presets?page=1` | Lists up to 30 public presets, most recent first. |
-| `POST /api/presets` | Accepts signed actions to publish, like, unlike, report or remove a preset. |
-| `OPTIONS /api/presets` | Handles cross-origin browser requests, including requests from the desktop app. |
-| `POST /api/account` | Handles sign-in, registration, private backups, password changes and account management. |
-| `OPTIONS /api/account` | Handles cross-origin requests from the Windows app. |
+| `web/` | Browser editor, verified hardware interfaces, layouts, lighting, Snap Tap pairs and gamepad preview. |
+| `app/` | Page routes, account and preset endpoints, sitemap and robots rules. |
+| `lib/` | Account and preset services, schema validation, public guides and page metadata. |
+| `db/`, `drizzle/` | D1 schema and ordered SQL migrations. |
+| `scripts/build-browser.mjs` | Generates the editor shell, catalog and hashed browser assets. |
+| `public/` | Fonts, screenshots, model assets, cache recovery files and published downloads. |
+| `desktop/` | Windows app source, native helper, build scripts and hardware simulations. |
+| `tests/` | Browser-module, service and route tests. |
 
-The Worker delegates to `app/route.ts` for HTML and security headers, to `lib/presets.mjs` for public presets and to `lib/accounts.mjs` for accounts. Cloudflare serves files in `public/`. Keep the root free of a static `index.html` so the Worker can choose the right shell and USB permissions.
+The complete source ZIP puts the Windows source at its root and this web project in `site/`. Shared editor modules in the Windows `app/` and web `web/` directories must stay in sync.
 
-### Gallery and privacy
+## Package a Windows release
 
-The main hostname opens the editor. The dedicated gallery hostname opens Community with USB access disabled and a request to search engines to omit it from their indexes. **The gallery and its API are public.** Only publish information you want other people to see.
+Build the desktop HTML and EXE first using its `BUILD.md`, then run:
 
-You can publish as a guest or sign in to post under a public Community name. Guest actions use a key stored in the publishing browser profile. Keep the original profile and site data to remove guest posts. The API verifies signatures, checks preset contents and enforces rate limits.
+```sh
+python scripts/package-release.py --desktop-root /path/to/built/desktop/source
+```
 
-## Deploy your own copy
+The helper requires Python 3.10 or newer. It copies filtered desktop source into `desktop/` and writes the versioned EXE, complete source ZIP, release notes and `SHA256SUMS` to `public/downloads/`. Omit `--desktop-root` after building the included `desktop/` tree. In the complete source ZIP, it also detects the Windows source one directory above `site/`; `--desktop-root ..` selects it explicitly. It performs no build or deployment. ZIP entries use fixed timestamps and permissions, so identical source produces identical archives. Dependencies, generated assets, caches, environment files, private keys and existing downloads are excluded. The exported hosting configuration keeps only public binding names; the live deployment configuration is unchanged.
 
-1. Sign in with `npx wrangler login`. Choose an available Worker name in `wrangler.json` and create a new D1 database with `npx wrangler d1 create opentility-presets`.
-2. Set `database_id` in the existing `DB` binding in `wrangler.json` to the UUID Wrangler returns. Keep `migrations_dir` set to `drizzle`. Use your own account and database. No credentials or live database contents are included here.
-3. For a separate gallery, route both hostnames to the same Worker. Set the gallery hostname in `app/route.ts` and the editor URL in `web/browser.js`. Keep the gallery check in that script and the domain tests in `tests/test-web.mjs` consistent with your choices. A single editor hostname also supports the in-app community tabs.
-4. Run `npm test`, then `npm run db:remote` to apply the migrations to your selected remote database. Run `npm run deploy` when you are ready to publish.
+## Local data and tests
 
-The browser uses the same origin for `/api/presets`. If you maintain a desktop fork, update its community endpoint to use your Worker as well. To evolve the schema, edit `db/schema.ts`, run `npm run db:generate`, review the SQL and test it locally before applying it remotely.
+After the first build, apply each pending SQL file in `drizzle/` in filename order. Substitute the filename below; do not reapply a migration already used by that local database.
 
-## Optional accounts
+```sh
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_odd_madame_web.sql
+```
 
-The Worker supports direct username and password registration and sign-in through `/api/account`. Apply all included migrations to the same database as the preset service. No custom identity binding is needed for new accounts. A 6.2 migration requires the original account data and a verified session from the existing web deployment. A fresh deployment has neither.
+The remaining migrations are `0001_worried_demogoblin.sql`, `0002_ambiguous_vin_gonzales.sql` and `0003_military_random.sql`. Local data lives in `.wrangler/state`. These commands do not change the production database. Schema changes start in `db/schema.ts`; `npm run db:generate` creates SQL for review.
 
-Both clients use Web Crypto in a secure context to unlock keys locally, sign authenticated requests and encrypt new backups. The server uses a domain-separated digest of the private username for lookup. Public posts display the separate Community name. The server retains the backup timestamp and profile count. [Account setup and upgrade instructions](../ACCOUNTS.md) explain how to replace an earlier backup.
+After generating browser assets, run:
 
-For a Windows fork, set the editor origin in `app/accounts.js` and the content security policy in `app/index.html` in the repository root. Point Community at the same Worker. Keep the launcher's loopback origin consistent with the service's allowed origin. See [build and verification](../BUILD.md) for the client and service checks.
+```sh
+node --test tests/*.cjs tests/*.mjs
+```
+
+The tests use simulated USB reports and local service fixtures. They do not verify physical keyboard writes, Windows driver installation or game compatibility. Windows build and test instructions are in `desktop/BUILD.md` in this checkout, or `BUILD.md` at the root of the full source ZIP.
+
+## Hosting and connections
+
+`kamiliscool.com` serves the information and download page. `opentility.kamiliscool.com` serves the editor and guides. `presets.kamiliscool.com` serves the public gallery with a no-index directive. The older Attackting hostname redirects unless `?legacy=1` is used to export previous browser settings. Host rules and canonical URLs are in `lib/discovery.ts` and `app/route.ts`.
+
+The project uses Vinext, a Cloudflare Worker and the `DB` D1 binding declared in `.openai/hosting.json`. A build creates `dist/server/wrangler.json`. Publishing and production migrations are separate hosting operations. A fork needs its own deployment and database, plus matching hostnames, account origins and desktop endpoints. Do not copy production database contents or credentials into source control.
+
+Accounts use Opentility usernames and passwords; the editor remains available to guests. The client encrypts backups before upload. Public community posts exclude macros, key assignments and USB identifiers. Keep test accounts and fixture data separate from real accounts.
+
+For Windows game output from the web, **Gamepad → Open Windows helper** opens the local 6.4.0 app. The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See [WEB-GAMEPAD.md](../WEB-GAMEPAD.md) for setup.

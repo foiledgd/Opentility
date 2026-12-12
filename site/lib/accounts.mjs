@@ -37,6 +37,7 @@ async function parseBody(request,limit) {
 export async function serveAccount(request,db,identity={}) {
   const origin=request.headers.get('Origin'), local=origin===desktop, site=new URL(request.url);
   const headers = {
+  'X-Robots-Tag':'noindex, nofollow',
     'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'private, no-store',
     'X-Content-Type-Options':'nosniff', 'Vary':'Origin, Cookie',
     ...(local?{'Access-Control-Allow-Origin':desktop,'Access-Control-Allow-Methods':'POST, OPTIONS',

@@ -47,19 +47,50 @@ static int pad_parse(const char *r,int *v) {
     }
     return 0;
 }
+/* Per-window ownership is enforced here, rather than browser storage or locks:
+   the EXE and web helper may run in different browser profiles. */
+static char gp_owner[33];
+static int pad_owner_read(const char *r,char owner[33]) {
+    const char *found=NULL;
+    for(const char *p=r;(p=strstr(p,"\r\n"))!=NULL;){
+        p+=2;
+        if(_strnicmp(p,"X-Pad-Owner:",12))continue;
+        if(found || p[12]!=' ')return 0;
+        found=p+13;
+    }
+    if(!found)return 0;
+    for(int i=0;i<32;i++) {
+        char c=found[i];
+        if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')))return 0;
+        owner[i]=c;
+    }
+    if(found[32]!='\r'||found[33]!='\n')return 0;
+    owner[32]=0;
+    return 1;
+}
 static int pad_dispatch(SOCKET fd,const char *r) {
     int v[28]={0},n=pad_parse(r,v),ok=0;
     const char *status=NULL;
+    char owner[33]={0};
+    if(!gp_mode())gp_owner[0]=0;
     if(n==1&&(v[0]==7||v[0]==8)){status=driver_setup(v[0]==8);ok=1;}
-    else if(n==1&&v[0]==0){gp_stop();ok=1;}
-    else if(n==1&&v[0]==1)ok=gp_start(1,NULL,0);
-    else if(n==28&&v[0]==2)ok=gp_start(2,v+1,27);
-    else if(n==8&&v[0]==3)ok=gp_report(v+1,7);
-    else if(n==1&&v[0]==4)ok=gp_ping();
     else if(n==1&&v[0]==5)ok=1;
-    else if(n==2&&v[0]==6&&v[1]>=1&&v[1]<=15&&gp_mode()==1){
-        Sleep(v[1]);ok=1;
+    else if(n && (v[0]==0||v[0]==1||v[0]==2||v[0]==3||v[0]==4||v[0]==6)) {
+        if(!pad_owner_read(r,owner))status="invalid";
+        else if(gp_mode() && (strcmp(owner,gp_owner)||v[0]==1||v[0]==2))status="busy";
+        else {
+            if(n==1&&v[0]==0){gp_stop();ok=1;}
+            else if(n==1&&v[0]==1)ok=gp_start(1,NULL,0);
+            else if(n==28&&v[0]==2)ok=gp_start(2,v+1,27);
+            else if(n==8&&v[0]==3)ok=gp_report(v+1,7);
+            else if(n==1&&v[0]==4)ok=gp_ping();
+            else if(n==2&&v[0]==6&&v[1]>=1&&v[1]<=15&&gp_mode()==1){
+                Sleep(v[1]);ok=1;
+            }
+            if(ok&&(v[0]==1||v[0]==2))memcpy(gp_owner,owner,sizeof gp_owner);
+        }
     }
+    if(!gp_mode())gp_owner[0]=0;
     char body[160],head[640];
     int m=snprintf(body,sizeof body,"{\"ok\":%s,\"mode\":%d,\"status\":\"%s\"}",ok?"true":"false",gp_mode(),status ? status : gp_status());
     if(m<=0||m>=(int)sizeof body)return 0;

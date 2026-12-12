@@ -1,4 +1,4 @@
-OPENTILITY 6.3.0
+OPENTILITY 6.4.0
 Keyboard editor for desktop browsers and Windows x64
 Virtual gamepad output for Windows x64
 
@@ -16,13 +16,16 @@ to manage past Community posts. Approve USB access on the new site.
 
 WINDOWS APP
 
+Download version 6.4.0:
+https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe
+
 1. Close older Opentility windows and other keyboard configurators. Save
    the EXE in a writable folder. Use the same browser as before to keep
    access to your local profiles. You can export a copy in Settings.
-2. Run Opentility.exe. It includes the controller client and installer.
+2. Run the downloaded EXE. It includes the controller client and installer.
    The unsigned launcher opens the local app in Edge or Chrome. The app
    itself needs no installation, Python or administrator access.
-3. Quick Settings opens on a new installation. Use the left rail to
+3. Key Tester opens on a new installation. Use the left rail to
    open the controller, settings and help. Returning users keep their
    chosen launch page. Desktop and web profiles are stored separately.
 4. For USB sensor input or live editing, connect by cable. Click Connect
@@ -57,8 +60,9 @@ OPTIONAL ACCOUNTS
 
 FIND YOUR KEYBOARD
 
-• Open Choose keyboard. Search for a brand or model, such as AULA HERO
-  68 HE Pro or Wooting 60HE+. Temu & budget groups 119 models.
+• Open Choose keyboard. Search by brand or model. All brands includes
+  the full catalog; My boards shows custom layouts. Budget keyboards
+  groups lower-cost models.
 • Use Add custom for a board with its own name and layout. Key Tester
   → Edit layout lets you change legends and key codes, hide keys or add
   missing ones. These edits are saved locally for the selected keyboard.
@@ -160,7 +164,7 @@ UPDATES
   .bak remains beside it. If needed, close Opentility, move the newer EXE
   aside and rename the backup to Opentility.exe.
 • If the folder cannot be updated, download Opentility.exe from
-  https://github.com/foiledgd/attackting/releases/latest
+  https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe
 • Keyboard editing works offline. GitHub provides app updates.
   The Community preset service handles public posts and reactions.
 
@@ -262,7 +266,23 @@ WHAT WORKS ON YOUR KEYBOARD
   Settings for the actual ID, firmware and active connection.
 • This independent utility was tested with simulated devices. A physical
   keyboard, the Windows driver and games still need hands-on verification.
-  It is unaffiliated with Attack Shark and Wooting.
+  It is unaffiliated with keyboard manufacturers.
+
+WEB GAMEPAD OUTPUT
+
+1. Open Opentility 6.4 or later on this Windows PC and keep it running.
+2. In the web app, choose Gamepad > Open Windows helper.
+3. Review Allow web gamepad control? in the helper and select
+   Allow this session. This approval does not start output.
+4. Complete Gamepad > Setup in the helper if the driver is missing.
+   Return to the web app, choose Digital and select Start output.
+5. Keep both windows open and Gamepad selected. F12, Stop output,
+   Disconnect helper or closing either window stops output.
+
+The Windows helper reads mapped keys locally while your game has focus.
+The web page sends the mapping, not a stream of key presses. Browser-only
+use remains a preview. For analog output, use the Windows app directly.
+See WEB-GAMEPAD.md for setup and troubleshooting.
 
 GAMEPAD
 
@@ -286,7 +306,7 @@ GAMEPAD
    Install ViGEmBus, approve the Windows administrator prompt and finish
    the installer. Restart Windows if prompted. No separate download or
    DLL is needed. Setup checks again automatically. The EXE includes the
-   original signed ViGEmBus 1.22.0 installer. The project is retired.
+   original signed ViGEmBus 1.22.0 installer.
    Installing the system driver is optional. For keyboard settings and
    controller preview, you can leave it uninstalled.
    https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0
@@ -330,14 +350,20 @@ and choose Read keyboard. The app drops unverified onboard edits and
 reads what the board actually kept. A stopped update can leave some
 settings changed. Review Settings > Keyboard Backups if needed.
 
-SNAPPY TAPPY
+SNAPPY TAPPY — MULTIPLE PAIRS
 
-Open Snappy Tappy, pick A + D, W + S, the arrow pair or Custom, then
-turn on the Snappy Tappy switch. The last key pressed wins while both
-are down. Use Pair Preview or Play demo to see the predicted output.
-The Rapid Trigger controls in this view adjust both keys. Disabling the
-pair leaves its Rapid Trigger settings unchanged. Check the rules for
-your game or competition before enabling SOCD or macros.
+Open Snappy Tappy and enable a pair. Select Add pair and enable another;
+A + D and W + S can run at the same time. The last key pressed wins
+independently within each pair. Each key can belong to only one pair.
+
+Active pairs lists every enabled pair and its predicted output. Select
+Edit to tune one pair, or choose new keys and Update pair to replace it.
+Remove deletes only that pair. Rapid Trigger tuning affects the selected
+two keys; disabling their pair keeps their Rapid Trigger settings.
+
+Changes on a compatible connected keyboard save automatically. Wait for
+Saved live; Ctrl+Z undoes an edit. The preview only shows events received
+by this window. Check your game's rules before enabling input priority.
 
 MORE CONTROLS
 
@@ -380,6 +406,6 @@ DEVICE TOOLS
 
 For calibration, factory reset, firmware updates and settings outside
 this editor, disconnect from Opentility first. Use the official driver
-listed for your model. Travel calibration for the wired X68 HE is in
-Keyboard Settings at https://qmk.top/v4/. Reset erases onboard settings.
-Official downloads are at https://attackshark.com/pages/driver-download
+listed for your exact model and hardware revision. Settings shows a
+manufacturer support link when one is available. A factory reset erases
+onboard settings; export your readable configuration first.

@@ -33,7 +33,7 @@ action.changelog = () => {
   modal('What’s new in Opentility',
     '<section class="release-history"><h3>Version 6.1</h3>' +
     entry('usb', 'Check before editing', 'Connect to check for onboard VIA remapping and compatible RGB controls. Check again if you change firmware or switch USB modes.') +
-    entry('rgb', 'Live lighting', 'Adjust supported Attack Shark and VIA lighting, or paint a compatible USB LampArray keyboard. Controls depend on the device response.') +
+    entry('rgb', 'Live lighting', 'Adjust supported effects and brightness, or paint individual keys when the connected interface supports it.') +
     '<h3>Version 6.0</h3>' +
     entry('remap', 'Remap', 'Record a shortcut, try a new binding or link profiles to a shared remap. The Windows app can also type symbols and emoji, move the mouse and send app hotkeys.') +
     entry('keyboard', 'Keyboard check', 'Check your USB connection or use any keyboard for digital input. Unavailable settings are greyed out.') +

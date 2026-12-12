@@ -1,13 +1,13 @@
-# Opentility 6.3.0
+# Opentility 6.4.0
 
 Multi-brand keyboard configurator and Windows virtual controller. Read [START-HERE.txt](START-HERE.txt) for operation, setup, keyboard backup, and recovery. The Windows app uses Chromium's WebHID implementation. All UI assets are local.
 
 ## Support
 
 - The general picker includes 405 models across 65 brands and a custom layout editor. Digital testing and software remapping work with ordinary key presses.
-- [Attack Shark lighting](ATTACK-RGB.md) and key travel are checked independently on 50 registered revisions. Five X68 HE and X68 Pro HE revisions can use the full editor. The three wired X68 HE variants also verify zero slot and rate values, repeated sensor precision reports and blank thresholds on inactive actions.
 - [VIA editing](VIA-HID.md) uses exact USB identifiers, a readable keymap and a verified protocol. The [index](VIA-DEFINITIONS.md) has 1,770 USB definitions, including 896 candidates for [RGB checks](VIA-LIGHTS.md). A user can also load a matching VIA JSON.
 - [Wooting analog](WOOTING.md) supports 11 families. [Wooting HE lighting](WOOTING-RGB.md) and [USB LampArray](LAMP-ARRAY.md) apply temporary colours when the lighting interface passes its own checks.
+- [Attack Shark lighting](ATTACK-RGB.md) and key travel are checked independently on 50 registered revisions. Five X68 HE and X68 Pro HE revisions can use the full editor. The three wired X68 HE variants also verify zero slot and rate values, repeated sensor precision reports and blank thresholds on inactive actions.
 - See [Compatibility.csv](Compatibility.csv), [catalog sources](Catalog-sources.md) and [protocol notes](Protocol-notes.txt). Firmware and USB mode determine which settings the app can edit.
 
 ## Build
@@ -31,14 +31,14 @@ The VIA index is bundled. To rebuild it from the pinned registry, follow [VIA de
 
 The public editor runs at [opentility.kamiliscool.com](https://opentility.kamiliscool.com/). The [legacy address](https://attackting.kamiliscool.com/?legacy=1) keeps the previous browser storage accessible for export. [Transfer instructions](win/UPGRADING.md) cover the browser and Windows app.
 
-Run `npm ci` and `npm test` from `site/` with Node 22.13+. See [web setup](site/README.md) for local development and deployment. The hosted service uses the same editor, API and schema. This distribution packages the web routes in a portable Worker. It contains no production database or account credentials.
+Use Node 22.13+ in `site/`: run `npm run install:ci`, `npm run build`, then `node --test tests/*.cjs tests/*.mjs`. See [web setup](site/README.md) for local development and database setup. The web source uses Vinext and a Cloudflare Worker with D1. It contains no production database or account credentials.
 
-The browser and desktop builds each have a complete source tree. Shared feature modules in `app/` and `site/web/` must stay in sync. The web build has separate browser boot, gallery routing, static asset loading and controller preview. It omits the Windows launcher, OBS socket and update service. The offline page uses assets embedded by `build.py`. A new version needs both the Windows resource and the version constant in `site/scripts/build-browser.mjs` updated.
+The browser and desktop builds each have a complete source tree. Shared feature modules in `app/` and `site/web/` must stay in sync. The web build has separate browser boot, gallery routing, static asset loading and a local Windows gamepad connection. It omits the Windows launcher, OBS socket and update service. The offline page uses assets embedded by `build.py`. A new version needs both the Windows resource and the version constant in `site/scripts/build-browser.mjs` updated.
 
 ## Publishing a Windows update
 
 1. Set FILEVERSION, PRODUCTVERSION, FileVersion and ProductVersion in `win/app.rc` to the new version. Use a zero fourth component for the numeric Windows fields. Rebuild both targets.
-2. Commit the matching source. Publish a stable GitHub release in `foiledgd/attackting`, mark it latest and use a matching numeric tag such as `V6.3.0` or `v6.3.0`. Add release notes and attach `Opentility.exe` directly. Keep the repository public so installed clients can check for updates.
+2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V6.4.0` or `v6.4.0`. Add release notes and attach `Opentility.exe` directly. Keep the repository public so installed clients can check for updates.
 3. The update prompt checks only the latest stable release. Installation requires an exact asset name, matching download location, a GitHub SHA-256 digest and a matching Opentility x64 GUI executable. For other cases the prompt links to the release.
 4. Test the release on Windows from a previous updater-enabled installation. Verify the prompt and its cancellation path, then check replacement, the backup and the displayed version after reopening. The v5.0 launcher has no updater.
 
@@ -70,7 +70,7 @@ The Windows update worker runs on request after the startup check. It uses WinHT
 
 - app/boards.js and app/catalog.js define device capabilities and picker entries. app/shell.js handles detection, preferences, workspace transfers and diagnostics. app/universal.js displays sensor data and digital key tests.
 - app/device.js serializes reports, checks identity, normalizes modifier layouts and verifies affected settings after writes. app/extras.js protects reserved Fn positions and unknown macros. It handles shared RGB and macro data.
-- app/brands.js joins the digital catalog, AULA HERO entries and saved custom layouts. app/via.js parses selected JSON layouts locally. app/universal.js supplies the editable digital tester. Run `node compatibility.cjs` to regenerate the support table after a catalog change. Keep the expected counts in the generator current.
+- app/brands.js joins the digital catalog and saved custom layouts. app/via.js parses selected JSON layouts locally. app/universal.js supplies the editable digital tester. Run `node compatibility.cjs` to regenerate the support table after a catalog change. Keep the expected counts in the generator current.
 - app/model.js owns the editable keyboard layout and local profiles. Distances use hundredths of a millimetre. The local storage key is retained for compatibility with X68 Utility. app/sync.js groups edits, checks for external changes, backs up readable data, and pauses if verification fails.
 - app/views.js, app/actions.js and app/studio.js handle navigation and the keyboard editor. app/advanced.js, app/lighting.js and app/macros.js contain the action, lighting and recording editors.
 - app/gear.js manages the 430 ms hold, settings preview and drop interaction. app/clonekey.js checks compatibility and stale state before sending one reversible edit through the normal queue. Dynamic Keystroke thresholds, macros, remaps, switch type and paired actions are protected.
@@ -82,9 +82,19 @@ The Windows update worker runs on request after the startup check. It uses WinHT
 
 ## RGB, profiles and Input Lab
 
-The full X68 colour editor saves complete lighting settings. A local history keyed by profile, or by device revision and onboard slot, restores the last values of each preset. The keyboard receives the selected effect only. app/gradient.js renders local previews and commits a zone through one normal per-key edit. app/transfer.js compares source settings with the active profile before merging selected groups. app/lab.js uses focused input events for overlap, gap and tap statistics. The comparison options in Input Lab have no effect on games.
+On interfaces with the full colour editor, lighting settings save onboard. A local history keyed by profile, or by device revision and onboard slot, restores the last values of each preset. The keyboard receives the selected effect only. app/gradient.js renders local previews and commits a zone through one normal per-key edit. app/transfer.js compares source settings with the active profile before merging selected groups. app/lab.js uses focused input events for overlap, gap and tap statistics. The comparison options in Input Lab have no effect on games.
 
 Analog gamepad mode includes an optional deeper-key rule for opposing sticks and D-pad controls. It compares real travel for each active pair with a 0.03 mm neutral band. Only the virtual gamepad receives the result.
+
+## Multiple Snappy Tappy pairs
+
+`app/advanced.js` manages symmetric, disjoint pairs in the existing per-key `advanced` profile field. Adding, updating or removing one pair preserves the others. Each key can have one partner; reserved keys and conflicting advanced actions remain protected. The active-pair preview evaluates each pair independently from focused keyboard events. Previewing never writes to a device. Native settings still pass through the normal compatibility check, live-save queue, readback verification and undo path.
+
+## Web gamepad connection
+
+The browser opens the existing loopback Windows app only on a user click. `site/web/web-pad-bridge.js` and `app/web-bridge.js` exchange a bounded digital mapping and session commands using exact origin, window and random session checks. The Windows helper requires session approval before output can start. The native session token stays in the local app, and controller status becomes active only after native confirmation. See [web gamepad setup](WEB-GAMEPAD.md).
+
+The helper samples digital keys on Windows while the game has focus. It does not stream keyboard events to the website. Browser analog input remains a preview; analog game output uses the Windows app directly. Stop, F12, disconnection and connection expiry release output. The loopback API remains restricted to the local app.
 
 ## Keyboard and gamepad rendering
 
