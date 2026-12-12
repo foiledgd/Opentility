@@ -19,7 +19,7 @@ import stat
 import tempfile
 import zipfile
 
-VERSION = "6.4.0"
+VERSION = "6.4.1"
 SKIP_DIRS = {
     ".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv", "env",
     ".pytest_cache", ".mypy_cache", ".ruff_cache", ".cache", ".zig-cache", "zig-out",
