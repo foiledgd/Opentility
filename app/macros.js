@@ -101,6 +101,86 @@ function macroChanges(a, b) {
 function macNamesKey() {
   return 'x68.macronames.' + (current === 'device' ? 'board-' + dev?.deviceId : current);
 }
+function macDraftsKey() {
+  return 'opentility.macro-drafts.v1.' +
+    (current === 'device' ? 'board-' + dev?.deviceId + '-' + base.firmware : current);
+}
+function macDrafts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(macDraftsKey()) || '{}');
+    return sanitizeMacros(saved);
+  } catch { return {}; }
+}
+function macKeepDraft(slot, record) {
+  const saved = macDrafts();
+  saved[slot] = macNormal(record);
+  // Save before entering the live USB queue. Reading the keyboard resets the
+  // onboard patch, but must never discard a user's unconfirmed sequence.
+  localStorage.setItem(macDraftsKey(), JSON.stringify(saved));
+}
+function macForgetDraft(slot) {
+  const saved = macDrafts();
+  delete saved[slot];
+  localStorage.setItem(macDraftsKey(), JSON.stringify(saved));
+}
+function macDraftNotice(s, saved) {
+  const m = saved[macSlot];
+  if (!m) return '';
+  if (!eq(m, s.macros[macSlot]))
+    return '<div class="mac-warning" role="status"><p>A local draft is available. Restore it to retry saving.</p>' +
+      macBtn('restore', 'Restore draft', 'undo', '', s.macros[macSlot].locked) +
+      macBtn('discard', 'Discard draft') + '</div>';
+  return typeof failedSync !== 'undefined' && failedSync
+    ? '<p class="mac-warning" role="status">Live save paused. This macro is kept on this computer. After reading the keyboard, select this slot and restore the draft.</p>'
+    : '';
+}
+function macReadFormatControl() {
+  return dev?.macroReadFormat
+    ? '<div class="mac-options">' + macBtn('readformat',
+      'Read format: ' + (dev.macroReadFormat === 'block' ? 'X68 compatibility' : 'Standard')) + '</div>'
+    : '';
+}
+function macReadFormatDialog() {
+  if (!dev?.macroReadFormat) return;
+  modal('V504 macro read format',
+    '<p>If a macro cannot be verified, try compatibility readback. This rereads the keyboard without writing.</p>' +
+    '<p>This only reads the keyboard. Local profiles and macro drafts are kept; pending onboard edits are discarded. Reconnecting starts with Standard again.</p>' +
+    '<div class="dlgfoot">' + macBtn('format-indexed', 'Standard') +
+    macBtn('format-block', 'X68 compatibility', '', 'primary') + '</div>');
+}
+async function macSetReadFormat(format) {
+  if (!dev?.macroReadFormat || !['indexed', 'block'].includes(format)) return false;
+  if (busy || syncing()) {
+    explain('Keyboard is busy', 'Wait for the current keyboard operation to finish before changing the read format.');
+    return false;
+  }
+  try {
+    for (const [slot, record] of Object.entries(active().patch.macros || {})) macKeepDraft(slot, record);
+  } catch {
+    explain('Macro draft could not be saved', 'Enable local storage before re-reading the keyboard. Your current edits have been left in place.');
+    return false;
+  }
+  const d = dev, slot = macSlot;
+  pending(true, 'Reading every macro slot…');
+  try {
+    const fresh = await d.setMacroReadFormat(format);
+    if (dev !== d) return false;
+    base = fresh;
+    syncReset();
+    current = 'device';
+    freshEdits();
+    macSlot = slot;
+    macContext = macContextKey(base);
+    return true;
+  } catch (error) {
+    failedSync = error.message || 'The macro slots could not be read.';
+    explain('Macro read failed', failedSync + ' Your local macro drafts are still available.');
+    return false;
+  } finally {
+    pending(false);
+    render();
+  }
+}
 function macName(i) {
   try {
     return (
@@ -188,7 +268,7 @@ function macCanAssign(s, i) {
 }
 function macrosPaint(s) {
   if (view !== 'macros') return;
-  const context = current + '-' + s.slot + '-' + s.firmware + '-' + (dev?.deviceId || 0);
+  const context = macContextKey(s);
   if (macContext !== context) {
     macContext = context;
     macLayer = 'map';
@@ -214,6 +294,9 @@ function macrosPaint(s) {
     }
     if (reserved) cap.style.setProperty('--key', '#202225');
   }
+}
+function macContextKey(s) {
+  return current + '-' + s.slot + '-' + s.firmware + '-' + (dev?.deviceId || 0);
 }
 function macrosKey(i, e) {
   if (view !== 'macros' || busy || macSession || !byId[i]) return;
@@ -277,7 +360,8 @@ function macRows(m) {
 }
 function macrosPanel(s) {
   if (!s.macros)
-    return '<article class="wide"><h2>Macro slots unavailable</h2><p>This keyboard did not return readable macro data. Close other drivers, reconnect and try again.</p></article>';
+    return '<article class="wide"><h2>Macro slots unavailable</h2><p>This keyboard did not return readable macro data. Close other drivers, reconnect and try again.</p>' + macReadFormatControl() + '</article>';
+  const saved = macDrafts();
   const m = s.macros[macSlot],
     locked = !!m.locked,
     empty = !m.events.length;
@@ -297,6 +381,7 @@ function macrosPanel(s) {
         (j === macSlot) +
         '" title="' +
         esc(macName(j)) +
+        (saved[j] && !eq(saved[j], v) ? ' · Local draft available' : '') +
         (v.events.length ? ' · Drag onto a key' : '') +
         '" draggable="' +
         !!v.events.length +
@@ -306,6 +391,7 @@ function macrosPanel(s) {
         (v.events.length ? 'used' : '') +
         '">' +
         (v.locked ? icon('save', 14) : 'M' + (j + 1)) +
+        (saved[j] && !eq(saved[j], v) ? ' · Draft' : '') +
         '</button>',
     )
     .join('');
@@ -314,6 +400,7 @@ function macrosPanel(s) {
     '<article class="mac-assignment"><h2>Shared macro slots</h2><div class="mac-slots">' +
     slots +
     '</div>' +
+    macReadFormatControl() +
     '<div class="mac-label"><label for="mac-layer">Trigger</label><strong>' +
     esc(key && i !== 59 ? key.name : 'Select a key') +
     '</strong></div>' +
@@ -373,6 +460,7 @@ function macrosPanel(s) {
     record +
     macIcon('delete', 'Delete macro', 'trash', locked || empty) +
     '</div>' +
+    macDraftNotice(s, saved) +
     (locked
       ? '<div class="mac-blank">' +
         icon('save', 30) +
@@ -402,7 +490,13 @@ function macCommit(record, { end = false } = {}) {
   } catch (err) {
     explain('Check your sequence', err.message);
     render();
-    return;
+    return false;
+  }
+  try { macKeepDraft(macSlot, clean); }
+  catch {
+    explain('Macro draft could not be saved',
+      'Local storage is full or unavailable. The macro has not been sent to the keyboard. Free some space or enable storage, then try again.');
+    return false;
   }
   const previous = $('#mac-steps')?.scrollTop || 0;
   edit((p) => {
@@ -410,6 +504,28 @@ function macCommit(record, { end = false } = {}) {
   });
   const list = $('#mac-steps');
   if (list) list.scrollTop = end ? list.scrollHeight : previous;
+  return eq(active().patch.macros?.[macSlot], clean);
+}
+let macInputSubmit = null;
+function macInputModal(title, body, label, build) {
+  const profile = active(), slot = macSlot;
+  modal(title, body + '<p id="mac-input-error" role="alert" hidden></p>' +
+    '<div class="dlgfoot">' + macBtn('inputcancel', 'Cancel') +
+    macBtn('submit', label, '', 'primary') + '</div>');
+  macInputSubmit = () => {
+    if (active() !== profile || macSlot !== slot || !$('#mac-input-error')) return;
+    let record;
+    try {
+      record = macNormal(build());
+      state({ ...profile.patch, macros: { ...profile.patch.macros, [slot]: record } });
+    } catch (error) {
+      const message = $('#mac-input-error');
+      message.textContent = error.message;
+      message.hidden = false;
+      return;
+    }
+    if (macCommit(record, { end: true }) && $('#mac-input-error')) dlg.close();
+  };
 }
 function macUnassign(p, i, layer) {
   // Where a previous ordinary remap is available restore it. Otherwise the
@@ -452,6 +568,10 @@ function macDelete() {
         (p.macros ??= {})[macSlot] = macEmpty();
         for (const b of used) macUnassign(p, b.i, b.layer);
       });
+      if (!state().macros[macSlot].events.length) {
+        try { macForgetDraft(macSlot); }
+        catch { explain('Draft not removed', 'Local storage is unavailable. The previous local draft is still available.'); }
+      }
     },
     true,
   );
@@ -570,10 +690,12 @@ function macInt(t) {
   return clamp(Math.round(Number(t.value) || 1), +t.min, +t.max);
 }
 function macActionClick(op) {
+  const [kind, n, id] = op.split('-');
+  if (kind === 'readformat') return macReadFormatDialog();
+  if (kind === 'format') return macSetReadFormat(n);
   const s = state();
   if (!s.macros) return;
-  const [kind, n, id] = op.split('-'),
-    index = +n,
+  const index = +n,
     m = clone(s.macros[macSlot]);
   if (kind === 'slot') {
     macSlot = index;
@@ -585,7 +707,19 @@ function macActionClick(op) {
     macrosKey(+id);
     return;
   }
+  if (kind === 'submit') return macInputSubmit?.();
+  if (kind === 'inputcancel') return dlg.close();
+  if (kind === 'discard') {
+    try { macForgetDraft(macSlot); render(); }
+    catch { explain('Draft not removed', 'Local storage is unavailable. Try again after enabling storage.'); }
+    return;
+  }
   if (m.locked) return;
+  if (kind === 'restore') {
+    const record = macDrafts()[macSlot];
+    if (record) macCommit(record, { end: true });
+    return;
+  }
   if (kind === 'delete') return macDelete();
   if (kind === 'bind' || kind === 'unbind') return macBind(kind === 'unbind');
   if (kind === 'record') return macStart(m);
@@ -604,7 +738,7 @@ function macActionClick(op) {
       },
     );
   if (kind === 'add')
-    return modal(
+    return macInputModal(
       'Add a key or click',
       '<label for="mac-which">Key or mouse button</label>' +
         macKeysHtml(4) +
@@ -615,31 +749,26 @@ function macActionClick(op) {
         ' ms</div>',
       'Add',
       () => {
-        m.events.push(
+        const next = clone(m);
+        next.events.push(
           ...macTap(
             +$('#mac-which').value,
             macInt($('[data-macro-value="hold"]')),
             macInt($('[data-macro-value="gap"]')),
           ),
         );
-        macCommit(m, { end: true });
+        return next;
       },
     );
   if (kind === 'text')
-    return modal(
+    return macInputModal(
       'Add text',
       '<textarea id="mac-text" maxlength="62" aria-label="Macro text" placeholder="Type a short phrase"></textarea><small>US keyboard layout. Each letter uses at least two events.</small>',
       'Add',
       () => {
-        try {
-          const add = macText($('#mac-text').value);
-          if (add.length) {
-            m.events.push(...add);
-            macCommit(m, { end: true });
-          }
-        } catch (err) {
-          explain('Text unavailable', err.message);
-        }
+        const next = clone(m);
+        next.events.push(...macText($('#mac-text').value));
+        return next;
       },
     );
   if (kind === 'fixed')
