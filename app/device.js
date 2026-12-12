@@ -144,6 +144,7 @@ SOFTWARE.
     [255, 0, 255],
   ];
   const ledWhite = [250, 255, 250];
+  const lightOptionLimit = (effect) => effect === 4 ? 3 : [7, 11, 12, 15].includes(effect) ? 1 : 0;
   const normalizeLED = (rgb) => (equal(rgb, ledWhite) ? [255, 255, 255] : rgb);
   const lightValue = (l) => [l.effect, l.speed, l.bright, l.rainbow, l.option, ...normalizeLED(l.rgb)];
   const switchSupported = (id, code) => inside(code, 0, 5) || ([2901, 2902].includes(id) && code === 46);
@@ -156,6 +157,7 @@ SOFTWARE.
     inside(o.swap, 0, 1);
   const same = (a, b) =>
     a.firmware === b.firmware && units(a) === units(b) &&
+    (a.macroReadFormat || 'indexed') === (b.macroReadFormat || 'indexed') &&
     a.slot === b.slot &&
     a.rate === b.rate &&
     equal(optionBytes(a.options), optionBytes(b.options)) &&
@@ -445,6 +447,8 @@ SOFTWARE.
     checkShape(a);
     checkShape(b);
     requireValue(a.firmware === b.firmware, 'The firmware versions do not match.');
+    requireValue((a.macroReadFormat || 'indexed') === (b.macroReadFormat || 'indexed'),
+      'Change the macro read format separately, then read the keyboard again.');
     requireValue(units(a) === units(b), 'The keyboard precision does not match the backup.');
     requireValue(
       defaultMatches(b.map) >= 40,
@@ -508,6 +512,10 @@ SOFTWARE.
         original || b.light.effect !== 13 || (!b.light.rainbow && b.light.option === 0),
         'Custom lighting requires the keyboard’s existing colour map.',
       );
+      requireValue(
+        original || b.light.effect > 19 || b.light.option <= lightOptionLimit(b.light.effect),
+        'Unsupported direction for this lighting effect.',
+      );
     }
   }
   function edits(a, b) {
@@ -546,6 +554,8 @@ SOFTWARE.
 
   class X68Device {
     #tail = Promise.resolve();
+    #queued = 0;
+    #macroReadFormat = 'indexed';
     #firmware = '';
     #deviceId = null;
     #board = null;
@@ -568,6 +578,33 @@ SOFTWARE.
     }
     get deviceId() {
       return this.#deviceId;
+    }
+    get macroReadFormat() {
+      return plainX68(this.#deviceId) && this.#firmware === 'V504' && this.#board?.writable
+        ? this.#macroReadFormat : null;
+    }
+    async setMacroReadFormat(format) {
+      requireValue(this.macroReadFormat !== null && ['indexed', 'block'].includes(format),
+        'Macro read format is only selectable for X68 HE V504.');
+      requireValue(this.#queued === 0, 'Wait for the current keyboard operation to finish.');
+      return this.#queue(async () => {
+        const previous = this.#macroReadFormat;
+        this.#macroReadFormat = format;
+        this.#latest = null;
+        this.#known = [];
+        try {
+          // Always reload all slots with one consistent addressing scheme.
+          // This is read-only and does not assign or send a macro.
+          const fresh = await this.#read();
+          requireValue(fresh.macros?.length === 8, 'The keyboard did not return all macro slots.');
+          return fresh;
+        } catch (error) {
+          this.#macroReadFormat = previous;
+          this.#latest = null;
+          this.#known = [];
+          throw error;
+        }
+      });
     }
     get board() {
       return this.#board;
@@ -671,10 +708,11 @@ SOFTWARE.
     }
     #queue(task) {
       if (this.#closing) return Promise.reject(new Error('Keyboard disconnected.'));
+      ++this.#queued;
       const next = this.#tail.then(() => {
         requireValue(!this.#timedOut && this.device.opened, 'Keyboard unavailable. Connect again.');
         return task();
-      });
+      }).finally(() => { --this.#queued; });
       this.#tail = next.catch(() => {});
       return next;
     }
@@ -808,6 +846,8 @@ SOFTWARE.
     }
     #adapter(slots) {
       return {
+        deviceId: this.#deviceId,
+        macroReadFormat: this.#macroReadFormat,
         slots: [...slots],
         keys: [...KEYS],
         packet,
@@ -1007,6 +1047,7 @@ SOFTWARE.
         reference.firmware === firmware &&
         this.#slots;
       const s = partial ? structuredClone(reference) : { firmware, slot, precision: this.#travelFactor };
+      if (this.macroReadFormat !== null) s.macroReadFormat = this.#macroReadFormat;
       const touched = new Set(operations?.map((op) => op.key));
       const needs = (...keys) => !partial || keys.some((k) => touched.has(k));
       const advanced = needs('mode', 'snap', 'dks', 'mt', 'actions', 'layers');
@@ -1137,8 +1178,12 @@ SOFTWARE.
         });
       s.rate = RATE[(await this.#query(0x83))[2]];
       const led = await this.#query(0x87);
+      const ledAgain = await this.#query(0x87);
+      requireValue(equal(led.slice(1, 8), ledAgain.slice(1, 8)),
+        'Keyboard lighting changed while reading. Close other lighting software and read it again.');
       const flag = led[4] & 15,
         music = led[1] === 20 || led[1] === 22;
+      requireValue(flag <= 8, 'Unknown keyboard colour mode. Read the keyboard again.');
       const fixed = led[1] !== 13 && led[1] !== 21 && !music && led[1] <= 24 && flag < 7;
       s.light = {
         effect: led[1],
@@ -1303,6 +1348,11 @@ SOFTWARE.
         requireValue(units(a) === this.#travelFactor && units(b) === this.#travelFactor,
           'This backup uses a different keyboard precision.');
         // A v1 backup predates the optional settings. Preserve those columns.
+        if (restore) {
+          // Read addressing belongs to this connection, never to a backup.
+          if (a.macroReadFormat) b.macroReadFormat = a.macroReadFormat;
+          else delete b.macroReadFormat;
+        }
         if (restore)
           for (const key of [...optionalFields, 'options', 'macros', 'fn', 'colors']) {
             if (!Object.hasOwn(b, key) && Object.hasOwn(a, key)) b[key] = structuredClone(a[key]);

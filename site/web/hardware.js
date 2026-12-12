@@ -189,7 +189,7 @@ const hardwareTools = (() => {
         grid.classList.toggle('rainbow',rainbow.checked && +mode.value>0);
         grid.style.opacity=.35+.65*(n?+bright.value/4:0);
       }
-      const colorDisabled=locked || (lamp?!state.selection.size:(!+mode.value||+mode.value===3));
+      const colorDisabled=locked || !!(lamp&&!state.selection.size);
       for(const el of [colour,hex,...panel.querySelectorAll('[data-hw-paint]')]) el.disabled=colorDisabled;
     }
     function lampFrame() {
@@ -256,7 +256,15 @@ const hardwareTools = (() => {
     if(direction)direction.onchange=()=>send();
     function paint(value){
       colour.value=value;
-      if(lamp)mode.value='solid';else rainbow.checked=false;
+      if(lamp)mode.value='solid';
+      else {
+        // Neon cycles colours in firmware. Switch to its fixed-colour
+        // counterpart, just as the full editor does, when picking a colour.
+        if(+mode.value===3)mode.value='2';
+        else if(!+mode.value)mode.value='1';
+        rainbow.checked=false;
+        if(!+bright.value)bright.value='4';
+      }
       send();
     }
     colour.onchange=()=>paint(colour.value);

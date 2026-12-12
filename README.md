@@ -2,7 +2,7 @@
 
 Check what your keyboard supports, edit onboard keys and lighting, or turn key presses into gamepad input. Opentility works in desktop Chrome and Edge and as a Windows x64 app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.4.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.4.1](RELEASE-NOTES.md)
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
 

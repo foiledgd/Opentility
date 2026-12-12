@@ -119,7 +119,7 @@
       if (delay < 128) out.push(hid, flag | delay);
       else out.push(hid, flag, delay & 255, delay >>> 8);
     }
-    // Clear the previous tail even for an exact multiple of 56 bytes.
+    // Zero termination is included where it fits in the final populated page.
     return [...out, 0, 0, 0, 0];
   }
   function sameMacro(a, b) {
@@ -135,9 +135,12 @@
       })
     );
   }
-  // V303 returns the n-th block for assignment 2*n. Later versions use the
-  // regular Gen2 indexed read. Verify the content before binding any key.
-  const readIndex = (s, i) => (s.firmware === 'V303' ? i : 2 * i);
+  // The documented V303 read blocks differ from assignment addresses.
+  // V504 can be explicitly switched to block reads for this connection.
+  // Never infer the format from a matching neighbouring macro.
+  const readIndex = (io, s, i) =>
+    s.firmware === 'V303' || (s.firmware === 'V504' &&
+      [2270, 2472, 2902].includes(io.deviceId) && io.macroReadFormat === 'block') ? i : 2 * i;
   function matchesEcho(raw, header) {
     for (let p = 0; p < raw.length / 64; p++) {
       if (!header.every((v, j) => raw[64 * p + j] === v) || raw[64 * p + header.length] !== p)
@@ -158,7 +161,7 @@
   }
   async function readMacro(io, s, i) {
     check(between(i, 0, MACROS - 1), 'Invalid macro block.');
-    const raw = await rawPages(io, [0x8b, readIndex(s, i)], 4);
+    const raw = await rawPages(io, [0x8b, readIndex(io, s, i)], 4);
     return decodeMacro(raw);
   }
   async function read(io, s, reference, operations) {
@@ -289,18 +292,33 @@
     check(between(i, 0, MACROS - 1), 'Unknown macro slot.');
     const m = s.macros[i],
       data = encodeMacro(m);
-    for (let start = 0; start < data.length; start += 56) {
-      const final = Number(start + 56 >= data.length);
+    // Match the manufacturer sender: commit on the final populated page.
+    // An extra all-zero final page is not a second macro data page. Clearing
+    // an empty slot is the one case that deliberately sends an all-zero page.
+    const pages = Math.max(1, Math.ceil((m.events.length ? encodedLength(m) : 0) / 56));
+    for (let page = 0; page < pages; page++) {
+      const start = page * 56;
+      const final = Number(page === pages - 1);
       const packet = io.packet([0x0b, 2 * i, start / 56, 56, final], data.slice(start, start + 56));
       await io.send(packet, 45);
     }
     // Give the flash controller time to expose the new macro. Do not issue
     // any mapping that references it until the entire sequence is verified.
+    let lastError = null;
     for (let attempt = 0; attempt < 6; attempt++) {
       await io.pause(400);
-      if (sameMacro(m, await readMacro(io, s, i))) return;
+      try {
+        if (sameMacro(m, await readMacro(io, s, i))) return;
+      } catch (error) {
+        if (error?.stale || ['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(error?.name))
+          throw error;
+        // Flash commits may temporarily stall reads. Retry a read, never the
+        // write, and never bind a key until the complete sequence is confirmed.
+        lastError = error;
+      }
     }
-    throw new Error('Macro ' + (i + 1) + ' could not be verified. Assignment stopped.');
+    throw new Error('Macro ' + (i + 1) + ' could not be verified. Assignment stopped.' +
+      (lastError ? ' ' + lastError.message : ''));
   }
   async function writeColors(io, s) {
     // Gen2 uses exactly 126 triples on the wire. Skip the last two unused

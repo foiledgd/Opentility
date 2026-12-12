@@ -25,7 +25,7 @@ const stylePath = emit('styles','css',transformSync(css,{loader:'css',minify:tru
 const viewerPath = emit('viewer','js',src('vendor/viewer.min.js'));
 const modelPath = emit('controller','glb',readFileSync('web/models/pad.glb'));
 const assets = {
-  APP_VERSION:'6.4.0',
+  APP_VERSION:'6.4.1',
   MARK:read('public/favicon.svg').replace('#FFD45C','currentColor'),
   LICENSES:[src('credits.txt'),read('public/OFL.txt'),src('vendor/THREE-LICENSE.txt')].join('\n'),
   VIEWER_URL:viewerPath,

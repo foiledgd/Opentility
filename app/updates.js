@@ -1,7 +1,12 @@
 // Only the public release metadata is read on launch. Installation is an
 // explicit, separate action handled by the authenticated Windows bridge.
 const updates = (() => {
-  const api = 'https://api.github.com/repos/foiledgd/Opentility/releases/latest';
+  // The repository ID survives a rename. Keep it aligned with the repository
+  // pinned by the native download verifier; never accept an endpoint from data.
+  const apis = [
+    'https://api.github.com/repositories/1494181793/releases/latest',
+    'https://api.github.com/repos/foiledgd/Opentility/releases/latest',
+  ];
   const releases = 'https://github.com/foiledgd/Opentility/releases';
   const setting = 'attackting.updates.enabled';
   const pretty = (v) => 'v' + v.replace(/^v/i, '').replace(/^(\d+\.\d+)\.0$/, '$1');
@@ -25,6 +30,7 @@ const updates = (() => {
     checking = false,
     release = null,
     message = '',
+    problem = false,
     updated = false;
   let installing = false,
     timer = 0,
@@ -69,6 +75,7 @@ const updates = (() => {
       '<span role="status">' +
       esc(text) +
       '</span><div class="buttons">' +
+      (problem && !release ? link(releases, 'Download manually') : '') +
       (release ? btn('up-details', 'View update', 'download', 'primary', installing) : '') +
       btn('up-check', 'Check now', 'refresh', '', updated || checking || installing) +
       '</div>'
@@ -148,31 +155,52 @@ const updates = (() => {
     pop = false;
     details();
   }
+  async function latest(signal) {
+    for (const [index, api] of apis.entries()) {
+      const response = await fetch(api, {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json' },
+        signal,
+        priority: 'low',
+        redirect: 'error',
+      });
+      if (response.ok) {
+        try {
+          return await response.json();
+        } catch (error) {
+          if (signal.aborted) throw error;
+          throw Error('GitHub returned invalid release information. Try again later.');
+        }
+      }
+      // Some proxies only allow GitHub's named repository route. Do not retry
+      // a rate limit or an offline check against the same host.
+      if ([404, 410].includes(response.status) && index + 1 < apis.length) continue;
+      if (
+        response.status === 429 ||
+        (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')
+      )
+        throw Error('GitHub rate limit reached. Try again later or download manually.');
+      if ([404, 410].includes(response.status))
+        throw Error('No published Opentility release was found. Open GitHub releases to check.');
+      if (response.status === 403)
+        throw Error('GitHub blocked the update check. Try again later or download manually.');
+      throw Error('GitHub update check failed (HTTP ' + response.status + '). Try again later.');
+    }
+  }
   async function check(manual = false) {
     if (updated || installing) return;
     if (manual) userCheck = true;
     if (checking) return;
     checking = true;
     message = '';
+    problem = false;
     repaint();
     const controller = (request = new AbortController());
     const timeout = setTimeout(() => controller.abort(), 8500);
     try {
-      const response = await fetch(api, {
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        cache: 'no-store',
-        signal: controller.signal,
-        priority: 'low',
-        redirect: 'error',
-      });
-      if (!response.ok)
-        throw Error(
-          [403, 429].includes(response.status)
-            ? 'GitHub rate limit reached. Try again later.'
-            : 'Could not reach the latest release.',
-        );
-      const data = await response.json();
+      const data = await latest(controller.signal);
       if (controller.signal.aborted) return;
       release = readRelease(data);
       message = release
@@ -182,9 +210,12 @@ const updates = (() => {
       if (release && (enabled || userCheck)) pop = true;
     } catch (e) {
       if (controller.signal.aborted && !enabled && !userCheck) return;
-      message = /^GitHub rate|^Could not reach|^No supported/.test(e.message)
-        ? e.message
-        : 'Update check unavailable. Try again when online.';
+      problem = true;
+      message = controller.signal.aborted
+        ? 'Update check timed out. Try again or download manually.'
+        : /^(?:GitHub |No published Opentility |No supported stable release)/.test(e.message)
+          ? e.message
+          : 'Update check unavailable. Check your internet connection or download manually.';
       if (userCheck) toast('Could not check for updates', message);
     } finally {
       clearTimeout(timeout);

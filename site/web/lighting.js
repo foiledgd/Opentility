@@ -626,7 +626,8 @@ const {
     }
     rememberFX(old);
     const updated = { ...old, ...delta };
-    if (updated.option > 3 || updated.effect === 13) updated.option = 0;
+    const optionCount = lightOptions[updated.effect]?.length || 1;
+    if (updated.option >= optionCount || updated.effect === 13) updated.option = 0;
     if (updated.effect === 13) Object.assign(updated, customPatch());
     edit((p) => {
       p.light = clone(updated);

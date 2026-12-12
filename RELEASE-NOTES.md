@@ -1,3 +1,29 @@
+# Opentility 6.4.1
+
+[Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Source repository ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1-Repo.zip)
+
+## Update checks
+
+The Windows app now checks the fixed GitHub repository ID. Failed checks explain whether the release is missing, the request was blocked or rate-limited, or the connection timed out. **Check now** retries; **Download manually** opens the releases page. Download checks still verify the release location, SHA-256 and executable version.
+
+If an older installation says it cannot reach the latest release, download this EXE once and replace the old copy. Some earlier builds still check the former repository address.
+
+## Macro recovery
+
+Input errors now stay in the macro editor so you can correct the sequence. Valid edits keep a local draft before live saving. If a USB save fails or reconnecting reloads the onboard settings, choose **Restore draft** to retry the sequence.
+
+For X68 HE V504, **Macros → Read format → X68 compatibility** offers a read-only recovery path when a macro cannot be verified. It reloads all eight slots together; inspect the loaded sequence and choose **Restore draft** if needed before assigning it. The choice lasts for the current connection, so select it again after reconnecting if your keyboard needs it. Changing the format keeps local profiles and macro drafts but discards pending onboard edits.
+
+Macro uploads finalize on the last populated data page, matching the manufacturer sender. Temporary macro read failures are retried without repeating the write. A mismatched result still pauses saving instead of reporting success. This release does not claim to identify every V504 firmware variant automatically.
+
+## RGB controls
+
+Choosing a custom colour in the lighting-only editor now leaves Neon for Breathing, or Off for Static, and restores visible brightness. The full editor clears directions that the selected effect does not support. On compatible full-editor keyboards, lighting reads must match before edits are enabled; unsupported colour flags are rejected.
+
+Automated checks use simulated USB reports and native controller components. Physical keyboard writes, Windows execution and driver installation have not been verified on hardware for this release.
+
+---
+
 # Opentility 6.4.0
 
 [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Source repository ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.4.0-Repo.zip)

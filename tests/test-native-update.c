@@ -33,11 +33,11 @@ static void test_updater(const uint16_t installed[3]){
         assert(!update_proposal(op,update_version,&req));
     }
     /* The bridge fixture emulates a 5.1 source. Also check the real release boundary. */
-    snprintf(op,sizeof op,"start,v6.4.0,%s\r\n",digest);
-    assert(!update_proposal(op,installed,&req));
     snprintf(op,sizeof op,"start,v6.4.1,%s\r\n",digest);
+    assert(!update_proposal(op,installed,&req));
+    snprintf(op,sizeof op,"start,v6.4.2,%s\r\n",digest);
     assert(update_proposal(op,installed,&req));
-    assert(req.version[0]==6 && req.version[1]==4 && req.version[2]==1);
+    assert(req.version[0]==6 && req.version[1]==4 && req.version[2]==2);
     assert(!update_proposal("start,v6.0,1234\r\n",update_version,&req));
     snprintf(op,sizeof op,"start,5.1.1,%s\r\n",digest);
     assert(update_proposal(op,update_version,&req));
@@ -61,7 +61,7 @@ static void test_updater(const uint16_t installed[3]){
 
 int main(int argc,char **argv) {
     assert(argc==2);
-    const uint16_t build_version[3]={6,4,0};
+    const uint16_t build_version[3]={6,4,1};
     test_updater(build_version);
     FILE *f=fopen(argv[1],"rb");assert(f);
     assert(!fseek(f,0,SEEK_END));
