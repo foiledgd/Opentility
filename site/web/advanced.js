@@ -1,4 +1,4 @@
-/* X68 Advanced Keys.  The profile contains only explicit edits. Selection
+/* Advanced Keys.  The profile contains only explicit edits. Selection
    and the visual tester never send keyboard commands. Enabling an action,
    changing an active one, or removing it is one undoable edit. */
 function sanitizeAdvanced(raw) {
@@ -158,6 +158,7 @@ const advPairs = [
 const advTool = {
   tab: 7,
   pair: [9, 21],
+  editPair: null,
   pick: null,
   key: 82,
   context: '',
@@ -182,17 +183,77 @@ function advKeys(s) {
   }
   return out;
 }
+function advActivePairs(s) {
+  return advKeys(s).filter(({ kind }) => kind === 7);
+}
+function advEditingPair(s) {
+  const pair = advTool.editPair;
+  return pair && advPartner(s, pair[0]) === pair[1] ? pair : null;
+}
+function advPairIssue(s, pair, previous = null) {
+  if (!advAvailable(s, 7)) return 'This keyboard did not report pair settings.';
+  if (pair.length !== 2 || pair.some(i => !ids.includes(i))) return 'Choose two keys.';
+  if (pair.includes(59)) return 'Fn is reserved by the keyboard.';
+  if (pair[0] === pair[1]) return 'Choose two different keys.';
+  if (previous && advPartner(s, previous[0]) !== previous[1])
+    return 'This pair changed. Select it again before editing.';
+  for (const i of pair) {
+    const partner = advPartner(s, i);
+    if (partner !== null && (!previous || !previous.includes(i)))
+      return `${byId[i].name} is already paired with ${byId[partner].name}. Choose another key.`;
+    if (advKind(s, i) && !(partner !== null && previous?.includes(i)))
+      return `${byId[i].name} already has an advanced action. Remove it first.`;
+    if ([10, 9].includes(s.map[i][0]))
+      return `${byId[i].name} has a reserved or macro assignment. Choose another key.`;
+  }
+  return '';
+}
+function advNewPair() {
+  const s = state(), t = advTool;
+  t.tab = 7;
+  t.editPair = null;
+  t.pair = [...(advPairs.find(pair => !advPairIssue(s, pair)) || [null, null])];
+  t.pick = t.pair[0] === null ? 0 : null;
+  t.warning = '';
+  t.draft = null;
+  advResetTest();
+  advRefresh();
+}
+function advSelectPair(i) {
+  const partner = advPartner(state(), i);
+  if (partner === null) return;
+  advTool.pair = [i, partner];
+  advTool.editPair = [i, partner];
+  advSetTab(7, i);
+}
+function advCommitPair() {
+  const t = advTool, s = state(), pair = [...t.pair], previous = t.editPair;
+  const problem = advPairIssue(s, pair, previous);
+  if (problem) { advWarn(problem); return false; }
+  if (advPartner(s, pair[0]) === pair[1]) return true;
+  const payload = {};
+  if (previous) for (const i of previous) payload[i] = { kind: 0 };
+  payload[pair[0]] = { kind: 7, partner: pair[1] };
+  payload[pair[1]] = { kind: 7, partner: pair[0] };
+  try {
+    const clean = sanitizeAdvanced(payload);
+    applyAdvanced(clone(s), { advanced: clean });
+    t.warning = '';
+    t.editPair = pair;
+    t.draft = null;
+    t.pick = null;
+    edit(p => Object.assign((p.advanced ??= {}), clean));
+    return true;
+  } catch (err) { advWarn(err.message); return false; }
+}
 function advSetup(s) {
   const t = advTool,
     context = `${current}.${s.firmware}.${s.slot}`;
   if (context !== t.context) {
-    // Keep the A + D shortcut predictable on boards with other pairs active.
-    // If either of these keys is already paired, open that assignment first.
-    const snap = advKeys(s).find(
-      (a) => a.partner !== null && (advPairs[0].includes(a.i) || advPairs[0].includes(a.partner)),
-    );
+    const snap = advActivePairs(s)[0];
     t.context = context;
-    t.pair = snap ? [snap.i, snap.partner] : [9, 21];
+    t.pair = snap ? [snap.i, snap.partner] : [...(advPairs.find(pair => !advPairIssue(s, pair)) || [null, null])];
+    t.editPair = snap ? [...t.pair] : null;
     t.pick = null;
     t.draft = null;
     t.warning = '';
@@ -231,6 +292,7 @@ function advProblem(s) {
     return 'This keyboard did not report the settings needed for this action.';
   if (!positions.every((i) => ids.includes(i))) return '';
   if (advCurrent(s)) return '';
+  if (t.tab === 7) return advPairIssue(s, positions, t.editPair);
   for (const i of positions) {
     if (advKind(s, i))
       return `${byId[i].name} already has an advanced action. Remove that assignment first.`;
@@ -257,10 +319,15 @@ function advWrite(i, spec) {
   if (spec.kind === 7) payload[spec.partner] = { kind: 7, partner: i };
   if (spec.kind === 0 && other !== null) payload[other] = { kind: 0 };
   try {
+    if (spec.kind === 7) {
+      const issue = advPairIssue(s, [i, spec.partner], advPartner(s, i) === spec.partner ? [i, spec.partner] : null);
+      if (issue) throw Error(issue);
+    }
     const clean = sanitizeAdvanced(payload);
     applyAdvanced(clone(s), { advanced: clean });
     advTool.warning = '';
     advTool.draft = null;
+    if (spec.kind === 0 && advTool.editPair?.includes(i)) advTool.editPair = null;
     edit((p) => {
       Object.assign((p.advanced ??= {}), clean);
       // Dynamic and tap-hold keys own the main mapping. Don't allow a stale
@@ -307,10 +374,11 @@ function advancedKey(i, event) {
       }
       t.pair[index] = i;
       t.pick = t.pair[1 - index] == null ? 1 - index : null;
-    } else if (partner !== null) t.pair = [i, partner];
+    } else if (partner !== null) { t.pair = [i, partner]; t.editPair = [...t.pair]; }
     else if (advKind(s, i) && advNames[advKind(s, i)]) return advSetTab(advKind(s, i), i);
     else {
       t.pair = [i, null];
+      t.editPair = null;
       t.pick = 1;
     }
   } else {
@@ -364,7 +432,9 @@ function advEditorHead(s, title) {
       (!advAvailable(s, advTool.tab) ||
         !!advProblem(s) ||
         (advTool.tab === 7 && advTool.pair.includes(null)));
-  const control = advSwitch('enable', advNames[advTool.tab], on, disabled);
+  const replacing = advTool.tab === 7 && advEditingPair(s) && !on;
+  const control = replacing ? advButton('enable', 'Update pair', 'btn primary', disabled ? 'disabled' : '')
+    : advSwitch('enable', advNames[advTool.tab], on, disabled);
   return `<h2>${title}<span class="grow"></span>${control}</h2>`;
 }
 const advSoCd = `<svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6a13 13 0 0118 0M7 26a13 13 0 0018 0M2 16h11M6 12l-4 4 4 4M30 16H19m7-4 4 4-4 4"/></svg>`;
@@ -392,8 +462,8 @@ function advPairEditor(s) {
       'adv-cap',
       `aria-label="Choose key ${n + 1}" aria-pressed="${t.pick === n}"`,
     );
-  return `${advEditorHead(s, 'Snappy Tappy (SOCD)')}
- <p>Hold both keys and the last one pressed wins.</p>
+  return `${advEditorHead(s, 'Selected pair')}
+ <p>Last input wins within this pair. Other pairs stay active.</p>
  <div class="adv-behaviour"><i></i>Last Input Priority</div>
  <div class="adv-chips">${chips}</div>
  <div class="adv-pickers">${slot(0)}<span>${advSoCd}</span>${slot(1)}</div>
@@ -476,8 +546,26 @@ function advTester() {
  <div class="adv-result">Output<output id="adv-output" aria-live="polite" aria-label="Priority output">–</output></div>
  <div class="adv-help" id="adv-read">${dis ? 'Waiting for a pair' : 'No keys pressed'}</div>`;
 }
+function advPairList(s) {
+  const pairs = advActivePairs(s);
+  const available = advAvailable(s, 7);
+  const canAdd = available && ids.filter(i => i !== 59 && !advKind(s, i) && ![10, 9].includes(s.map[i][0])).length >= 2;
+  return `<section class="adv-pair-list" aria-label="Active Snap Tap pairs">
+    <div class="adv-pair-heading"><h2>Active pairs <small>${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'} ${dev ? 'enabled' : 'in preview'}</small></h2>
+      ${advButton('new', 'Add pair', 'btn', canAdd ? '' : 'disabled')}</div>
+    <p>${available ? 'Pairs work together. Each key can belong to one pair.' : 'Pair settings are unavailable for this keyboard.'}</p>
+    <div class="adv-pair-cards">${pairs.map(({ i, partner }) => {
+      const selected = advTool.pair.includes(i) && advTool.pair.includes(partner);
+      const label = byId[i].label + ' + ' + byId[partner].label;
+      return `<div class="adv-pair-card${selected ? ' selected' : ''}" data-snap-pair="${i}">
+        ${advButton('show-' + i, `<span>${advTag(i)} <b>+</b> ${advTag(partner)}</span><small>Last input wins</small>`, 'adv-pair-select', `aria-label="Edit ${esc(label)}" aria-pressed="${selected}"`)}
+        <div class="adv-pair-preview"><span>Preview</span><output data-snap-output="${i}" aria-label="${esc(label)} predicted output">–</output></div>
+        ${advButton('clear-' + i, icon('close', 15), 'adv-pair-remove', `aria-label="Remove ${esc(label)}" title="Remove ${esc(label)}"`)}</div>`;
+    }).join('') || '<div class="adv-pair-empty">No active pairs. Choose two keys below and enable the pair.</div>'}</div>
+  </section>`;
+}
 function advAssignments(s) {
-  const assigned = advKeys(s);
+  const assigned = advKeys(s).filter(a => advTool.tab !== 7 || a.kind !== 7);
   if (!assigned.length) return '';
   return `<div class="adv-assign"><strong>Assigned keys</strong><div>${assigned
     .map(({ kind, i, partner }) => {
@@ -560,17 +648,29 @@ function advancedPanel(s) {
         ? advDks(s, advWorking(s))
         : advSingle(s);
   return `<article class="wide adv-card"><div class="adv-tabs" role="group" aria-label="Advanced actions">${tabs}</div>
- ${editor}<div id="adv-warning" role="status">${esc(t.warning || advProblem(s))}</div>${advAssignments(s)}</article>`;
+ ${t.tab === 7 ? advPairList(s) : ''}${editor}<div id="adv-warning" role="status">${esc(t.warning || advProblem(s))}</div>${advAssignments(s)}</article>`;
 }
 // The tester predicts last-input priority from normal keyboard events. Demo
 // and pointer inputs stay entirely within the app and cannot trigger writes.
 const advTest = { inputs: [], timers: [], pointers: new Map() };
+function advPreviewWinner(pair) {
+  return advTest.inputs.filter(i => pair.includes(i)).at(-1);
+}
 function advTestShow() {
+  if (view !== 'advanced') return;
+  for (const { i, partner } of advActivePairs(state())) {
+    const output = $('[data-snap-output="' + i + '"]');
+    const winner = advPreviewWinner([i, partner]);
+    if (output) {
+      output.textContent = byId[winner]?.label ?? '–';
+      output.classList.toggle('active', winner !== undefined);
+    }
+  }
   const result = $('#adv-output');
-  if (!result || view !== 'advanced') return;
+  if (!result) return;
   const pair = advTool.pair,
     held = advTest.inputs.filter((i) => pair.includes(i));
-  const winning = held.at(-1);
+  const winning = advPreviewWinner(pair);
   pair.forEach((i, j) => {
     const button = $('[data-adv="test-' + j + '"]');
     button?.classList.toggle('pressed', held.includes(i));
@@ -606,13 +706,13 @@ function advSignal(i, down) {
 function advancedInput(k, down) {
   const i = typeof k === 'number' ? k : k?.i;
   if (view !== 'advanced' || advTool.tab !== 7) return;
-  if (!advTool.pair.includes(i)) return;
+  if (!advTool.pair.includes(i) && !advActivePairs(state()).some(p => p.i === i || p.partner === i)) return;
   if (advTest.timers.length) advResetTest();
   advSignal(i, down);
 }
 function advPlay() {
   const [a, b] = advTool.pair;
-  if (!a || !b) return;
+  if (a == null || b == null) return;
   advResetTest();
   const frames = [
     [a, true],
@@ -655,14 +755,16 @@ function advAction(command) {
   t.warning = '';
   if (cmd === 'tab') return advSetTab(+a);
   if (cmd === 'rt' || cmd === 'split') return advAdjustPair(cmd);
+  if (cmd === 'new') return advNewPair();
   if (cmd === 'clear') return advWrite(+a, { kind: 0 });
   if (cmd === 'show') {
     const partner = advPartner(s, +a);
-    if (partner !== null) t.pair = [+a, partner];
+    if (partner !== null) return advSelectPair(+a);
     return advSetTab(advKind(s, +a), +a);
   }
   if (cmd === 'pair') {
     t.pair = advPairs[a] ? [...advPairs[a]] : [null, null];
+    t.editPair = t.pair[0] != null && advPartner(s, t.pair[0]) === t.pair[1] ? [...t.pair] : null;
     t.pick = t.pair[0] === null ? 0 : null;
     advResetTest();
     return advRefresh();
@@ -682,7 +784,7 @@ function advAction(command) {
     const id = t.tab === 7 ? t.pair[0] : t.key;
     if (advCurrent(s)) return advWrite(id, { kind: 0 });
     if (advProblem(s) || id == null || (t.tab === 7 && t.pair.includes(null))) return;
-    return advWrite(id, t.tab === 7 ? { kind: 7, partner: t.pair[1] } : advWorking(s));
+    return t.tab === 7 ? advCommitPair() : advWrite(id, advWorking(s));
   }
   if (cmd === 'mode') return advUpdate({ kind: +a });
   if (cmd === 'event') {

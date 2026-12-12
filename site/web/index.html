@@ -3,8 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#181a1b">
-<meta name="description" content="@@SUMMARY@@">
-@@ROBOTS@@<title>@@TITLE@@</title>
+@@HEAD@@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="@@STYLES@@">
@@ -19,12 +18,13 @@
     <header id="top"></header>
     <div id="community-nav" hidden></div>
     <div id="overview">
-      <div id="case"><div id="board" aria-label="Attack Shark X68 HE keyboard"></div></div>
+      <div id="case"><div id="board" aria-label="Keyboard layout"></div></div>
       <div id="marquee" hidden></div>
     </div>
     <div id="hint"></div>
-    <section id="heading"></section>
-    <div id="panel"></div>
+    <section id="heading">@@HEADING@@</section>
+    <div id="panel">@@INTRO@@</div>
+    @@RESOURCES@@
   </main>
 </div>
 <div id="notification" aria-live="polite"></div>
