@@ -6,8 +6,8 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'http://127.0.0.1:56868'
-API = 'https://api.github.com/repos/foiledgd/attackting/releases/latest'
-RELEASES = 'https://github.com/foiledgd/attackting/releases'
+API = 'https://api.github.com/repositories/1494181793/releases/latest'
+RELEASES = 'https://github.com/foiledgd/Opentility/releases'
 TOKEN = 'ab' * 16
 DIGEST = '01cd' * 16
 
