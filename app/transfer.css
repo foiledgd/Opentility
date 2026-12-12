@@ -1,0 +1,155 @@
+dialog:has(#transfer) {
+  width: min(590px, 94vw);
+}
+#transfer .tr-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+#transfer .tr-route > svg {
+  color: var(--muted);
+  align-self: end;
+  margin-bottom: 11px;
+}
+#transfer .tr-route strong,
+#transfer .tr-route select {
+  display: block;
+  width: 100%;
+  margin: 0;
+  font-size: 1rem;
+  height: 40px;
+}
+#transfer .tr-route strong {
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--box);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#transfer .tr-route label {
+  margin: 18px 0 6px;
+  font-size: 0.77rem;
+  color: var(--muted);
+}
+#transfer .tr-head {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin: 22px 0 10px;
+  font-size: 0.96rem;
+}
+#tr-all {
+  font-weight: 700;
+  color: var(--hot);
+  font-size: 0.89rem;
+}
+#tr-all:hover {
+  text-decoration: underline;
+}
+#transfer .tr-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#transfer .tr-options p {
+  grid-column: 1/-1;
+  margin: 0 0 6px;
+}
+#transfer .tr-section {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  margin: 0;
+  gap: 9px;
+  color: var(--body);
+  padding: 14px 11px;
+  background: var(--box);
+  border: 1px solid #ffffff0a;
+  border-radius: 8px;
+  text-transform: none;
+  font-size: 0.88rem;
+}
+#transfer .tr-section svg {
+  color: var(--muted);
+}
+#transfer .tr-section span {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 660;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+#transfer .tr-section:hover {
+  border-color: #ffffff30;
+}
+#transfer .tr-section:has(:checked) {
+  background: color-mix(in srgb, var(--hot) 6%, var(--box));
+  border-color: color-mix(in srgb, var(--hot) 70%, transparent);
+  color: var(--text);
+}
+#transfer .tr-section:has(:checked) svg {
+  color: var(--hot);
+}
+#transfer input[type='checkbox'] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--hot);
+}
+#transfer details,
+#transfer .tr-foot:not(:empty),
+#tr-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+#transfer summary {
+  color: var(--body);
+  font-weight: 720;
+  cursor: pointer;
+}
+#transfer #tr-skipped summary {
+  color: var(--muted);
+}
+#transfer .tr-rows {
+  max-height: min(21vh, 220px);
+  overflow-y: auto;
+  background: #151719;
+  border-radius: 7px;
+  margin-top: 8px;
+  padding: 2px 12px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+#transfer .tr-rows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--body);
+}
+#transfer .tr-rows > div + div {
+  border-top: 1px solid #ffffff0d;
+}
+#transfer .tr-rows strong {
+  text-align: right;
+  max-width: 61%;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+#tr-note.invalid {
+  color: #ffae9a;
+}
+@media (max-width: 540px) {
+  #transfer .tr-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #transfer .tr-route {
+    gap: 4px;
+  }
+}

@@ -1,0 +1,59 @@
+#preset-pack {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.pack-row {
+  margin: 0;
+  text-transform: none;
+  color: var(--text);
+  font-size: 1.05rem;
+  background: var(--box);
+  border-radius: 10px;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  gap: 14px;
+  cursor: pointer;
+}
+.pack-row:has(:checked) {
+  border-color: color-mix(in srgb, var(--hot) 48%, transparent);
+  background: color-mix(in srgb, var(--hot) 5%, var(--box));
+}
+.pack-row input {
+  accent-color: var(--hot);
+  height: 18px;
+  width: 18px;
+}
+.pack-row svg {
+  color: var(--muted);
+}
+.pack-row:has(:checked) svg {
+  color: var(--hot);
+}
+.pack-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pack-row small {
+  display: block;
+  margin: 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pack-row small:first-child {
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  font-weight: 800;
+}
+.pad-map .p-top:has([data-do='remove-pad']) {
+  gap: 6px;
+}
+.pad-map .p-top:has([data-do='remove-pad']) #pad-preset {
+  margin-left: auto;
+}
+.pad-map .p-top [data-do='remove-pad'] {
+  flex: none;
+}

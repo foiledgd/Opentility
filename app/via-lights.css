@@ -1,0 +1,52 @@
+.via-lights {
+  border: 1px solid #42474a;
+  background: #1b1d1f;
+  border-radius: 9px;
+  padding: 12px 16px;
+  margin-top: 12px;
+}
+.via-lights .vl-heading {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.via-lights .vl-badge {
+  margin-right: auto;
+  font-size: .8rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+.via-lights .vl-ok {color:#91e5bf}
+.via-lights .vl-heading button {height:30px;padding:0 10px;font-size:.82rem}
+.via-lights .vl-fields {border:0;margin:0;padding:0;min-width:0}
+.via-lights .vl-row {
+  display:grid;
+  grid-template-columns: minmax(140px,1.15fr) minmax(115px,1fr) auto minmax(115px,1fr);
+  align-items:center;
+  gap:20px;
+  padding:10px 0 2px;
+}
+.via-lights .vl-label {display:grid;font-size:.91rem}
+.via-lights .vl-label small {color:var(--muted)}
+.via-lights label {margin:0;color:var(--body);text-transform:none}
+.via-lights .vl-slider {display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px}
+.via-lights .vl-slider output {font-variant-numeric:tabular-nums;color:var(--hot)}
+.via-lights .vl-slider input {grid-column:1/-1;min-width:0;width:100%}
+.via-lights .vl-colour {display:flex;align-items:center;gap:7px;cursor:pointer}
+.via-lights .vl-colour input {background:#3c4246;padding:3px;border-radius:8px}
+.via-lights .vl-colour input::-webkit-color-swatch-wrapper {padding:0}
+.via-lights .vl-colour input::-webkit-color-swatch {border:none;border-radius:5px}
+.via-lights .vl-empty {padding-top:8px;font-size:.9rem;color:var(--muted)}
+.via-lights label:has(input:disabled),.via-lights button:disabled,.via-lights .vl-empty {opacity:.5;cursor:default}
+.via-lights input:disabled {cursor:default}
+.via-lights .vl-status {font-size:.83rem;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.via-lights .vl-error {color:#ffad9f}
+@media (max-width:810px) {
+  .via-lights .vl-row {grid-template-columns:1fr 1fr;gap:5px 18px}
+  .via-lights .vl-heading {gap:6px}
+}
+@media (max-width:470px) {
+  .via-lights .vl-row {grid-template-columns:1fr}
+  .via-lights .vl-heading .vl-badge {margin-right:20%}
+}

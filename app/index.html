@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' blob: ws://127.0.0.1:4455 https://api.github.com https://opentility.kamiliscool.com; font-src data:; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Opentility</title>
+<link rel="icon" href="data:image/svg+xml;base64,@@ICON@@">
+<style>@@CSS@@</style>
+</head>
+<body>
+<div id="shell">
+  <nav id="rail" aria-label="App"></nav>
+  <aside id="sidebar"></aside>
+  <main>
+    <header id="top"></header>
+    <div id="community-nav" hidden></div>
+    <div id="overview">
+      <div id="case"><div id="board" aria-label="Attack Shark X68 HE keyboard"></div></div>
+      <div id="marquee" hidden></div>
+    </div>
+    <div id="hint"></div>
+    <section id="heading"></section>
+    <div id="panel"></div>
+  </main>
+</div>
+<div id="notification" aria-live="polite"></div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div hidden id="busy" role="status"><div><i></i><strong id="progress"></strong></div></div>
+<input hidden type="file" accept=".json,application/json" id="file"><input hidden type="file" accept=".json,application/json" id="workspace-file">
+@@VIEWER@@
+<script>
+@@DEVICE@@
+</script>
+<script>
+'use strict';
+(()=>{
+@@ASSETS@@
+@@MODEL@@
+@@UI@@
+@@ACTIONS@@
+})();
+</script>
+</body></html>

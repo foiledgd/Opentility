@@ -1,0 +1,97 @@
+Opentility 6.3.0 • Independent keyboard and gamepad configurator
+All keyboard names and marks belong to their owners. This independent app has no affiliation with the manufacturers.
+See WOOTING.md and docs/ for device protocols and keyboard sources.
+
+VIA hardware data · the-via/keyboards contributors · GPL version 3.
+Source and changes in VIA-DEFINITIONS.md and generate-via.cjs.
+https://github.com/the-via/keyboards
+
+Design reference
+Wootility v5, Wooting
+https://wooting.io/wootility/changelogs/5.0.0
+
+Gamepad reference
+https://help.wooting.io/
+Optional Windows gamepad client, Nefarius.ViGEm.Client 1.21.256
+https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256
+The Windows package includes ViGEmClient-LICENSE.txt.
+The Windows executable contains the optional, retired ViGEmBus 1.22.0 installer.
+https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0
+
+Hardware references
+https://attackshark.com/pages/driver-download
+https://qmk.top/v4/supported-devices.json
+Attack Shark X68 HE
+https://attackshark.com/products/attack-shark-x68-he-rapid-trigger-keyboard-magnetic-switch
+Sharkfin model registry and protocol documentation
+https://getsharkfin.com/boards/attack-shark-x68he
+https://github.com/dniminenn/sharkfin/blob/master/docs/PROTOCOL.md
+HallJoy device profiles
+https://github.com/PashOK7/HallJoy
+HID implementation and matrix adapted from X68 Control
+https://github.com/ashenthiwanka99/x68-control
+
+MIT License
+
+Copyright (c) 2026 ashenthiwanka99
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Nunito Sans, Latin variable font
+https://github.com/google/fonts/tree/main/ofl/nunitosans
+
+
+3D controller in Opentility
+
+"Xbox Inalambric Controller (White)" by Chistodrako._. (also credited
+as DogexorRexUwU), published on Sketchfab on June 3, 2021.
+https://sketchfab.com/oscar.lopez.riviello
+https://sketchfab.com/3d-models/xbox-inalambric-controller-white-f18a70fc10414ef5a39b55de68f12823
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Mesh adapted for interactive controls in Garrett Johnson’s gamepad-manager.
+https://github.com/gkjohnson/gamepad-manager/tree/f36a0253c5d3e13403000d2b618752936f05ffc3
+Opentility animates the controls and adjusts materials and lighting at runtime.
+This is an artist’s recreation. Microsoft has no affiliation with Opentility.
+
+MIT License
+
+Copyright (c) 2026 Garrett Johnson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Three.js r171
+https://github.com/mrdoob/three.js/tree/r171
+Licence follows the font notice.

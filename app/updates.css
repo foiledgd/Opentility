@@ -1,0 +1,109 @@
+#sidebar button.version {
+  width: 100%;
+  font-size: 0.86rem;
+  font-weight: 690;
+}
+#sidebar button.version:hover,
+#sidebar button.version:has(svg) {
+  color: var(--hot);
+}
+#panel.settings .up-card {
+  min-height: auto;
+}
+.up-card h2 small {
+  color: var(--hot);
+  font-size: 0.74em;
+  font-weight: 750;
+}
+#up-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+.up-switch {
+  display: grid;
+  grid-template-columns: 1fr 24px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin: 22px 0;
+  padding: 19px;
+  border-radius: 10px;
+  color: var(--muted);
+  background: #17191b;
+  text-align: center;
+}
+.up-switch small {
+  display: block;
+  font-size: 0.9rem;
+}
+.up-switch strong {
+  display: block;
+  font-size: 1.8rem;
+  letter-spacing: -0.04em;
+  color: var(--body);
+}
+.up-switch span:last-child strong,
+.up-switch svg {
+  color: var(--hot);
+}
+.update-dialog h3 {
+  font-size: 1.03rem;
+  margin: 0 0 0.6em;
+}
+.up-sub {
+  font-weight: 790;
+  color: var(--text);
+}
+.up-notes {
+  font-size: 0.95rem;
+  color: var(--body);
+  max-height: 30vh;
+  line-height: 1.55;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.update-dialog .dlgfoot {
+  flex-wrap: wrap;
+}
+.update-dialog .dlgfoot a {
+  margin-right: auto;
+}
+#up-status {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+#up-controls .buttons,
+.up-card h2 small {
+  margin: 0;
+}
+#up-controls .buttons {
+  justify-content: flex-end;
+}
+.up-switch small {
+  margin: 0;
+}
+.up-switch .up-tag {
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+#dialog .update-dialog .dlgfoot a {
+  min-height: 37px;
+}
+#dialog:has(.update-dialog) {
+  width: min(94vw, 535px);
+}
+#dialog:has(.update-dialog) .dlghead h2::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--hot);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--hot) 45%, transparent);
+}
