@@ -7,7 +7,7 @@ const modelNameKey = (name) =>
     .replace(/\+/g, 'PLUS')
     .replace(/[^A-Z0-9]/g, '')
     .replace(/^(X65PRO|X68MAX)HE$/, '$1');
-const catalogItems = [...attackCatalog];
+const catalogItems = attackCatalog.map(model => ({...model, manufacturer:'Attack Shark'}));
 function boardsFor(name) {
   return X68Boards.list.filter((b) => modelNameKey(b.name) === modelNameKey(name));
 }
@@ -15,6 +15,7 @@ for (const b of X68Boards.list)
   if (!catalogItems.some((m) => modelNameKey(m.name) === modelNameKey(b.name)))
     catalogItems.push({
       name: b.name,
+      manufacturer: 'Attack Shark',
       size: 'Magnetic',
       count: Object.keys(b.codes).length,
       kind: 'Magnetic',
@@ -26,16 +27,18 @@ catalogItems.push({
   size: 'Standard',
   count: null,
   kind: 'Standard',
-  url: 'https://attackshark.com/pages/driver-download',
+  url: '',
 });
 const modelInfo = () => {
   const board=padSource()?.board;
   if(board?.lightingOnly) return board;
   const name=board?.name || prefs.keyboard;
   return catalogItems.find(m=>m.name===name) || catalogItems.find(m=>modelNameKey(m.name)===modelNameKey(name)) ||
-    (board?.brand ? {name, brand:board.brand,layout:'full',size:'Full size',kind:'Analog'} : catalogItems[0]);
+    (board ? {name:name||'Connected keyboard',brand:board.brand||'Unknown',layout:'full',size:'Full size',kind:'Keyboard'} :
+      catalogItems.find(m=>m.name==='Other keyboard'));
 };
-const displayModel = (m) => m.custom ? m.label : m.name === 'Other keyboard' ? 'Universal keyboard' : m.brand ? m.name : 'Attack Shark ' + m.name;
+const displayModel = (m) => m.custom ? m.label : m.name === 'Other keyboard' ? 'Universal keyboard' :
+  m.manufacturer ? m.manufacturer + ' ' + m.name : m.name;
 const supportedEditor = () =>
   !!dev || (!travelDevice && !modelInfo().brand && boardsFor(modelInfo().name).some((b) => b.writable));
 const canMenu = (target) => {
@@ -49,12 +52,12 @@ const modelTier = (m) => {
   const boards=boardsFor(m.name);
   return boards.some(b=>b.writable) ? 'Onboard' : boards.length ? 'Analog':'Digital';
 };
-const driverHref = (m) => m.url || (m.brand ? '' : 'https://attackshark.com/pages/driver-download');
+const driverHref = (m) => m.url || '';
 const safeLink = (href, name) =>
   '<a class="btn" rel="noopener noreferrer" target="_blank" href="' +
   esc(href) + '">' + esc(name) + ' ↗</a>';
 let modelFilter = 'all', modelSearch = '', brandFilter = 'all';
-const brandOf=m=>m.brand || (m.name==='Other keyboard' ? 'Universal' : 'Attack Shark');
+const brandOf=m=>m.brand || m.manufacturer || 'Universal';
 function modelRows() {
   const chosen=modelInfo(), term=modelNameKey(modelSearch);
   const items=catalogItems.map((m,i)=>({m,i,t:modelTier(m)})).filter(({m,t})=>
@@ -65,7 +68,6 @@ function modelRows() {
       (m.custom && modelNameKey('Custom '+m.label).includes(term)) ||
       (m.name==='Other keyboard' && modelNameKey(m.name).includes(term)) ))
     .sort((a,b)=> Number(b.m===chosen)-Number(a.m===chosen)||Number(!!b.m.custom)-Number(!!a.m.custom)||
-       Number(b.m.brand==='AULA'&&/^HERO/.test(b.m.label))-Number(a.m.brand==='AULA'&&/^HERO/.test(a.m.label))||
        displayModel(a.m).localeCompare(displayModel(b.m),'en',{numeric:true}));
   const count=new Set(items.map(({m})=>brandOf(m))).size;
   return '<div class="model-summary">'+items.length+' keyboard'+(items.length===1?'':'s')+(count>1?' · '+count+' groups':'')+
@@ -89,10 +91,10 @@ function modelPicker() {
   if (padSource()) return deviceDialog();
   modelFilter='all'; brandFilter='all';modelSearch='';
   const brands=Array.from(new Set(catalogItems.map(brandOf))).filter(b=>b!=='Custom').sort((a,b)=>a.localeCompare(b));
-  const chips=[['all','All'],['Attack Shark','Attack Shark'],['AULA','AULA'],['Wooting','Wooting'],['market','Temu & budget'],['Custom','My boards']];
+  const chips=[['all','All brands'],['Custom','My boards'],['market','Budget keyboards']];
   modal('Choose your keyboard',
     '<div class="model-chooser"><div class="model-search"><input id="model-search" type="search" aria-label="Search keyboards" placeholder="Search brand or model">'+
-    '<select id="model-brand" aria-label="Brand">'+option('all','All brands','all')+option('market','Temu & budget','all')+option('Custom','My boards','all')+
+    '<select id="model-brand" aria-label="Brand">'+option('all','All brands','all')+option('market','Budget keyboards','all')+option('Custom','My boards','all')+
     brands.map(name=>option(esc(name),name,'all')).join('')+'</select>'+
     '<select id="model-filter" aria-label="Support level"><option value="all">All features</option><option>Onboard</option><option>VIA</option><option>Analog</option><option>Digital</option></select></div>'+
     '<div class="board-chips">'+chips.map(([brand,label])=>'<button data-brand="'+brand+'" aria-pressed="'+(brand==='all')+'">'+esc(label)+'</button>').join('')+'</div>'+
@@ -148,7 +150,7 @@ const prefsOptions = {
     [10, '10 per slot'],
   ],
   accent: [
-    ['gold', 'Wootility gold'],
+    ['gold', 'Gold'],
     ['aqua', 'Glacier blue'],
     ['mint', 'Seafoam'],
     ['ember', 'Tangerine'],
@@ -330,7 +332,7 @@ function settingCards(backups) {
       ? btn('reread', 'Check again', 'refresh') + btn('disconnect', 'Disconnect', 'usb')
       : btn('connect', 'Connect Keyboard', 'usb', 'primary') +
         btn('models', 'Choose keyboard', 'keyboard') +
-        (m.name === 'Other keyboard' || !driverHref(m) ? '' : safeLink(driverHref(m), m.brand ? 'Manufacturer support' : 'Official driver'))) +
+        (m.name === 'Other keyboard' || !driverHref(m) ? '' : safeLink(driverHref(m), 'Manufacturer support'))) +
     btn('capabilities', 'Keyboard check', 'test') +
     btn('diagnostic', 'Export diagnostics', 'download') +
     changelogButton() +

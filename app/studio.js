@@ -23,6 +23,7 @@ function slotButtons() {
   );
 }
 function toolsCard() {
+  const manufacturer = driverHref(modelInfo());
   const options = dev
     ? '<dl>' +
       [
@@ -42,11 +43,10 @@ function toolsCard() {
   return (
     '<article class="wide"><h2>Device tools</h2>' +
     options +
-    '<p>For sensor calibration, factory reset and firmware updates, use Attack Shark’s tools. Disconnect here, then open the web driver. In Keyboard Settings, select Travel Calibration.</p><div class="buttons">' +
-    (dev
-      ? btn('disconnect', 'Disconnect', 'usb')
-      : '<a class="btn" target="_blank" rel="noopener noreferrer" href="https://qmk.top/v4/">Open web driver ↗</a>') +
-    '<a class="btn" target="_blank" rel="noopener noreferrer" href="https://attackshark.com/pages/driver-download">Driver downloads ↗</a></div></article>'
+    '<p>For calibration, factory reset or firmware updates, use your keyboard manufacturer’s tools. Disconnect here before opening another keyboard app.</p><div class="buttons">' +
+    (dev ? btn('disconnect', 'Disconnect', 'usb') : '') +
+    (manufacturer ? safeLink(manufacturer, 'Manufacturer support') : '') +
+    '</div></article>'
   );
 }
 function bindingReason(s, i) {

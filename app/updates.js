@@ -1,8 +1,8 @@
 // Only the public release metadata is read on launch. Installation is an
 // explicit, separate action handled by the authenticated Windows bridge.
 const updates = (() => {
-  const api = 'https://api.github.com/repos/foiledgd/attackting/releases/latest';
-  const releases = 'https://github.com/foiledgd/attackting/releases';
+  const api = 'https://api.github.com/repos/foiledgd/Opentility/releases/latest';
+  const releases = 'https://github.com/foiledgd/Opentility/releases';
   const setting = 'attackting.updates.enabled';
   const pretty = (v) => 'v' + v.replace(/^v/i, '').replace(/^(\d+\.\d+)\.0$/, '$1');
   const currentLabel = pretty(APP_VERSION);
