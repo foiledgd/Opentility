@@ -59,7 +59,7 @@ test('restore keeps active hardware untouched and deduplicates conflict copies a
   backup.prefs.keyboard = 'Other keyboard';
   backup.pads.maps[0].ramp = 7;
   run(`dev = {apply(){throw Error('unexpected USB write')}}; current = 'device';
-      prefs.autoConnect = true; const prior = active(), original = base;`);
+      prefs.autoConnect = true; prefs.keyboard = 'X68 HE'; const prior = active(), original = base;`);
   assert.equal(api.install(backup), 2);
   const row = JSON.parse(records.get(run('storeName')));
   assert.deepEqual(row.profiles.map(p => p.name), ['Default','FPS','Typing Profile','FPS (2)','Another']);
