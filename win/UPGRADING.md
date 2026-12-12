@@ -1,13 +1,15 @@
-# Upgrade to Opentility 6.3.0
+# Upgrade to Opentility 6.4.0
 
 ## Windows
 
 1. Let pending edits finish. Choose **Settings → Transfer settings → Export all** and keep the file private. It can include macros.
-2. In Opentility 6.0, 6.1 or 6.2, open **Settings → App updates**. If **Update now** is available, confirm in Windows and wait for the update to finish. Close Opentility and reopen the EXE.
-3. For Attackting 5.x or a manual update, close the old app and wait five seconds. Download **Opentility.exe** from [Windows releases](https://github.com/foiledgd/attackting/releases). Save it in a writable folder and open it. The 5.x updater expects the original filename.
+2. In an earlier Opentility version, open **Settings → App updates**. If **Update now** is available, confirm in Windows and wait for the update to finish. Close Opentility and reopen the EXE.
+3. For Attackting 5.x or a manual update, close the old app and wait five seconds. Download **Opentility.exe** from [the 6.4.0 Windows download](https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe). Save it in a writable folder and open it. The 5.x updater expects the original filename.
 4. Use the same Windows account and browser profile to keep local settings. Both desktop apps use `http://127.0.0.1:56868`. If moving to another profile, use **Settings → Transfer settings → Import**. Keep your backup until you have checked your profiles.
 
 The Windows launcher is unsigned. A successful automatic update leaves a backup beside the EXE. To roll back, close the app, move the newer EXE aside and rename the backup to `Opentility.exe`.
+
+For web gamepad output, use the updated Windows app and approve a new helper session. [Setup](../WEB-GAMEPAD.md)
 
 ## Browser
 
@@ -27,4 +29,4 @@ New users can choose **Sign in → Create account** in either app. Save your cre
 
 ## Publishing updates
 
-Publish the matching source and a stable release tagged `v6.3.0` in [foiledgd/attackting](https://github.com/foiledgd/attackting/releases). Mark the release as latest and attach **Opentility.exe** directly. The updater checks the tag against the version in [app.rc](app.rc) and verifies the GitHub SHA-256 digest. See [BUILD.md](../BUILD.md) for the release checklist.
+Publish the matching source and a stable release tagged `v6.4.0` in [foiledgd/Opentility](https://github.com/foiledgd/Opentility/releases). Mark the release as latest and attach **Opentility.exe** directly. The updater checks the tag against the version in [app.rc](app.rc) and verifies the GitHub SHA-256 digest. See [BUILD.md](../BUILD.md) for the release checklist.
