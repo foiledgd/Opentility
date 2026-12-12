@@ -1,0 +1,162 @@
+/* On narrow screens the board needs to fit without panning. The keys
+   capture touch gestures for painting, selection and copying settings. */
+@media (max-width: 1090px) {
+  .drawer main {
+    pointer-events: none;
+  }
+  #sidebar {
+    overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+@media (max-width: 640px) {
+  #shell {
+    height: 100dvh;
+  }
+  main {
+    min-height: 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  #rail {
+    flex: none;
+    height: 58px;
+    gap: 2px;
+    padding: 5px 7px;
+  }
+  #brand {
+    flex: 0 0 34px;
+  }
+  #rail .rail-item,
+  #rail .expand {
+    flex-direction: column;
+    height: 46px;
+    padding: 0;
+    gap: 3px;
+    font-size: clamp(10px, 2.85vw, 12px);
+    font-weight: 730;
+    transform: none;
+  }
+  #rail .rail-item {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  #rail .rail-item svg,
+  #rail .expand svg {
+    width: 18px;
+    height: 18px;
+  }
+  #rail .expand {
+    flex: 0 0 44px;
+    color: var(--hot);
+  }
+  #rail .expand::after {
+    content: "Menu";
+  }
+  #sidebar {
+    top: 54px;
+    width: min(270px, calc(100vw - 32px));
+  }
+  #sidebar .menu {
+    min-height: 40px;
+  }
+  #toolbar .ib {
+    min-width: 30px;
+    height: 38px;
+  }
+  #toolbar .btn {
+    min-height: 38px;
+    font-size: .86rem;
+  }
+  #overview {
+    overflow: visible;
+    padding-block: 4px;
+    justify-content: center;
+  }
+  #case {
+    flex: 0 1 100%;
+    width: 100%;
+    min-width: 0;
+    border-radius: 9px;
+  }
+  #board {
+    aspect-ratio: 16/6;
+    margin: 2.25cqw 1.5cqw;
+  }
+  #board .key {
+    padding: .21cqw;
+    -webkit-touch-callout: none;
+  }
+  #board .key span {
+    border-radius: .62cqw;
+  }
+  #board .key b {
+    font-size: 2.25cqw;
+    font-weight: 730;
+  }
+  #board .key b.arrow {
+    font-size: 3.4cqw;
+  }
+  #board .key b.tiny {
+    font-size: 1.35cqw;
+    overflow-wrap: anywhere;
+  }
+  /* Keep the long stock legends inside their physical key widths. */
+  #board :is([data-key="79"], [data-key="5"], [data-key="17"],
+    [data-key="23"], [data-key="65"]) b {
+    font-size: 1.79cqw;
+  }
+  #case:is(.quick, .act, .rapid, .dead, .performance) .key em {
+    font-size: 1.48cqw;
+    left: 50%;
+    transform: translateX(-50%);
+    top: .24cqw;
+  }
+  #case:is(.quick, .act, .rapid, .dead, .performance) .key em:not(:empty) + b {
+    padding-top: 1.55cqw;
+  }
+  #heading,
+  #heading .buttons {
+    gap: 7px;
+    min-width: 0;
+  }
+  #heading .buttons:empty {
+    display: none;
+  }
+  #heading:has([data-do="all"]) .buttons {
+    flex: 1 1 auto;
+  }
+  #heading :is([data-do="all"], [data-do="none"]) {
+    flex: 1;
+    min-height: 34px;
+  }
+  #panel.quick article {
+    min-height: 0;
+  }
+  #panel.quick .actbox {
+    align-items: center;
+  }
+  .dlgfoot,
+  .entryactions {
+    flex-wrap: wrap;
+  }
+  dialog {
+    max-height: 90dvh;
+  }
+}
+@media (max-width: 440px) {
+  #board {
+    aspect-ratio: 16/7;
+  }
+  #toolbar .btn[data-do="connect"] svg {
+    display: none;
+  }
+  #panel.profiles .entry {
+    flex-wrap: wrap;
+  }
+  #panel.profiles .entryname {
+    flex-basis: 130px;
+  }
+  #panel.profiles .entryactions {
+    margin-left: auto;
+  }
+}

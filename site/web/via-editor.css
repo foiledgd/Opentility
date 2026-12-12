@@ -1,0 +1,69 @@
+/* VIA uses the same two-dimensional keycap renderer as the digital tester. */
+#dialog:has(#vh-editor) {width:min(560px,95vw);max-width:96vw;overscroll-behavior:contain}
+#dialog:has(#vh-editor[data-ready]) {width:min(1040px,96vw);max-height:95dvh}
+#vh-editor {--ok:#77dfb5;font-size:.94rem;overflow-wrap:anywhere}
+#vh-editor p {margin:8px 0 0;line-height:1.45;color:var(--body)}
+#vh-editor .vh-row {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#vh-editor .vh-split {justify-content:space-between}
+#vh-editor .btn {min-height:36px}
+#vh-editor .vh-label {display:block;color:var(--muted);font-weight:620;font-size:.85rem}
+#vh-start {display:grid;gap:14px}
+#vh-connect {height:43px;width:100%;font-size:1rem}
+#vh-definition {min-width:0;background:#16191b;border-radius:9px;border:1px solid #363b3f;padding:14px 15px}
+#vh-definition svg {color:var(--hot);flex:none}
+#vh-definition .vh-row >div {flex:1;min-width:0}
+#vh-name,#vh-board-name {color:var(--text);font-weight:800;font-size:1.08rem;line-height:1.3}
+#vh-choose,#vh-find {display:grid;gap:7px}
+#vh-start label {margin:0;text-transform:none;font-size:.95rem}
+#vh-search {height:39px;padding:0 11px;border-radius:7px;border:1px solid #454a4d;background:#17191b;color:var(--text);min-width:0}
+#vh-keys > .vh-row > label {display:flex;gap:10px;align-items:center;margin:0 0 8px;white-space:nowrap}
+#vh-editor #vh-keys > .vh-row > .vh-label {margin:0 0 8px}
+#vh-keys > .vh-row {gap:2px 8px}
+#vh-file {max-width:100%;font-size:.9rem;color:var(--muted)}
+#vh-file::file-selector-button {font:inherit;border:0;border-radius:5px;padding:8px 13px;margin-right:12px;cursor:pointer;background:var(--button);color:var(--text)}
+#vh-editor fieldset {min-width:0;max-width:100%;margin:0;padding:0;border:0}
+#vh-editor .vh-header {margin:13px 0 9px}
+#vh-editor .vh-title {flex:1 1 220px;min-width:0}
+#vh-editor .vh-label {margin-top:2px}
+#vh-editor select {width:auto;border:1px solid #4b5156;background:var(--button);font-size:.92rem;border-radius:6px;padding:6px 10px}
+#vh-editor .vh-connection {color:var(--ok);font-weight:700}
+#vh-editor .vh-connection::before {content:"";display:inline-block;width:7px;height:7px;margin:0 6px 2px 0;border-radius:50%;background:currentColor}
+#vh-editor .u-plate-wrap {max-height:min(45vh,475px);padding:12px 8px 21px;overflow:auto;border-radius:9px;background:#17191b}
+#vh-editor .u-plate {width:min(100%,var(--u-max),calc(29vh * var(--u-columns) / var(--u-rows)));min-width:calc(var(--u-columns) * 37px)}
+#vh-editor .u-housing {padding-block:calc(.35 * var(--u))}
+#vh-editor .u-cap {touch-action:pan-x pan-y}
+#vh-editor .u-cap[aria-pressed=true] {--topface:#ffde76;--lowface:var(--hot);--u-edge:#926d16;color:#231c0f}
+#vh-editor .u-cap[aria-disabled=true] {--topface:#292a33;--lowface:#24242d;color:#a2a1b7}
+#vh-editor .u-cap[aria-disabled=true][aria-pressed=true] span {outline:2px solid var(--hot);outline-offset:-2px}
+#vh-editor .u-cap.vh-edited span::after {content:"";position:absolute;right:7%;top:8%;height:12%;aspect-ratio:1;background:var(--ok);border-radius:100%;box-shadow:0 0 0 1px #0004}
+#vh-editor .u-cap:disabled {opacity:1}
+#vh-editor .u-cap b {min-width:0;letter-spacing:0;overflow-wrap:anywhere;white-space:normal}
+#vh-editor .vh-selection {margin:13px 0 10px;gap:8px}
+#vh-editor #vh-source {font-size:1rem}
+#vh-editor #vh-where {flex:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+#vh-editor .vh-categories {display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+#vh-editor .vh-categories button {color:var(--muted);font-weight:720;border-radius:6px;padding:6px 10px}
+#vh-editor .vh-categories button[aria-pressed=true] {background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)}
+#vh-editor .vh-categories button:hover:enabled {background:#fff1}
+#vh-outputs {display:flex;gap:5px;flex-wrap:wrap;align-content:flex-start;min-height:76px}
+#vh-outputs .btn {flex:1 0 42px;min-width:42px;max-width:104px;padding:0 11px}
+#vh-outputs .btn:hover:enabled {background:var(--hot);color:#231c0f}
+#vh-outputs .btn[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--hot);color:var(--hot);opacity:1}
+#vh-outputs .btn:disabled {opacity:.45}
+#vh-editor #vh-status {min-height:1.5em;margin:12px 0 2px;font-size:.92rem;color:var(--muted);font-weight:650}
+#vh-editor #vh-status[data-type=error] {color:#ffafa4}
+#vh-editor #vh-status[data-type=ok] {color:var(--ok)}
+#vh-progress {display:block;width:100%;accent-color:var(--hot);height:6px;border-radius:4px;overflow:hidden}
+#vh-outputs[data-group=Letters],#vh-outputs[data-group=Function] {display:grid;grid-template-columns:repeat(13,1fr)}
+#vh-outputs[data-group=Function] {grid-template-columns:repeat(12,1fr)}
+#vh-outputs[data-group=Letters] .btn,#vh-outputs[data-group=Function] .btn {min-width:0;padding:0}
+@media(max-width:640px){
+ #dialog:has(#vh-editor) {padding:15px}
+ #vh-editor .vh-header .btn {flex:auto}
+ #vh-editor .vh-categories {flex-wrap:nowrap;overflow:auto;padding-bottom:5px}
+ #vh-editor .vh-selection {gap:4px 9px}
+ #vh-editor .vh-title {flex:1 1 100%}
+ #vh-outputs .btn {padding:0 9px}
+ #vh-outputs[data-group=Letters] {grid-template-columns:repeat(7,1fr)}
+ #vh-outputs[data-group=Function] {grid-template-columns:repeat(6,1fr)}
+}

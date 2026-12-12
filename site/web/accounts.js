@@ -1,0 +1,324 @@
+// Keys live only in memory. Only a signed request can read or change private data.
+const accounts=(()=>{
+  const web=typeof GALLERY_ONLY!=='undefined', endpoint='/api/account';
+  const site='https://opentility.kamiliscool.com';
+  const idle={authenticated:false,handle:'',devices:[],backup:null,version:0};
+  let me=idle, session=null, legacy='';
+  const handle=()=>me.handle||'';
+  const validName=x=>typeof x==='string'&&/^@[a-z0-9_]{3,20}$/i.test(x);
+  const time=timestamp=>new Date(timestamp).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const problems={
+    offline:'Account service unavailable. Your local settings are still here.',
+    login:'Sign in again to continue.', changed:'Your account changed. Reopen Account and try again.',
+    signature:'Could not verify this PC. Check the system clock and try again.',
+    credentials:'Incorrect username or password.',
+    taken:'That username or Community name is unavailable. Try another.',
+    name:'Use 3–20 letters, numbers or underscores. Some names are reserved.',
+    missing:'That backup or device is no longer available. Refresh your account.',
+    conflict:'A newer change was saved on another device. Refresh before replacing it.',
+    size:'This backup exceeds 1.5 MB. Use Export all in Settings instead.',
+    duplicate:'This preset has already been published.', preset:'Check the preset and try again.',
+    limit:'Too many changes. Wait five minutes before trying again.',
+    owner:'Only the original author can remove this preset.',
+    workspace:'These settings could not be saved. Review the profiles and try again.',
+    origin:'Open Opentility directly in your browser to sign in.',
+  };
+  const person='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="3.7"/><path d="M4.8 20v-1.4c0-3.2 3.2-5 7.2-5s7.2 1.8 7.2 5V20"/></svg>';
+  const cloud='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a4.5 4.5 0 0 1-.5-9A6.6 6.6 0 0 1 18.3 10a4 4 0 0 1-.3 8M12 20V10m-3 3 3-3 3 3"/></svg>';
+  const baseBadge=()=>handle()?'<b class="ac-dot">'+esc(handle().slice(1,3).toUpperCase())+'</b>':person;
+  function rail(){
+    return '<button id="account-open" data-do="account" class="rail-item" title="'+
+      esc(handle()||'Opentility account')+'">'+baseBadge()+(handle()?'Account':'Sign in')+'</button>';
+  }
+  function card(){
+    return '<article class="wide ac-settings"><div class="ac-icon">'+baseBadge()+'</div><div><h2>'+
+      esc(handle()||'Opentility account')+'</h2><p>'+(handle()?('Private backup · '+(me.backup?esc(time(me.backup.updated)):'None yet')):
+        'Take your profiles to another PC and publish presets under your Community name.')+'</p></div>'+
+      btn('account',handle()?'Manage account':'Sign in','right')+'</article>';
+  }
+  function set(value){
+    if(!value||typeof value.authenticated!=='boolean'||(value.handle&&!validName(value.handle)))throw Error(problems.offline);
+    const old=handle();
+    me={...idle,...value};
+    if($('#account-open'))$('#account-open').outerHTML=rail();
+    if($('.ac-settings'))$('.ac-settings').outerHTML=card();
+    if(old!==handle()&&community.kind()&&!busy)render();
+  }
+  function clear(){
+    session=null;
+    set(idle);
+  }
+  async function send(packet,migrate=false){
+    const abort=new AbortController(), timeout=setTimeout(()=>abort.abort(),18000);
+    let result,response;
+    try{
+      response=await fetch((web?'':site)+endpoint,{method:'POST',credentials:migrate&&web?'same-origin':'omit',
+        mode:web?'same-origin':'cors',redirect:'error',cache:'no-store',signal:abort.signal,
+        headers:{'Content-Type':'application/json','X-Opentility':'1',...(migrate?{'X-Opentility-Legacy':'upgrade'}:{})},body:JSON.stringify(packet)});
+      result=await response.json();
+    }catch{throw Error(problems.offline);}
+    finally{clearTimeout(timeout);}
+    if(!response.ok||result.error){
+      throw Object.assign(Error(problems[result.error]||'That change could not be confirmed. Refresh and try again.'),{reason:result.error,status:response.status});
+    }
+    return result;
+  }
+  async function request(op,fields={}){
+    const active=session;
+    if(!active)throw Error(problems.login);
+    try{
+      const response=await send(await accountVault.sign(active.keys,{op,handle:handle(),...fields}));
+      if(session!==active)throw Error(problems.changed);
+      return response;
+    }catch(e){
+      if(session===active&&['login','changed'].includes(e.reason))clear();
+      throw e;
+    }
+  }
+  const item=(label,id,kind='',glyph='')=>'<button type="button" data-ac="'+id+'" class="btn '+kind+'">'+
+      (glyph?icon(glyph,16):'')+esc(label)+'</button>';
+  const buttons=content=>'<div class="ac-actions">'+content+'</div>';
+  const note=text=>'<p class="ac-note">'+esc(text)+'</p>';
+  function profile(title,subtitle){
+    return '<div class="ac-profile"><span class="ac-icon">'+baseBadge()+'</span><div><strong>'+esc(title)+
+      '</strong><small>'+esc(subtitle)+'</small></div></div>';
+  }
+  function panel(){
+    const backup=me.backup;
+    const count=backup?.count||0;
+    return profile(handle(),'Signed in · Opentility')+
+      '<div class="ac-section"><div class="ac-title">'+cloud+'<b>Private backup</b><span class="ac-state">'+
+      (backup?(backup.legacy?'Previous format':'Encrypted'):'Empty')+'</span></div>'+
+      (backup?note(count+' keyboard profile'+(count===1?'':'s')+' · '+time(backup.updated)):
+        note('Back up keyboard profiles, gamepad presets and preferences. Only you can restore them.'))+
+      (backup?.legacy?note('Restore your old backup first, then back up again to encrypt it. Saving replaces the previous copy.'):'')+
+      buttons(item('Back up now','save','primary','upload')+(backup?item('Restore','load','','download'):'')+
+        (backup?item('Delete backup','erase','ac-quiet'):''))
+      +'</div>'+
+      buttons(item('Change password','change')+item('Refresh','refresh','ac-quiet','refresh'))+
+      '<div class="ac-bottom">'+item('Delete account','remove','ac-quiet')+item('Sign out','logout')+'</div>';
+  }
+  const lock='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14v3"/></svg>';
+  const field=(id,title,auto,placeholder='',value='')=>{
+    const password=auto.includes('password');
+    return '<label class="ac-label" for="ac-'+id+'">'+esc(title)+'</label><div class="ac-field">'+
+      (id==='name'?'<span>@</span>':'')+'<input id="ac-'+id+'" name="ac-'+id+'" type="'+(password?'password':'text')+'" '+
+      'autocomplete="'+auto+'" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="'+esc(placeholder)+
+      '" value="'+esc(value)+'" maxlength="'+(password?1024:id==='name'?20:32)+'">'+
+      (password?'<button class="ac-reveal" type="button" data-ac="reveal" aria-pressed="false" aria-label="Show '+esc(title.toLowerCase())+'">Show</button>':'')+'</div>';
+  };
+  const current=()=>field('current','Current password','current-password');
+  const fresh=title=>field('password',title,'new-password','15–128 characters')+
+      field('repeat','Confirm password','new-password','Repeat your password');
+  const warning=()=>note('Save your login in a password manager. Lost passwords and encrypted backups can’t be recovered.');
+  function welcome(view='login'){
+    if(handle())return panel();
+    if(!web&&!desktopPad())return profile('Opentility account','Web and Windows')+
+      note('Open the web app or launch Opentility.exe to sign in. Offline profiles stay on this device.');
+    const create=view==='signup', upgrade=view==='upgrade';
+    const suggestion=()=> 'Player_'+crypto.getRandomValues(new Uint8Array(4)).reduce((s,n)=>s+n.toString(16).padStart(2,'0'),'');
+    return (upgrade?profile(legacy,'Keep your Community posts and private backup'):
+      '<div class="ac-tabs">'+item('Sign in','login',create?'':'ac-active')+item('Create account','signup',create?'ac-active':'')+'</div>')+
+      (create||upgrade?'':'<div class="ac-intro">'+lock+'<span>Access your encrypted backup on web and Windows.</span></div>')+
+      field('login','Private username','username',create||upgrade?'3–32 letters, numbers or underscores':'Enter your username')+
+      (create||upgrade?fresh('Password')+(create?field('name','Public Community name','off','Shown on your posts',suggestion()):'')+
+       warning():field('password','Password','current-password','Enter your password'))+
+      '<div class="ac-login">'+(create?item('Create account','register','primary'):upgrade?
+        item('Upgrade existing account','upgrade-ok','primary'):item('Sign in','signin','primary'))+
+      (upgrade?item('Cancel','back','ac-quiet'):item('Continue as guest','close','ac-quiet'))+'</div>'+
+      (!upgrade&&web?'<div class="ac-legacy">'+(legacy?item('Upgrade existing account','upgrade','ac-quiet'):'')+'</div>':'');
+  }
+  function show(content,caption='Opentility account',message=''){
+    if(busy)return;
+    modal(caption,'<div class="ac-body">'+content+'<div class="ac-message" role="status">'+esc(message)+'</div></div>');
+    const box=$('.ac-body');
+    box.addEventListener('click',e=>{
+      const button=e.target.closest('[data-ac]');
+      if(!button)return;
+      if(button.dataset.ac==='reveal'){
+        const input=button.previousElementSibling;
+        const reveal=input.type==='password';
+        input.type=reveal?'text':'password';
+        button.textContent=reveal?'Hide':'Show';
+        button.setAttribute('aria-pressed',String(reveal));
+        button.setAttribute('aria-label',(reveal?'Hide ':'Show ')+input.labels[0].textContent.toLowerCase());
+        input.focus();return;
+      }
+      void run(box,button.dataset.ac);
+    });
+    // Do not send credentials into the key tester, gamepad, macro or other shortcuts.
+    for(const event of ['keydown','keyup','keypress','input','change']){
+      box.addEventListener(event,e=>{
+        e.stopPropagation();
+        if(e.type==='keydown'&&e.key==='Enter'&&e.target.matches('input')&&!e.isComposing){
+          e.preventDefault();
+          if(!e.repeat)box.querySelector('.primary,.danger')?.click();
+        }
+      });
+    }
+    box.querySelector('input')?.focus();
+  }
+  function confirm(title,description,label,id,danger=false){
+    show(note(description)+buttons(item('Cancel','back')+item(label,id,danger?'danger':'primary')),title);
+  }
+  const home=message=>show(welcome(),'Opentility account',message);
+  async function run(box,id){
+    if(box.dataset.pending||!box.isConnected||!dlg.open)return;
+    const active=()=>box.isConnected&&dlg.open;
+    const msg=box.querySelector('.ac-message');
+    if(id==='close'){dlg.close();return;}
+    if(id==='back'||id==='login')return home();
+    if(id==='signup'||id==='upgrade')return show(welcome(id));
+    if(id==='logout'){clear();home('You’re signed out. Local profiles stay on this device.');return;}
+    const value=key=>box.querySelector('#ac-'+key).value;
+    const password=()=>{
+      const p=value('password');
+      if(p!==value('repeat'))throw Error('The passwords don’t match.');
+      return p;
+    };
+    const name=handle(), version=me.version;
+    const currentProof=async()=>{
+      const derived=await accountVault.derive(session.keys.login,value('current'),session.salt);
+      return derived.proof;
+    };
+    const finish=(next,notice)=>{
+      set(next);
+      if(active())home(notice);
+    };
+    box.dataset.pending='1';
+    box.setAttribute('aria-busy','true');
+    const controls=[...box.querySelectorAll('button,input')];
+    controls.forEach(el=>el.disabled=true);
+    msg.classList.remove('bad');
+    msg.textContent='Working…';
+    try{
+      if(id==='refresh')return finish(await request('status'),'Account refreshed.');
+      if(id==='register'||id==='upgrade-ok'){
+        const upgrading=id==='upgrade-ok';
+        const username=value('login').trim(), pass=password();
+        const publicName=upgrading?legacy:value('name').trim().replace(/^@/,'');
+        if(!upgrading&&!validName('@'+publicName))throw Error(problems.name);
+        if(username.toLowerCase()===publicName.replace(/^@/,'').toLowerCase())
+          throw Error('Choose a Community name different from your private username.');
+        if(pass.toLowerCase()===username.toLowerCase())throw Error('Choose a password different from your username.');
+        const login=await accountVault.lookup(username);
+        const {record,keys}=await accountVault.create(login,pass);
+        if(!active())return;
+        const next=await send({op:upgrading?'upgrade':'signup',handle:publicName,record},upgrading);
+        if(!active())return;
+        legacy='';
+        session={keys,salt:record.salt};
+        return finish(next,upgrading?'Your upgraded account is ready.':'Your account is ready.');
+      }
+      if(id==='signin'){
+        const pass=value('password'),login=await accountVault.lookup(value('login'));
+        const {salt}=await send({op:'salt',login});
+        const derived=await accountVault.derive(login,pass,salt);
+        if(!active())return;
+        const record=await send({op:'unlock',login,proof:derived.proof});
+        const keys=await accountVault.open(record,derived);
+        const next=await send(await accountVault.sign(keys,{op:'status'}));
+        if(!active())return;
+        session={keys,salt};
+        return finish(next,'Signed in as '+next.handle+'.');
+      }
+      if(id==='change'){
+        show(current()+fresh('New password')+
+          note('Your backup stays intact. Other devices will need to sign in again.')+
+          buttons(item('Cancel','back')+item('Change password','rotate','primary')),'Change password');return;
+      }
+      if(id==='rotate'){
+        const nextPassword=password();
+        if(nextPassword.normalize('NFC')===value('current').normalize('NFC'))throw Error('Choose a different password.');
+        const proof=await currentProof();
+        const {record,keys}=await accountVault.create(session.keys.login,nextPassword,session.keys);
+        if(!active())return;
+        const next=await request('rotate',{proof,record});
+        session={keys,salt:record.salt};
+        return finish(next,'Password changed. Sign in again on your other devices.');
+      }
+      if(id==='save'){
+        const {count,pads}=cloudProfiles.inspect(cloudProfiles.capture());
+        return confirm('Back up to '+name+'?',count+' keyboard profiles and '+pads+' gamepad presets will be encrypted with your preferences. Profiles can include macros and typed text. '+(me.backup?'This replaces your previous private backup.':'Nothing is published to Community.'),'Save backup','save-ok');
+      }
+      if(id==='save-ok'){
+        const workspace=await accountVault.seal(session.keys,cloudProfiles.capture(),version+1);
+        if(active())return finish(await request('save',{workspace,version}),'Encrypted backup saved.');
+        return;
+      }
+      if(id==='load'){
+        const result=await request('load');
+        if(!active())return;
+        if(result.version!==version||name!==handle())throw Error(problems.conflict);
+        const restored=me.backup?.legacy?result.workspace:await accountVault.unseal(session.keys,result.workspace,version);
+        const stats=cloudProfiles.inspect(restored);
+        if(!active())return;
+        confirm('Restore your backup?','Merge '+stats.count+' keyboard profiles and replace gamepad presets and app preferences. Matching profiles are skipped. Your connected keyboard stays unchanged.','Restore','install');
+        $('.ac-body').restoreData=restored;
+        return;
+      }
+      if(id==='install'){
+        const count=cloudProfiles.install(box.restoreData);
+        render();
+        home('Restored settings and added '+count+' keyboard profile'+(count===1?'':'s')+'.');return;
+      }
+      if(id==='erase')return confirm('Delete private backup?','This permanently deletes your saved cloud copy. Local settings stay on your devices.','Delete backup','erase-ok',true);
+      if(id==='erase-ok')return finish(await request('erase',{version}),'Backup deleted.');
+      if(id==='remove'){
+        show(note('This permanently deletes your account, private backup, posts and reactions. Your local settings and guest posts remain.')+
+          current()+field('remove','Type '+name+' to confirm','off')+
+          buttons(item('Cancel','back')+item('Delete account','remove-ok','danger')),'Delete account?');return;
+      }
+      if(id==='remove-ok'){
+        if(value('remove').trim()!==name)throw Error('Enter your Community name including @.');
+        const proof=await currentProof();
+        if(!active())return;
+        await request('delete',{proof});
+        clear();
+        if(active())home('Your account and backup were deleted.');
+      }
+    }catch(error){
+      if(active()){
+        if(name&&!handle()){home(problems.login);return;}
+        msg.classList.add('bad');msg.textContent=error.message;
+        if(['signin','rotate','remove-ok'].includes(id))
+          box.querySelectorAll('input[autocomplete="current-password"]').forEach(el=>el.value='');
+      }
+    }finally{
+      if(active()){delete box.dataset.pending;box.removeAttribute('aria-busy');controls.forEach(el=>el.disabled=false);}
+    }
+  }
+  function open(){
+    document.body.classList.remove('drawer');
+    if(busy)return;
+    if(macSession||mapTrial||padSession.active||padSession.starting||padSession.listen>=0||
+        (typeof windowsRemap!=='undefined'&&windowsRemap.running())){
+      show(note('Stop key capture, remap testing, gamepad output and Windows actions before opening your account.')+
+        buttons(item('Close','close')));return;
+    }
+    home();
+    if(web&&!handle()&&!legacy)void send({op:'legacy'},true).then(value=>{
+      if(!validName(value.legacy)||session)return;
+      legacy=value.legacy;
+      const holder=$('.ac-legacy');
+      if(holder&&dlg.open)holder.innerHTML=item('Upgrade existing account','upgrade','ac-quiet');
+    }).catch(()=>{});
+  }
+  function start(){
+    if(web&&GALLERY_ONLY)return;
+    dlg.addEventListener('close',()=>{
+      if(!dlg.open&&$('.ac-body'))dlg.replaceChildren();
+    });
+    if(web&&new URLSearchParams(location.search).has('account')){
+      window.history.replaceState(null,'',location.pathname+location.hash);
+      open();
+    }
+    window.addEventListener('pagehide',()=>{
+      if($('.ac-body')){dlg.close();dlg.replaceChildren();}
+      session=null;me=idle;legacy='';
+    });
+    window.addEventListener('pageshow',event=>{if(event.persisted)clear();});
+  }
+  return {rail,card,start,handle,open,community:(action,fields)=>request('community',{action,fields})};
+})();
+action.account=accounts.open;

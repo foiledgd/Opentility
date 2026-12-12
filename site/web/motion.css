@@ -1,0 +1,42 @@
+/* Travel the accent rather than shifting the target under the pointer. */
+:is(.menu, .rail-item).active,
+:is(.adv-tabs, .p-tabs, .light-tabs, .layer-switch) > button[aria-pressed='true'] {
+  position: relative;
+}
+:is(.menu, .rail-item).active::after,
+:is(.adv-tabs, .p-tabs, .light-tabs, .layer-switch) > button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--hot);
+  border-radius: 10px;
+}
+:is(.menu, .rail-item).active::after {
+  width: 3px;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+}
+:is(.adv-tabs, .p-tabs) > button[aria-pressed='true'] {
+  border-bottom-color: transparent;
+}
+:is(.adv-tabs, .p-tabs, .light-tabs, .layer-switch) > button[aria-pressed='true']::after {
+  inset: auto 0 -3px;
+  height: 3px;
+}
+.p-tabs > button[aria-pressed='true']::after {
+  height: 2px;
+  bottom: -2px;
+}
+:is(.light-tabs, .layer-switch) > button[aria-pressed='true']::after {
+  inset: auto 32% 0;
+  height: 2px;
+}
+@media (max-width: 640px) {
+  .rail-item.active::after {
+    inset: auto 16% 0;
+    width: auto;
+    height: 2px;
+  }
+}

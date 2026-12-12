@@ -1,0 +1,12 @@
+3D controller in Opentility
+
+"Xbox Inalambric Controller (White)" by Chistodrako._. (also credited
+as DogexorRexUwU), published on Sketchfab on June 3, 2021.
+https://sketchfab.com/oscar.lopez.riviello
+https://sketchfab.com/3d-models/xbox-inalambric-controller-white-f18a70fc10414ef5a39b55de68f12823
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Mesh adapted for interactive controls in Garrett Johnson’s gamepad-manager.
+https://github.com/gkjohnson/gamepad-manager/tree/f36a0253c5d3e13403000d2b618752936f05ffc3
+Opentility animates the controls and adjusts materials and lighting at runtime.
+This is an artist’s recreation. Microsoft has no affiliation with Opentility.
