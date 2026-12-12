@@ -17,7 +17,7 @@ function mock(id = 2270, revision = 0x303, moved = false) {
       featureReports:[{reportId:0, items:[{reportCount:64,reportSize:8}]}]}],
     cols:{5:Buffer.alloc(128),7:Buffer.alloc(128),9:Buffer.alloc(128).fill(255),10:Buffer.alloc(512)},
     layers:Array.from({length:3},()=>Buffer.alloc(512)),
-    fn:Buffer.alloc(512), colors:Buffer.alloc(384), macros:Array.from({length:8},()=>Buffer.alloc(256)),
+    fn:Buffer.alloc(512), colors:Buffer.alloc(384), macros:Array.from({length:16},()=>Buffer.alloc(256)),
     open:async function(){ this.opened=true; },
     close:async function(){this.opened=false;},
     async sendFeatureReport(reportId, b) {
@@ -63,8 +63,8 @@ function mock(id = 2270, revision = 0x303, moved = false) {
         assert.equal(arg,0); assert.equal(cmd,255); assert.ok(page < 6);
         this.colors.copy(reply,0,page*64,page*64+64);
       } else if (op===0x8b) {
-        const idx=this.revision===0x303?arg:arg/2;
-        assert.ok(Number.isInteger(idx)&&idx<8&&cmd<4);
+        const idx=this.revision===0x303||this.macroBlockReads?arg:arg/2;
+        assert.ok(Number.isInteger(idx)&&idx<16&&cmd<4);
         this.macros[idx].copy(reply,0,cmd*64,cmd*64+64);
       } else if (op===0x10) {
         assert.equal(arg,0);assert.equal(cmd,this.slot);assert.ok(page<128);
@@ -193,7 +193,7 @@ for (const [id,version,moved] of [[2270,0x303,false],[2472,0x411,false],[2902,0x
     target.act[17]=20; target.rel[17]=10; target.dead[17]=5;
     target.press[17]=1/scale; target.lift[17]=80; target.mode[14]|=128;
     target.map[23]=[0,0,61,0]; target.rate=8000;
-    target.light={effect:2,speed:4,bright:1,option:3,rainbow:true,rgb:[7,170,255]};
+    target.light={effect:2,speed:4,bright:1,option:0,rainbow:true,rgb:[7,170,255]};
     const logs=[];
     const [changed,travel]=await Promise.all([device.apply(snap,target,t=>logs.push(t)),device.travel()]);
     assert.equal(travel[17],127);
@@ -206,7 +206,7 @@ for (const [id,version,moved] of [[2270,0x303,false],[2472,0x411,false],[2902,0x
     assert.ok(settings.every(b=>b[2]===0));
     assert.deepEqual(settings.map(b=>b[4]),[0,0,0,0,0,1]);
     assert.equal(board.cols[7][14],135); assert.equal(board.map[(moved?17:23)*4+2],61);
-    assert.equal(board.rate,0); assert.deepEqual(board.led,[2,0,1,56,7,170,255]);
+    assert.equal(board.rate,0); assert.deepEqual(board.led,[2,0,1,8,7,170,255]);
     for(const op of [0,1,2,3,6,7]) assert.deepEqual(new Uint8Array(board.cols[op].slice(-4)),raw[op].slice(-4));
     const restored=await device.apply(changed,snap);
     assert.deepEqual(structuredClone(restored),structuredClone(snap));
@@ -775,6 +775,78 @@ test('Each of the 17 colour-capable effects switches from rainbow to literal RGB
   assert.equal(board.writes.length,17);
 });
 
+test('RGB reads reject unstable fields and unknown colour flags before allowing writes',async()=>{
+  for(const fault of ['unstable','unknown']) {
+    const {board,choose}=mock();
+    if(fault==='unknown')board.led[3]=9;
+    else {
+      const send=board.sendFeatureReport;
+      board.sendFeatureReport=async function(id,b){
+        await send.call(this,id,b);
+        if(b[0]===0x87)this.led[4]^=1;
+      };
+    }
+    const d=await choose();
+    await assert.rejects(d.read(),fault==='unknown'?/colour mode/:/lighting changed/);
+    assert.equal(board.writes.length,0);
+  }
+});
+
+test('RGB direction values follow each effect and invalid presets never send a report',async()=>{
+  const {board,choose}=mock();
+  const d=await choose(), before=await d.read();
+  for(const [effect,option] of [[1,1],[2,3],[3,1],[4,4],[7,2],[11,2],[12,2],[15,2],[19,1]]) {
+    const next=structuredClone(before);
+    Object.assign(next.light,{effect,option});
+    await assert.rejects(d.apply(before,next,null,{live:true}),/direction/);
+  }
+  assert.equal(board.writes.length,0);
+  let previous=before;
+  for(const [effect,option] of [[4,3],[7,1],[11,1],[12,1],[15,1]]) {
+    const next=structuredClone(previous);
+    Object.assign(next.light,{effect,option,speed:4,bright:2,rainbow:false,rgb:[13,79,201]});
+    previous=await d.apply(previous,next,null,{live:true});
+    assert.deepEqual(board.led,[effect,0,2,(option<<4)|7,13,79,201]);
+  }
+});
+
+test('RGB brightness and speed cover every firmware level and failed confirmation never succeeds',async()=>{
+  const {board,choose}=mock(2902,0x505);
+  const d=await choose();
+  let before=await d.read();
+  for(let speed=0;speed<=4;speed++)for(let bright=0;bright<=4;bright++) {
+    const next=structuredClone(before);
+    Object.assign(next.light,{effect:4,speed,bright,option:2,rainbow:false,rgb:[255,255,255]});
+    before=await d.apply(before,next,null,{live:true});
+    assert.deepEqual(board.led,[4,4-speed,bright,0x27,250,255,250]);
+    assert.deepEqual(Array.from(before.light.rgb),[255,255,255]);
+  }
+  assert.ok(board.writes.every(b=>b[0]===7),'global lighting never rewrites other settings');
+  const next=structuredClone(before), count=board.writes.length;
+  next.light.rgb=[22,33,44];
+  board.ignoreWrite=true;
+  await assert.rejects(d.apply(before,next,null,{live:true}),/did not confirm/);
+  assert.equal(board.writes.length,count+1,'failed writes are not automatically repeated');
+});
+
+test('all physical RGB positions survive a write, disconnect and read with a shifted matrix',async()=>{
+  const {board,choose,window}=mock(2902,0x505,true);
+  vm.runInNewContext(fs.readFileSync(join(__dirname,'../web/extras.js'),'utf8'),{window,structuredClone,Uint8Array});
+  const d=await choose(), before=await d.read(), next=structuredClone(before);
+  const addresses=[1,7,13,19,25,31,37,43,49,55,61,67,73,79,85,2,8,14,20,26,32,38,44,50,56,62,68,74,80,86,3,9,15,21,27,33,39,45,51,57,63,69,81,87,4,16,22,28,34,40,46,52,58,64,70,76,82,5,17,23,41,59,65,77,83,89];
+  for(const i of addresses)next.colors[i]=[i,255-i,(i*37)%256];
+  Object.assign(next.light,{effect:13,option:0,rainbow:false,rgb:[0,200,200]});
+  await d.apply(before,next,null,{live:true});
+  assert.equal(board.writes.filter(b=>b[0]===12).length,7);
+  assert.equal(board.writes.at(-1)[0],7,'upload the picture before selecting it');
+  await d.close();
+  const reopened=await choose(), saved=await reopened.read();
+  for(const i of addresses)assert.deepEqual(Array.from(saved.colors[i]),next.colors[i],String(i));
+  assert.equal(saved.light.effect,13);
+  assert.deepEqual(Array.from(saved.colors[0]),Array.from(before.colors[0]),'reserved positions are preserved');
+  assert.equal(board.writes.length,8,'reconnect only reads the stored settings');
+});
+
 test('WebHID requires a secure window, a permitted browser and a direct chooser gesture',async()=>{
   const {board,window,navigator,X68Device}=mock();
   window.isSecureContext=false;
@@ -1013,5 +1085,50 @@ test('X68 HE precision report overrides version through preflight, backup, write
     board.features=[0xaa,2,0];
     await assert.rejects(d.apply(result,s),/precision changed/);
     assert.equal(board.writes.length,prior);
+  }
+});
+
+test('V504 macro read format is an explicit full-table, read-only, connection-scoped choice',async()=>{
+  const {board,choose,X68Extras}=mock(2902,0x504,true);
+  board.macroBlockReads=true;
+  const d=await choose(), before=await d.read(), target=structuredClone(before);
+  assert.equal(d.macroReadFormat,'indexed');
+  target.macros[1]={repeat:1,events:[{hid:4,down:true,delay:40},{hid:4,down:false,delay:40}]};
+  await assert.rejects(d.apply(before,target,null,{live:true}),/Macro 2 could not be verified/);
+  const written=board.writes.length;
+  const fresh=await d.setMacroReadFormat('block');
+  assert.equal(board.writes.length,written,'format selection never sends configuration writes');
+  assert.equal(fresh.macroReadFormat,'block');
+  assert.deepEqual(structuredClone(fresh.macros[1]),target.macros[1]);
+  assert.equal(fresh.macros.filter(m=>m.events.length).length,1,'no duplicate aliases');
+  const next=structuredClone(fresh);
+  next.macros[2]={repeat:1,events:[{hid:5,down:true,delay:127},{hid:5,down:false,delay:128}]};
+  next.map[9]=X68Extras.binding(1);
+  const saved=await d.apply(fresh,next,null,{live:true});
+  assert.deepEqual(structuredClone(saved.macros),next.macros);
+  assert.deepEqual(structuredClone((await d.read()).macros),next.macros,'full read keeps unique slots2/3');
+  const writes=board.writes.length;
+  const indexed=await d.setMacroReadFormat('indexed');
+  assert.equal(board.writes.length,writes);
+  assert.deepEqual(structuredClone(indexed.macros[1]),next.macros[2],'all slots use selected scheme');
+  await d.close();
+  const reopened=await choose();assert.equal(reopened.macroReadFormat,null,'format is unavailable before identity');
+  await reopened.read();assert.equal(reopened.macroReadFormat,'indexed','reconnect does not trust a saved address');
+});
+test('macro read format rejects busy operations, unsupported boards and target-snapshot format changes',async()=>{
+  const {choose,board}=mock(2902,0x504,true),d=await choose(),s=await d.read();
+  const t=structuredClone(s);t.macros[1]={repeat:1,events:[{hid:4,down:true,delay:20},{hid:4,down:false,delay:20}]};
+  const writing=d.apply(s,t,null,{live:true});
+  await assert.rejects(d.setMacroReadFormat('block'),/current keyboard operation/);
+  const fresh=await writing;
+  const changed=structuredClone(fresh);changed.macroReadFormat='block';changed.rate=2000;
+  const writes=board.writes.length;
+  await assert.rejects(d.apply(fresh,changed,null,{live:true}),/read format separately/);
+  assert.equal(board.writes.length,writes);
+  for(const [id,version] of [[2902,0x505],[2370,0x504]]) {
+    const f=mock(id,version),other=await f.choose();await other.read();
+    assert.equal(other.macroReadFormat,null);
+    await assert.rejects(other.setMacroReadFormat('block'),/only selectable/);
+    assert.equal(f.board.writes.length,0);
   }
 });
