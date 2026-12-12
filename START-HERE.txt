@@ -1,0 +1,385 @@
+OPENTILITY 6.3.0
+Keyboard editor for desktop browsers and Windows x64
+Virtual gamepad output for Windows x64
+
+WEB APP
+
+Open https://opentility.kamiliscool.com/ directly in desktop Chrome
+or Edge. For USB settings, see CONNECT YOUR KEYBOARD below.
+
+Moving from the old address? Use the same browser profile and open
+https://attackting.kamiliscool.com/?legacy=1
+Choose Settings > Transfer settings > Export all. On the new site,
+choose Settings > Transfer settings > Import. Import adds profiles and
+replaces gamepad presets and app preferences. Keep the old site data
+to manage past Community posts. Approve USB access on the new site.
+
+WINDOWS APP
+
+1. Close older Opentility windows and other keyboard configurators. Save
+   the EXE in a writable folder. Use the same browser as before to keep
+   access to your local profiles. You can export a copy in Settings.
+2. Run Opentility.exe. It includes the controller client and installer.
+   The unsigned launcher opens the local app in Edge or Chrome. The app
+   itself needs no installation, Python or administrator access.
+3. Quick Settings opens on a new installation. Use the left rail to
+   open the controller, settings and help. Returning users keep their
+   chosen launch page. Desktop and web profiles are stored separately.
+4. For USB sensor input or live editing, connect by cable. Click Connect
+   Keyboard and choose the keyboard in the browser prompt.
+   Connecting reads the current settings. It does not apply a preset.
+
+OPTIONAL ACCOUNTS
+
+• Guests can edit and share. If you’re still signed in on the web with
+  a 6.2 account, choose Upgrade existing account there to keep your
+  public name and posts. This revokes previous Windows links. An older
+  backup stays in its original format until you save it again.
+• For a new account, choose Sign in > Create account on the web or
+  Windows. Pick a private username (3–32 letters, digits or underscores,
+  case-insensitive), a password (15–128 characters) and a separate
+  public Community name (3–20 characters). You can use the suggested
+  Community name. No email address is required.
+• Save your login in a password manager. A lost password cannot be
+  recovered. Sign in directly on each device. The session ends when
+  you close the tab or app window or choose Account > Sign out.
+• Account > Back up now encrypts and replaces the single saved copy.
+  It includes keyboard profiles, macros, software remaps, gamepad maps
+  and preferences. Limits are 1.5 MB and 150 profiles. Changes stay
+  local between backups.
+• Account > Restore merges profiles, skipping identical copies and
+  numbering name conflicts. It replaces gamepad maps and supported
+  preferences. It keeps the selected keyboard and sends no USB changes.
+• Account > Change password requires your current password. Your backup
+  stays in place. Other sessions must sign in again on the next request.
+• Delete backup and Delete account are separate actions in Account.
+  Local settings and guest posts remain. See ACCOUNTS.md for details.
+
+FIND YOUR KEYBOARD
+
+• Open Choose keyboard. Search for a brand or model, such as AULA HERO
+  68 HE Pro or Wooting 60HE+. Temu & budget groups 119 models.
+• Use Add custom for a board with its own name and layout. Key Tester
+  → Edit layout lets you change legends and key codes, hide keys or add
+  missing ones. These edits are saved locally for the selected keyboard.
+• Import VIA accepts an unrotated VIA or QMK keyboard definition. Pair
+  a matching keymap for labels and highlights. A keymap on its own uses
+  a grid. Files are read locally. Importing a layout never flashes a board.
+• Most brands have digital input and software remaps. Choose Keyboard
+  check to see the available features for the connected device.
+
+CONNECT YOUR KEYBOARD
+
+1. Plug in a USB data cable, select wired mode and close other editors.
+2. Choose Keyboard check > Connect Keyboard. Select a previously allowed
+   keyboard or click Choose USB device and select it in the browser.
+   Connecting checks available interfaces without applying a preset.
+3. If the keyboard is missing, try Show all HID devices. Select only
+   your keyboard. If the browser blocks the request, check site
+   permissions for HID devices. Use any keyboard opens the digital
+   tester without USB access.
+4. Open Keyboard check to see which controls are available. Analog
+   input, key assignments and lighting have separate checks. A grey
+   control means the app could not verify that feature. Some keyboards
+   handle lighting through Fn shortcuts or a manufacturer utility.
+
+VIA KEYBOARDS
+
+• Under Keyboard check, choose Edit VIA > Find VIA keyboard. Select
+  your board. The editor can match 1,770 USB definitions. If needed,
+  load the manufacturer's VIA JSON for this exact revision and layout.
+• Check the default layout. Download Original keymap for reference.
+  Select a layer, click a key and choose a replacement. Wait for
+  verification before another change. Undo reverses the last edit.
+  Restore key brings back its assignment from the start of the session.
+• Lighting checks each recognised channel. Brightness, speed and
+  colour depend on the firmware. See VIA-HID.md and VIA-LIGHTS.md.
+
+RGB SETTINGS
+
+• Attack Shark checks the main backlight on 50 revisions. The five
+  full-editor revisions also have a lighting fallback. Select a
+  supported effect and adjust colour, brightness or speed. In the
+  lighting-only editor, wait for Saved and verified. Undo is available
+  for the current session. If a picture or music mode prevents a read,
+  try Static in GearHub, close GearHub and reconnect. See ATTACK-RGB.md.
+• On supported Wooting HE and USB LampArray devices, select lamps
+  and apply a colour or gradient. Leave the app open. Choose Restore
+  device lighting or disconnect in the app to resume the keyboard's
+  own effects. See WOOTING-RGB.md and LAMP-ARRAY.md.
+
+REMAP
+
+• Select a key, then assign or drag a tile. Choose Shortcuts > Add new
+  to record a combination. Edit saved tiles with the pencil.
+• Try in app displays the proposed output of the original key without
+  writing it. Apply accepts the changes. Discard clears them.
+• Global Remap shares bindings across linked local profiles. To keep a
+  separate copy, unlink a profile. Onboard Profile cannot be linked.
+• Software actions stay in the profile. Export them before unplugging
+  if you are working in the temporary Onboard Profile. Use Export remap
+  in a browser and My Profiles > Import presets in the Windows app.
+• On Windows, leave the source key at its normal keyboard output.
+  Review Start actions before enabling up to 24 bindings. Press F12 to
+  stop. These registrations affect all attached keyboards. Closing the
+  app stops the actions. See win/REMAPPING.md for detailed limits.
+• For Discord, set matching mute and deafen shortcuts. For OBS Studio,
+  use matching hotkeys or connect the Windows app to the authenticated
+  local OBS WebSocket server. Direct controls need a live session.
+
+COMMUNITY
+
+• In the full editor, open RGB Settings > Community for lighting. Hover to try
+  an effect, click to inspect it and select Apply lighting to use it.
+  On a connected compatible board, this is a live edit. Ctrl+Z undoes it.
+• Keyboard presets live under My Profiles > Community. Review the
+  affected keys and add a local copy. Select it later to apply it.
+• Bookmark a preset to keep a local copy for offline use. All includes
+  built-in starters. Shared shows user posts. Saved shows your bookmarks.
+• Choose Upload preset, Review preset and Publish preset. Signed-in
+  posts show your public Community name. Choose Mine to find them.
+  Guest posts stay separate. Check Shared before retrying an upload.
+• The preset name, description and selected settings become public.
+  Keep personal information out of them. Macros and remaps stay private.
+• To remove a post, use the account or guest browser profile that
+  published it and choose Remove post. Clearing browser data removes
+  the guest identity. Others keep copies they already saved.
+• To send settings privately, choose Copy code on the review screen.
+  Your friend can click Paste code in the matching gallery. Codes work
+  offline and anyone who has the code can read the settings.
+
+UPDATES
+
+• Move from Attackting 5.x by downloading the new EXE once. Opentility
+  checks the latest public release in the background. Use Settings >
+  App updates to turn this off or to check manually.
+• The prompt shows the current version, new version and release notes.
+  Choose Later to keep working. Update now asks you to confirm the
+  installation in Windows. Keep the app open until the check finishes.
+• On success, close Opentility and reopen the EXE. A backup ending in
+  .bak remains beside it. If needed, close Opentility, move the newer EXE
+  aside and rename the backup to Opentility.exe.
+• If the folder cannot be updated, download Opentility.exe from
+  https://github.com/foiledgd/attackting/releases/latest
+• Keyboard editing works offline. GitHub provides app updates.
+  The Community preset service handles public posts and reactions.
+
+COPY SETTINGS WITH THE GEAR
+
+1. Open Keyboard > Quick Settings. Hold a key on the screen for about
+   half a second. You can also hold a letter on your physical keyboard
+   with the app focused. A gear rises and shows the values on that key.
+2. Keep holding and drag to another key. Release on the highlighted
+   destination. Or let go first, then pick up the gear or click the
+   destination. Press Esc or drag off the board to cancel. A quick drag
+   still selects a group.
+3. Quick Settings copies actuation, fixed release, Rapid Trigger and its
+   two sensitivities, and the supported dead zones. The source stays
+   unchanged. The destination keeps its remaps, macros, switch and paired
+   actions. Keys with Dynamic Keystroke have protected thresholds.
+4. For one group only, hold the source on the Actuation Point, Rapid
+   Trigger or Dead Zone page. In Per-key colour, hold with the brush to
+   copy one RGB value. Dragging immediately still paints normally.
+5. Each successful drop is one edit. Press Ctrl+Z to undo. Connected
+   compatible keyboards save automatically. Wait for Saved live.
+
+OPTIONAL PRESETS
+
+If you have a preset pack, open My Profiles or Gamepad and select
+Import presets. Choose which items to import. Your keyboard settings
+change when you select the profile. Gamepad output starts manually.
+
+CHANGING A PRESET COLOUR IN THE FULL EDITOR
+
+Go to Keyboard > RGB Settings. Select Wave, Static or one of the other
+colour-capable effects. Pick a swatch, drag on the colour field, click
+the hex value to type a colour, or use the system colour picker. This
+turns Rainbow off automatically. Use the Rainbow switch to bring it back.
+A colour choice also restores visible brightness if it was set to zero.
+
+17 onboard effects support a chosen colour. Neon continuously cycles
+through the spectrum. Picking a colour on Neon switches to Breathing.
+Picking one while the lights are off switches to Static. Reactive effects
+give a short demonstration. Press a key or click Test effect to replay.
+
+The PC remembers brightness, speed, direction, colour and Rainbow for
+each preset in the current profile or device slot. The active effect is
+sent to compatible keyboards. Wait for Saved live before disconnecting.
+Inactive preset history and recent colours stay in this browser. The
+preview approximates the firmware and real LEDs can look different.
+
+• Copy RGB, then switch profiles and use Paste on the RGB page. Ctrl+C
+  and Ctrl+V do this inside Opentility while outside text fields.
+• Freeze frame makes the current lighting preview into a static layout
+  you can paint key by key. It writes the shared per-key colour table.
+• Per-key colour opens Colour Studio. Choose the zone first. Hover a
+  palette to preview it and click to paint. Change any of the three
+  stops, reverse the gradient, adjust its spread or choose a direction.
+  Stamp repaints the selected zone with the current gradient.
+• Ctrl+Z undoes an edit. A connected keyboard also receives the undo.
+• My Profiles > Copy settings previews individual groups before copying
+  them to the active profile. Protected bindings and macros are skipped.
+
+KEYBOARD, GAMEPAD AND INPUT LAB
+
+The keyboard is always flat. On Quick Settings and Actuation Point, the
+switch drawing moves with the key. You can drag it to try different
+depths. The switch preview itself never changes a setting.
+
+Gamepad uses a 3D controller. Drag its body to rotate it. Click a button
+to rebind it or drag a stick to preview input. The cube shows triggers.
+The artwork and component sources are credited in Help. The controller
+uses WebGL 2 when available. The same model can render in software
+at reduced resolution.
+
+Input Lab shows key holds, gaps and overlaps for a pair of keys. Try
+5, 10 or 30 second runs and export the timeline as CSV. These are
+browser event timings. They cannot measure USB or end-to-end latency.
+Its direction rules are visual comparisons only. Use Snappy Tappy
+for the supported hardware's last-input priority.
+
+WHAT WORKS ON YOUR KEYBOARD
+
+• Digital works with ordinary Windows key input on any model. Choose
+  Other keyboard if yours is missing. Use the tester and virtual gamepad
+  without USB pairing. Some keyboard drawings are approximate. The PC
+  may never receive Fn, media dial or firmware shortcut events.
+• Analog adds travel for 50 Attack Shark revisions across 37 names.
+  A recognized device and compatible firmware are required. Individual
+  keys missing from the sensor map are shown in orange in the mapper.
+• Wooting analog input works with 11 compatible families. Press a key
+  when prompted during Connect. Depth is shown as a percentage. The
+  analog reader is independent of the lighting check. See WOOTING.md.
+• Onboard adds live keyboard editing for X68 HE IDs 2270, 2472 and 2902
+  and X68 Pro HE IDs 2370 and 2901. Compatible V3xx to V5xx firmware,
+  matching sensor precision and at least 40 recognizable default key
+  assignments are required. The three X68 HE revisions also handle
+  blank values for inactive trigger settings. Available options depend
+  on firmware.
+• Read Compatibility.csv for IDs, support levels and driver links. The
+  picker has 405 named models across 65 brands, including variants.
+  Choosing a name cannot enable writes to a different device. Check
+  Settings for the actual ID, firmware and active connection.
+• This independent utility was tested with simulated devices. A physical
+  keyboard, the Windows driver and games still need hands-on verification.
+  It is unaffiliated with Attack Shark and Wooting.
+
+GAMEPAD
+
+1. Choose Standard, Racing, Platformer or an imported map. Each preset
+   remembers your edits on this PC. Click a button on the controller or
+   a binding, then press a key. Delete clears the binding. Esc cancels.
+   The mouse-operated sticks are a preview only.
+2. Auto uses analog travel when a supported board is connected. With
+   Digital, set the ramp time to zero for immediate response, or raise
+   it for smoother turning. The two limits control maximum output.
+   With Analog, set the start depth, full movement and button threshold
+   in mm or a percentage on Wooting. A curve above 100% gives gentler
+   movement near the top.
+   Analog also offers Opposite keys. Blend depths subtracts opposing
+   stick movements. Deeper key wins uses the greater travel on both
+   sticks and the D-pad. Depths within 0.03 mm cancel to reduce chatter.
+   Cancel both returns to neutral whenever both are active. These rules
+   affect only the virtual controller. Other keyboard events continue.
+3. To play, open Gamepad > Setup. Opentility checks for ViGEmBus.
+   If the driver is available, close Setup. If it is missing, choose
+   Install ViGEmBus, approve the Windows administrator prompt and finish
+   the installer. Restart Windows if prompted. No separate download or
+   DLL is needed. Setup checks again automatically. The EXE includes the
+   original signed ViGEmBus 1.22.0 installer. The project is retired.
+   Installing the system driver is optional. For keyboard settings and
+   controller preview, you can leave it uninstalled.
+   https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0
+4. Click Start output. Leave Gamepad open while playing. Press Win + R,
+   type joy.cpl and press Enter to test the controller in Windows. To
+   change assignments, stop output first. F12 stops output, as does
+   leaving the Gamepad page. Some games detect controllers only at launch.
+5. Normal keyboard input continues while playing. Clear overlapping
+   keyboard bindings in your game if you get double input. Digital mode
+   uses Windows key states across keyboards. The US key layout gives the
+   closest match for punctuation. Gamepad profiles are PC settings and
+   work while the app runs. They never write a controller to the keyboard.
+
+USEFUL SETTINGS
+
+Choose a launch page, enable read-only reconnect to a single paired USB
+device, change live travel and hover details, or turn on depth labels.
+Choose a colour, compact layout or reduced motion. Group edits adjusts
+the automatic USB write delay. Backup history sets 3, 5 or 10 snapshots
+per slot. Export all keeps a copy of your profiles, macros, gamepad maps
+and preferences. Restore points stay in this browser. Export diagnostics
+records connection and feature information for troubleshooting.
+
+FULL X68 ONBOARD KEYBOARD EDITING
+
+Try changing one key first. Wait for Saved live before unplugging or
+closing the app. Use Settings > Read keyboard to check what the board kept.
+
+LIVE SAVING
+
+In the full X68 editor, choosing a profile applies its settings immediately.
+Using an onboard slot button changes the active slot. Clicking a key just
+selects it. Finish an edit by releasing the slider, leaving a number field,
+or pressing Enter. There's no Save button. Rapid edits are grouped and each
+completed update is checked against the keyboard. Colour painting waits
+about 1.5 seconds after the last stroke. Full reads can take several seconds.
+
+Ctrl+Z and Ctrl+Y undo and redo edits, including changes already sent.
+If you see “Sync paused”, click it. Close other drivers, check the cable
+and choose Read keyboard. The app drops unverified onboard edits and
+reads what the board actually kept. A stopped update can leave some
+settings changed. Review Settings > Keyboard Backups if needed.
+
+SNAPPY TAPPY
+
+Open Snappy Tappy, pick A + D, W + S, the arrow pair or Custom, then
+turn on the Snappy Tappy switch. The last key pressed wins while both
+are down. Use Pair Preview or Play demo to see the predicted output.
+The Rapid Trigger controls in this view adjust both keys. Disabling the
+pair leaves its Rapid Trigger settings unchanged. Check the rules for
+your game or competition before enabling SOCD or macros.
+
+MORE CONTROLS
+
+• Select a key, drag over a group, or Ctrl-click to add and remove keys.
+  Double-click to select matching settings, Ctrl+A for all, Esc to clear.
+• Actuation Point shows travel and a switch preview. Expand Release Point
+  to edit the fixed release depth. Actuation changes also set this depth.
+• Rapid Trigger has separate press and release distances. Dead Zone
+  controls the bottom and, on supported firmware, the top.
+• Performance includes RT stabilization, anti-accidental trigger and
+  WASD/arrow swap. Choose a switch type only when it matches installed
+  hardware. Use the onboard profile and recalibrate in the web driver.
+• Advanced Keys supports Dynamic Keystroke, Mod Tap and Toggle. Prepare
+  an action, then turn it on. Edits to enabled actions save live.
+• Remap supports main and Fn layers, combination keys, media, mouse
+  buttons, number pad and F1–F24. Drag a binding onto a key or use the
+  dropdown. Fn itself stays reserved.
+• Macros uses eight shared slots. Record in the dedicated dialog and
+  stop to commit the sequence. Drag a populated slot onto a key to bind
+  it. Use only test inputs while recording. Unknown macro formats remain
+  protected. Some existing vendor macros may be outside these eight slots.
+• RGB Settings has 18 built-in effects, Off, and per-key colour painting.
+  The animation is a preview. Brightness, speed and direction depend on
+  the effect. The colour map and other global settings may affect all slots.
+• Key Tester shows digital key events. Start measuring adds live sensor
+  samples and a five-second graph. Fn may be handled inside the keyboard.
+
+PROFILES AND RECOVERY
+
+My Profiles stores changes on this computer. An imported file joins
+the list. Select it to apply its stored fields over the current slot.
+Use only profiles you trust. They can include macros and remaps.
+Switching profiles resets the undo history. The app keeps a small,
+rotating set of local backups of readable settings before sending edits.
+Use the same browser, device revision, firmware and slot to restore.
+Clearing site data can remove local profiles, macros and backups.
+Export profiles as JSON before moving PCs or clearing browser data.
+
+DEVICE TOOLS
+
+For calibration, factory reset, firmware updates and settings outside
+this editor, disconnect from Opentility first. Use the official driver
+listed for your model. Travel calibration for the wired X68 HE is in
+Keyboard Settings at https://qmk.top/v4/. Reset erases onboard settings.
+Official downloads are at https://attackshark.com/pages/driver-download

@@ -1,0 +1,62 @@
+{
+  "format": "Attackting-presets-1",
+  "profile": {
+    "name": "Sample Pack",
+    "patch": {
+      "keys": {
+        "82": {
+          "act": 25,
+          "rel": 10,
+          "rt": true,
+          "press": 40,
+          "lift": 65
+        }
+      },
+      "rate": 8000
+    },
+    "gdKey": 82,
+    "focus": [
+      82
+    ]
+  },
+  "gamepad": {
+    "name": "Sample Pack",
+    "map": {
+      "mode": "digital",
+      "binds": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "KeyL",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "KeyJ",
+        "KeyK",
+        "",
+        ""
+      ],
+      "priority": "mix",
+      "ramp": 0,
+      "stick": 100,
+      "trigger": 100,
+      "min": 15,
+      "max": 320,
+      "power": 100,
+      "threshold": 35
+    }
+  }
+}

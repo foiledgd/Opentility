@@ -1,0 +1,213 @@
+Opentility 6.1.0 • Connection and remapping
+===========================================
+
+Connect requests the supported VID/PID combinations during a user
+gesture. The app inspects nested vendor collections and ranks matching
+64-byte feature reports. An alternate interface may expose travel only.
+It tries matching interfaces sequentially and releases failed attempts.
+The editor abandons a chooser after 45 seconds or Cancel. Late results
+are ignored without opening a device. The browser owns the native prompt.
+
+The validated onboard snapshot and sensor sample grant different
+capabilities. Ordinary DOM key events are always digital. Software-only
+actions and the Flames preview have no custom USB opcodes. See
+win/REMAPPING.md for the Windows protocol and its limits.
+
+6.1 • Wired X68 HE checks
+==========================
+
+The main Connect button requests WebHID from the click handler. In
+Keyboard check, Connect Keyboard opens a recovery dialog that lists
+previously allowed devices. The browser controls site permissions.
+
+IDs 2270, 2472 and 2902 can preserve the request checksum when profile
+index or polling-rate index is zero. Three matching echoes lead to two
+read-only challenges with different markers. Both replies must carry
+their own checksum and replace only the result marker with zero. A
+literal echo or any other mismatch fails verification.
+
+RY5088 can leave unused switch thresholds blank. Preserve these values
+on the protected Fn key, inactive Rapid Trigger fields and special key
+modes. Active thresholds are checked against the mode table. Enabling
+Rapid Trigger fills blank sensitivity fields with 0.30 mm. Switching a
+special key with missing thresholds to normal input uses a 1.50 mm
+actuation and 1.00 mm release point.
+
+The following version-based distance rules are the legacy defaults.
+For these three wired revisions, two identical precision reports with
+a valid 0xAA marker can select 0.01 or 0.005 mm independently of the
+firmware version. Backups and readback checks use the same factor.
+The 0.001 mm variant remains outside the full controller editor.
+All checks were exercised against simulated devices.
+
+Version 5.0 • LED parameters
+=============================
+
+Driver reference https://qmk.top/v4/js/e28fba1a.js
+Model layouts https://qmk.top/v4/js/index.0406f2f2.js
+
+The header for 0x87 uses checksum offset 7. SET is 0x07, effect,
+4 minus speed, brightness, flags, R, G, B and checksum at offset 8.
+Direction or picture index occupies the high four bits. In ordinary
+effect readback the low nibble 0–6 refers to red, orange, yellow, green,
+cyan, blue or magenta. The literal RGB bytes can then be stale. Flag 7
+uses the literal value and 8 enables the spectrum. White maps to FA FF FA
+as in the reference implementation. That near-white literal is therefore
+indistinguishable from pure white on readback.
+
+Static and animated presets 1, 2, 4–12 and 14–19 support fixed colours.
+Mode 3, Neon, uses the spectrum. Mode 13 uses the first per-key table,
+with low flag 0 and placeholder 00 C8 C8. Custom gradients and Freeze
+frame are editor features. They use ordinary static colour table writes.
+Music and screen modes are not exposed as configurable effects.
+Profile history and clipboard state never authorize extra USB commands.
+
+Preview timing uses the Gen2 lighting rules in the Sharkfin protocol notes.
+https://github.com/dniminenn/sharkfin/blob/master/docs/PROTOCOL.md
+The virtual keyboard uses the centre of each visible key for spatial
+patterns. Scripted paths and random effects are approximations. The scene
+is shared by Quick Settings and RGB Settings. A frozen frame copies the
+last 66 sampled RGB values and keeps master brightness separate.
+
+Attackting 5.0 • USB compatibility and changes
+==============================================
+
+See Compatibility.csv for the released VID, PID, model ID and capability
+list. app/boards.js identifies the manufacturer layout and per-device
+source hashes. Catalog-sources.md distinguishes product labels and driver
+entries. Only a detected interface can authorize hardware use.
+
+The original three X68 HE IDs use VID 3151, PID 502D. X68 Pro HE 2370
+(4dfe3444.js) and 2901 (c0bbfb39.js) also use the Common66_X68 matrix
+and RY5088 driver on 3151:502F. The Pro models preserve wireless Fn
+positions and reserved fields. Switch type 46 is available on both 2901
+and 2902. Writes require matching identity, a compatible V3–V5 firmware
+version, matching sensor scale and a recognized base keymap. The
+original three-device findings further below refer to the wired X68 HE.
+
+The other 45 revisions have a read-only travel path. They can also use
+independently verified backlight edits as described in ATTACK-RGB.md. Device identity is checked
+twice with 0x8F. Travel resolution is read with 0xE6 where available.
+The sensor query reads raw movement from table 254. Physical matrix
+indices come from the exact model, independently of user remapping.
+Unknown layouts and incompatible resolutions never authorize key edits.
+Wireless modes and physical measurements have not been validated.
+Rotary actions and ambiguous physical keys have no analog binding.
+
+PC controller output is independent of keyboard configuration. It uses
+the virtual controller client described in README.md. This app does not
+send firmware images or issue factory reset or calibration commands.
+
+X68 HE • GearHub v4 reference checked 2026-12-12
+================================================
+
+Evidence from the published manufacturer browser client. No physical hardware
+test and no claim of support by every firmware. Filenames below are the
+current public build hashes. Filenames can change on the next release.
+
+Driver and product records
+
+https://qmk.top/ dispatches the wired X68 HE to https://qmk.top/v4/
+https://qmk.top/v4/supported-devices.json has all three X68HE IDs.
+https://qmk.top/v4/js/index.0406f2f2.js contains device records, enum E5,
+the supportedSwitchTypes getter, UI limits and the KBOption change handler.
+https://qmk.top/v4/js/adc55c07.js maps ry5088 model names to these modules.
+https://qmk.top/v4/js/4735b650.js → 2270 ry5088_x68rt004_8k_dm
+https://qmk.top/v4/js/94265e20.js → 2472 ry5088_x682_8k_dm
+https://qmk.top/v4/js/c0bbfb39.js → 2902 ry5088_x68v2_8k_dm
+Each model uses https://qmk.top/v4/js/e28fba1a.js as its RY5088 driver.
+All use USB 3151:502d, Common66_X68, 4 profiles, Win and Mac Fn layer 1.
+The standard 2270 and 2472 matrices place L-Win, L-Alt, Fn and R-Ctrl at
+17, 23, 59 and 65. The 2902 matrix uses 11, 17, 65 and 71, respectively.
+https://qmk.top/v4/js/bc83e9b4.js contains the keyboard controls and step
+choices. https://qmk.top/v4/js/dd9f9cb3.js carries English labels and the
+on-screen descriptions. All offsets below exclude the USB report ID.
+
+Keyboard-wide settings
+
+In e28fba1a.js search for getKBOption and setKBOption. Both use Bit7
+checksums with 0x89 for read and 0x09 for write. Do not mix model families.
+These share a single packet. Read current values and preserve all fields
+except edited fields. Verify by fresh GET. Never turn a missing response
+into a default options write. Ignore an exact request echo. Validate
+fields rather than guessing if an unrecognized firmware returns other data.
+
+GET [0x89], SET [0x09, system, fnIndex, anti, rtStabIndex, swap, 0]
+Offset 1 system 0 Win, 1 Mac, 2 iOS, 3 Android. Preserve this byte.
+Offset 2 fnIndex. Preserve this byte. It is distinct from onboard profile.
+Offset 3 anti 0/1. Anti-Accidental Trigger compensates for vibration and
+switch variation at the bottom of travel. The UI describes ~0.1 mm of
+possible variation. The toggle does not set a specified distance.
+Offset 4 rtStabIndex 0 disabled, 1 25%, 2 50%, 3 75%, 4 100%. The UI
+uses a toggle and slider of 25 to 100 with step 25. Higher values reduce
+bottom chatter and can add latency. The vendor reader accepts index 5,
+but the UI never offers that value. Avoid generating an index above 4.
+Offset 5 swap 0/1. WASD swap exchanges W↔↑ A↔← S↔↓ D↔→ on the main
+layer. Explain potential conflicts with affected bindings. The driver's
+getIsSwapKey checks both directions and excludes Fn.
+The UI may remember an RT Stab toggle locally. The driver's checkKBOptionChange
+still sends the value to the keyboard. Use the board as source of truth.
+
+Per-key options
+
+e28fba1a.js references _getMulitMagnetismCMD (vendor spelling),
+_sendMagnetismInfoSimpleCMD, get支持顶部死区, getLegacy磁轴行程步进倍数,
+setMagnetismInfoSimple and setSnapKeySimple.
+For columns 251 and 252 use two pages of 64 bytes each, in wire slot order.
+GET [0xe5, subop, 1, page] with page 0, 1. The reply is 64 raw bytes.
+SET one [0x65, subop, 0, wireSlot, last, 0, 0, Bit7], payload at byte 8.
+Keep other keys including unused matrix entries intact and verify changes.
+
+Top dead zone subop 251 is a SINGLE BYTE as confirmed in the single-key
+setter. USB firmware must be >=0x400 per isSupportTopDeadZone and
+get支持顶部死区. The host writes round(mm * scale). Scale is 100 on V4,
+200 on V5, so the existing hundredths-of-mm data model uses factors 1 and
+2. The UI accepts 0.00 through 1.00 mm, steps .01 on V4 or .005 on V5.
+Bottom dead zone subop 6 remains unsigned little-endian 16-bit.
+At zero dead zone slight movement can generate unintended inputs. The
+standard v4 UI independently bounds the fixed press and release editor
+to 0.10 through 3.30 mm minus the bottom dead zone. Attack Shark's product
+page advertises up to 3.40 mm. Preserve existing values on read. UI RT
+press and release sensitivity use the native step up to 2.00 mm.
+
+Switch type subop 252 is a SINGLE BYTE. The vendor sets this separately
+with last=1 after other magnetic settings and waits before continuing.
+All three X68 HE device records declare isSwitchReplaceable. Search for
+_supportedSwitchTypes and E5 in index.0406f2f2.js. The default set for
+2270 and 2472 and the explicit list for 2902 both include
+  0 Outemu
+  1 Magnetic Jade
+  2 Magnetic Jade Pro
+  3 Magnetic Jade Gaming
+  4 Heavenly King
+  5 Magneto
+2902 alone adds 46 Red Sky Axis. Do not map unrecognized codes to zero.
+A selected switch needs to match the physical switch installed. A new
+switch can require travel calibration. Don't roll physical switch choices
+into a generic gaming preset. Failing a read should disable this field
+only. Preserve existing switch IDs across unrelated edits and restores.
+
+Additional checks
+
+Official v4 keyboard mode values are 0 normal, 2 DKS, 3 MT, 4 TGL hold,
+5 TGL repeat, 7 Snap. OR with 128 to keep RT. The v4 driver exposes last
+input priority only. Any v5 neutral/first/absolute options are inapplicable
+here. Write both mode bytes with last=0 then both partner bytes (op 9)
+with last=0 then last=1. For each partner write the other's wire slot.
+MT time is stored as ms / 10. DKS read op 10 uses 4 x 128 bytes, write op
+8 uses 4 bytes for one key, one byte for each of the four sublayers.
+
+Manufacturer workflows
+
+Disconnect from the local app before using https://qmk.top/v4/
+Keyboard Settings → Travel Calibration → Start Calibration. Wait through
+the initial hands-off stage. When prompted, gently press each key all
+the way down for at least one second until green. Keep USB attached.
+Keyboard Settings → Magnetic Switch Settings → Switch Settings
+More → Firmware Upgrade (https://qmk.top/v4/js/a6d28021.js). The vendor
+may require its IoT driver. Official model downloads and manual are under
+https://attackshark.com/pages/driver-download → X68 HE.
+Restore Factory Settings is on the main interface. It erases settings.
+The English manual also specifies holding Fn + Caps Lock for 3 seconds.
+https://download.attackshark.pro/ATTACKSHARK/X68HE/X68HEUserManual.pdf
+The manufacturer app selects internal views without unique URLs.
