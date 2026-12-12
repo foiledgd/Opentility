@@ -2,7 +2,7 @@
 
 Check what your keyboard supports, edit onboard keys and lighting, or turn key presses into gamepad input. Opentility works in desktop Chrome and Edge and as a Windows x64 app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Windows releases](https://github.com/foiledgd/attackting/releases) · [Connect your keyboard](#connect-your-keyboard) · [Accounts and backups](#optional-accounts) · **v6.3.0**
+[Open Opentility](https://opentility.kamiliscool.com/) · [Windows releases](https://github.com/foiledgd/Opentility/releases) · [Connect your keyboard](#connect-your-keyboard) · [Accounts and backups](#optional-accounts) · **v6.3.0**
 
 [![Attack Shark R68 HE showing the orange Wave effect and onboard lighting controls](https://opentility.kamiliscool.com/screenshots/6.3/verified-lighting.png)](https://opentility.kamiliscool.com/screenshots/6.3/verified-lighting.png)
 
@@ -35,9 +35,9 @@ On the web or Windows, choose **Sign in → Create account**. Use a private user
 
 ## Moving from the old web address
 
-In the same browser profile, open the [previous web app](https://attackting.kamiliscool.com/?legacy=1) and choose **Settings → Transfer settings → Export all**. On [opentility.kamiliscool.com](https://opentility.kamiliscool.com/), use **Settings → Transfer settings → Import**. The new site needs its own USB permission. Keep the old site data to manage posts made with your original guest identity.
+In the same browser profile, open the [previous web app](https://Opentility.kamiliscool.com/?legacy=1) and choose **Settings → Transfer settings → Export all**. On [opentility.kamiliscool.com](https://opentility.kamiliscool.com/), use **Settings → Transfer settings → Import**. The new site needs its own USB permission. Keep the old site data to manage posts made with your original guest identity.
 
-The Windows app keeps its own local settings. Before upgrading from Attackting 5.x, export your settings and keep the backup until you’ve checked the new app.
+The Windows app keeps its own local settings. Before upgrading from Opentility 5.x, export your settings and keep the backup until you’ve checked the new app.
 
 ## What can I edit?
 
