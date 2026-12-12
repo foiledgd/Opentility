@@ -22,7 +22,7 @@ for key,value in {
     'ASSETS':assets+source('app/assets.js'),
     'MODEL':source('app/model.js'),
     'UI':source('app/views.js'),
-    'ACTIONS':join('sync.js','actions.js','studio.js','advanced.js','macros.js','lighting.js','catalog.js','padmath.js','presets.js','gamepad.js','universal.js','shell.js','soft-pad.js','pad3d.js','lab.js','gradient.js','transfer.js','clonekey.js','gear.js','preset-schema.js','preset-code.js','community-feed.js','community-data.js','community.js','updates.js','motion.js','capabilities.js','remap.js','picker.js','companion.js','obs.js','flames.js','mainstream.js','budget.js','enthusiast.js','via-lights.js','via-definitions.js','via.js','brands.js','via-editor.js','hardware.js','usb-picker.js','vault.js','cloud-profiles.js','accounts.js') + 'boot();'
+    'ACTIONS':join('sync.js','actions.js','studio.js','advanced.js','macros.js','lighting.js','catalog.js','padmath.js','presets.js','gamepad.js','web-bridge.js','universal.js','shell.js','soft-pad.js','pad3d.js','lab.js','gradient.js','transfer.js','clonekey.js','gear.js','preset-schema.js','preset-code.js','community-feed.js','community-data.js','community.js','updates.js','motion.js','capabilities.js','remap.js','picker.js','companion.js','obs.js','flames.js','mainstream.js','budget.js','enthusiast.js','via-lights.js','via-definitions.js','via.js','brands.js','via-editor.js','hardware.js','usb-picker.js','vault.js','cloud-profiles.js','accounts.js') + 'boot();'
 }.items():
     src=src.replace('@@'+key+'@@',value)
 assert '@@' not in src
