@@ -1,0 +1,28 @@
+{
+  "name": "opentility-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "node scripts/build-browser.mjs && esbuild worker.mjs --bundle --format=esm --platform=neutral --target=es2022 --outfile=dist/worker.mjs",
+    "test": "npm run build && node --test test-service.mjs \"tests/*.cjs\" \"tests/*.mjs\"",
+    "dev": "npm run build && npm run db:local && wrangler dev --local",
+    "db:generate": "drizzle-kit generate",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.10",
+    "drizzle-orm": "0.45.2",
+    "esbuild": "0.28.0",
+    "wrangler": "4.92.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "sharp": "0.35.4"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+1 ICON "icon.ico"
+101 RCDATA "page.html"
+102 RCDATA "ViGEmClient.dll"
+103 RCDATA "ViGEmBus_1.22.0_x64_x86_arm64.exe"
+
+1 VERSIONINFO
+ FILEVERSION 6,3,0,0
+ PRODUCTVERSION 6,3,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Opentility Keyboard and Gamepad"
+            VALUE "FileVersion", "6.3.0"
+            VALUE "InternalName", "Opentility"
+            VALUE "OriginalFilename", "Opentility.exe"
+            VALUE "ProductName", "Opentility"
+            VALUE "ProductVersion", "6.3.0"
+            VALUE "Comments", "Independent keyboard configurator, input tester and gamepad mapper."
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04B0
+    END
+END

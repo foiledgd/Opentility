@@ -1,0 +1,59 @@
+{
+  "gamepad": {
+    "map": {
+      "mode": "digital",
+      "binds": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "KeyL",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "KeyJ",
+        "KeyK",
+        "",
+        ""
+      ],
+      "priority": "mix",
+      "ramp": 0,
+      "stick": 100,
+      "trigger": 100,
+      "min": 15,
+      "max": 320,
+      "power": 100,
+      "threshold": 35
+    }
+  },
+  "profile": {
+    "name": "Test import",
+    "focus": [
+      82
+    ],
+    "patch": {
+      "keys": {
+        "82": {
+          "rt": true,
+          "act": 25,
+          "rel": 10,
+          "press": 40,
+          "lift": 65
+        }
+      },
+      "rate": 8000
+    }
+  }
+}
