@@ -69,4 +69,4 @@ The project uses Vinext, a Cloudflare Worker and the `DB` D1 binding declared in
 
 Accounts use Opentility usernames and passwords; the editor remains available to guests. The client encrypts backups before upload. Public community posts exclude macros, key assignments and USB identifiers. Keep test accounts and fixture data separate from real accounts.
 
-For Windows game output from the web, **Gamepad → Open Windows helper** opens the local 6.4.0 app. The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See `desktop/WEB-GAMEPAD.md` for setup.
+For Windows game output from the web, **Gamepad → Open Windows helper** opens the local 6.4.0 app. The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See [WEB-GAMEPAD.md](../WEB-GAMEPAD.md) for setup.
