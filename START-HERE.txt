@@ -1,4 +1,4 @@
-OPENTILITY 6.4.0
+OPENTILITY 6.4.1
 Keyboard editor for desktop browsers and Windows x64
 Virtual gamepad output for Windows x64
 
@@ -16,8 +16,8 @@ to manage past Community posts. Approve USB access on the new site.
 
 WINDOWS APP
 
-Download version 6.4.0:
-https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe
+Download version 6.4.1:
+https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe
 
 1. Close older Opentility windows and other keyboard configurators. Save
    the EXE in a writable folder. Use the same browser as before to keep
@@ -154,9 +154,13 @@ COMMUNITY
 
 UPDATES
 
-• Move from Attackting 5.x by downloading the new EXE once. Opentility
-  checks the latest public release in the background. Use Settings >
-  App updates to turn this off or to check manually.
+• Older builds that report an unreachable release may still check the
+  former repository. Download the new EXE once using the link below.
+  Opentility checks the latest public release in the background. Use
+  Settings > App updates to turn this off or check manually.
+• Version 6.4.1 gives separate messages for a missing release, rate limit,
+  blocked request, timeout or connection failure. Check now retries;
+  Download manually opens the release page.
 • The prompt shows the current version, new version and release notes.
   Choose Later to keep working. Update now asks you to confirm the
   installation in Windows. Keep the app open until the check finishes.
@@ -164,7 +168,7 @@ UPDATES
   .bak remains beside it. If needed, close Opentility, move the newer EXE
   aside and rename the backup to Opentility.exe.
 • If the folder cannot be updated, download Opentility.exe from
-  https://opentility.kamiliscool.com/downloads/Opentility-6.4.0.exe
+  https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe
 • Keyboard editing works offline. GitHub provides app updates.
   The Community preset service handles public posts and reactions.
 
