@@ -1,9 +1,9 @@
-# Upgrade to Opentility 6.7.0
+# Upgrade to Opentility 6.8.0
 
 ## Windows
 
 1. Let pending edits finish. Choose **Settings → Transfer settings → Export all** and keep the file private. It can include macros.
-2. Close Opentility, then download and run [Opentility 6.7.0 Setup](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe). Setup installs or updates `%LOCALAPPDATA%\Programs\Opentility` for your Windows account. It adds a Start menu shortcut, offers a desktop shortcut and registers an uninstaller in Windows Settings.
+2. Close Opentility, then download and run [Opentility 6.8.0 Setup](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe). Setup installs or updates `%LOCALAPPDATA%\Programs\Opentility` for your Windows account. It adds a Start menu shortcut, offers a desktop shortcut and registers an uninstaller in Windows Settings.
 3. Open **Opentility** from Start. Use the same Windows account and browser profile to keep local settings. The installed and portable apps use `http://127.0.0.1:56868`. Keep your backup until you have checked your profiles.
 
 Setup asks you to close a running copy before replacing it. It does not force-close the app or clear your browser data. Uninstalling removes the installed app and its shortcuts while leaving your saved browser settings in place. The virtual-controller driver has its own installer and is not installed by Opentility Setup.
@@ -14,7 +14,7 @@ Starting with 6.5.0, a successful in-app update restarts the native app and relo
 
 Opentility and its Setup executable are unsigned. A successful in-app update leaves a backup beside the app EXE. To roll back, close the app, move the newer EXE aside and rename that backup to `Opentility.exe`. Installation and updates preserve local profiles; they do not reset your keyboard.
 
-For web gamepad output, open the updated Windows app and approve a new helper session. [Setup](../WEB-GAMEPAD.md)
+Gamepad and software shortcuts are desktop-only from 6.8. Open the Windows app to use them. Existing mappings remain in backups and can be transferred with **Export all** and **Import**. [Windows gamepad setup](../WEB-GAMEPAD.md)
 
 ## Browser
 
@@ -38,4 +38,4 @@ New users can choose **Sign in → Create account** in either app. Save your cre
 
 ## Publishing updates
 
-Publish the matching source and a stable release tagged `v6.7.0` in [foiledgd/Opentility](https://github.com/foiledgd/Opentility/releases). Mark the release as latest and attach **Opentility-Setup.exe** for installation and **Opentility.exe** for in-app update compatibility. The updater checks the tag against the version in [app.rc](app.rc) and verifies the GitHub SHA-256 digest. See [BUILD.md](../BUILD.md) for the release checklist.
+Publish the matching source and a stable release tagged `v6.8.0` in [foiledgd/Opentility](https://github.com/foiledgd/Opentility/releases). Mark the release as latest and attach **Opentility-Setup.exe** for installation and **Opentility.exe** for in-app update compatibility. The updater checks the tag against the version in [app.rc](app.rc) and verifies the GitHub SHA-256 digest. See [BUILD.md](../BUILD.md) for the release checklist.
