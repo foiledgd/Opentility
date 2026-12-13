@@ -14,6 +14,11 @@ const budgetBoards = [
     ['F87', 'tkl'], ['F87 Pro', 'tkl'], ['F98', '96'], ['F99', '96'],
     ['F108 Pro', 'full'],
   ]],
+  ['AULA', 'https://www.aulastar.com/aula-hub/', [
+    ['WIN60 HE', '60'], ['WIN60 HE Pro', '60'], ['WIN60 HE Max', '60'],
+    ['WIN68 HE', '65'], ['WIN68 HE Pro', '65'], ['WIN68 HE Max', '65'],
+    ['WIN68 HE Ultra', '65'],
+  ]],
   ['BOYI', 'https://www.boyikeyboard.com/Software-Driver.html', [
     ['Joker61', '60'], ['TD66', '65'], ['GMK67', '65'], ['GMK75', '75'],
   ]],

@@ -14,11 +14,17 @@ const digitalLayouts = [
 // the manufacturer's geometry and can never inherit these custom legends.
 const canDesignLayout = model => model.name === 'Other keyboard' || !!(model.custom || model.layout);
 const digitalLayoutKey = model => 'opentility.layout.v1.' + JSON.stringify([model.brand || '', model.name]);
+const namedTestLayout = model => {
+  const physical=window.AulaLayouts?.get(model.name);
+  return physical ? {id:'aula-win'+(physical.count===61?'60':'68'),
+    label:'WIN'+(physical.count===61?'60':'68')+' · '+physical.count+' keys',
+    count:physical.count, rows:physical.rows} : null;
+};
 const layoutChoices = model => model.via?.keys?.length
   ? [{id:'via', label:'Imported VIA layout', via:model.via}, ...digitalLayouts]
   : model.layout === 'uwu'
     ? [{id:'uwu', label:'Three keys · UwU', count:3}, ...digitalLayouts]
-    : digitalLayouts;
+    : namedTestLayout(model) ? [namedTestLayout(model), ...digitalLayouts] : digitalLayouts;
 function digitalLayout(model = modelInfo()) {
   let preferred;
   if (model.name === 'Other keyboard') preferred = prefs.digitalLayout;
@@ -26,7 +32,7 @@ function digitalLayout(model = modelInfo()) {
     try { preferred = localStorage.getItem(digitalLayoutKey(model)); } catch {}
   }
   const match = id => layoutChoices(model).find(layout => layout.id === id);
-  return match(preferred) || match(model.layout) || digitalLayouts[0];
+  return match(preferred) || namedTestLayout(model) || match(model.layout) || digitalLayouts[0];
 }
 function saveDigitalLayout(model, id) {
   if (model.name === 'Other keyboard') {
@@ -130,6 +136,7 @@ const { universalPanel, mountUniversal, setUniversalDepths } = (() => {
   // Approximate ANSI test layouts for devices without a published physical map.
   // Codes outside these layouts are still accepted in the event readout.
   function standard(model) {
+    if (Array.isArray(model.rows) && model.rows.length) return model.rows.map(row => row.slice());
     // Editable starter assignments for the three main keys.
     if (model.id === 'uwu') return [['KeyZ', 'KeyX', 'KeyC']];
     if (model.via?.keys?.length) return [model.via.keys.map(k => k.code)];
@@ -560,7 +567,7 @@ const { universalPanel, mountUniversal, setUniversalDepths } = (() => {
       '">' +
       plate(exact ? board.rows : standard(layout || model), design, modelLabel, false, layout?.via) +
       '<div class="u-caption"><span>' +
-      esc(exact ? 'Model key map' : customized ? 'Custom test layout' : layout?.via ? 'Imported VIA layout' : 'Approximate test layout') +
+      esc(exact ? 'Model key map' : customized ? 'Custom test layout' : layout?.via ? 'Imported VIA layout' : layout?.rows ? 'Model test layout' : 'Approximate test layout') +
       '</span><span><i></i>Held</span><span><i></i>Tested</span></div>' +
       '<div class="u-panels"><article><h2>Input Test</h2><p>Press a physical key to test it. Click a key above for a preview.</p>' +
       '<div class="u-read"><div id="u-last">–</div><div><b id="u-code">Waiting for input</b><small id="u-state">This window only</small></div></div>' +

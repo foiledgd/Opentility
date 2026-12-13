@@ -45,9 +45,10 @@ const canMenu = (target) => {
   if (target === 'gamepad') return false;
   if (['help', 'support', 'settings', 'universal', 'lab', 'mouse', 'models', 'keyboard'].includes(target)) return true;
   const report = keyboardCapabilities.currentReport();
-  return Object.hasOwn(report.available, target) ? report.available[target] : report.editing;
+  return Object.hasOwn(report.available, target) ? report.available[target] : padSource()?.aula ? false : report.editing;
 };
 const modelTier = (m) => {
+  if (window.AulaHID?.supportsName(m.name)) return 'Onboard';
   if (m.via?.usb || (m.brand && window.ViaDefinitions?.get(m.name))) return 'VIA';
   if (m.brand) return typeof WootingHID!=='undefined' && m.brand==='Wooting' && WootingHID.supportsName?.(m.name) ? 'Analog':'Digital';
   const boards=boardsFor(m.name);
