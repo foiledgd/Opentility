@@ -2,13 +2,26 @@
 
 Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.0.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.1.0](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
 
-## New in 7.0
+## New in 7.1: AULA WIN keyboards
+
+WIN60 HE and WIN68 HE now have dedicated controls in both the web and Windows apps. Standard and Pro/Max controllers use separate drivers. Connect the keyboard to check its identity, protocol and readable settings before editing.
+
+| AULA WIN controller | Controls after a successful check |
+| --- | --- |
+| WIN60 / WIN68 Standard | Per-key actuation, Rapid Trigger, firmware RGB effects, colour, brightness and speed. |
+| WIN60 / WIN68 Pro and Max; WIN68 Ultra with the supported KB2 controller | Per-key actuation, Rapid Trigger, top and bottom dead zones, base/Fn standard-key remapping, and RGB effects, colour, brightness and speed. |
+
+Edits save live and are read back. KB2 also acknowledges its memory-save command. On KB2 1.0.7/1.0.8, custom colour is available in Static mode; animated colours follow the firmware. AULA polling changes, macros, Snap Tap, firmware flashing and calibration are not included; unsupported controls stay disabled. Physical keyboard writes and power-cycle persistence have not been tested here.
+
+The picker includes Standard, Pro and Max editions plus WIN68 HE Ultra. Standard, Pro and Max use their own 2D key layouts; the Ultra offline tester remains approximate. Selecting a model changes the local tester; it does not grant hardware access. See [AULA WIN support and limits](docs/aula-win.md).
+
+## Mouse and Windows tools
 
 | Feature | Where it works |
 | --- | --- |
@@ -82,6 +95,7 @@ The Windows app keeps its own local settings. See [upgrading on Windows](win/UPG
 | Interface | Available after a successful check |
 | --- | --- |
 | Any keyboard | Digital key testing, Input Lab and editable layouts without USB pairing. Local software binding previews are available in the Windows app. |
+| [AULA WIN keyboard](docs/aula-win.md) | Dedicated controls after model and protocol checks. Standard and Pro/Max controllers are handled separately; unsupported controls remain disabled. |
 | [VIA keyboard](VIA-HID.md) | Read layers, download the original keymap, change a standard assignment, undo or restore a key. [Lighting](VIA-LIGHTS.md) depends on the firmware and matching definition. |
 | [USB LampArray](LAMP-ARRAY.md) | Select programmable RGB lamps and apply solid colours or gradients. **Restore device lighting** or disconnect to resume the keyboard’s own effects. |
 | [Wooting](WOOTING.md) | Read-only analog depth on 11 families. Selected HE models expose separate [session lighting](WOOTING-RGB.md). |

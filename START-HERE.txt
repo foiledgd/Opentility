@@ -1,4 +1,4 @@
-OPENTILITY 7.0.0
+OPENTILITY 7.1.0
 Keyboard editor for desktop browsers and Windows x64
 Virtual gamepad output for Windows x64
 
@@ -17,11 +17,11 @@ to manage past Community posts. Approve USB access on the new site.
 WINDOWS APP
 
 Download the Windows installer:
-https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe
+https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe
 
 1. Close older Opentility windows and other keyboard configurators.
    Export a backup in Settings > Transfer settings if you want a copy.
-2. Run Opentility-7.0.0-Setup.exe. Setup installs for your Windows account
+2. Run Opentility-7.1.0-Setup.exe. Setup installs for your Windows account
    in %LOCALAPPDATA%\Programs\Opentility, adds a Start menu shortcut
    and an uninstaller, and offers a desktop shortcut.
 3. Open Opentility from Start. Use the same Windows account and browser
@@ -41,7 +41,25 @@ To remove the installed app, use Windows Settings > Apps > Opentility >
 Uninstall. This leaves your browser profiles and saved settings in place.
 The portable Opentility.exe remains available in GitHub Releases.
 
-NEW IN 7.0
+NEW IN 7.1 — AULA WIN KEYBOARDS
+
+Connect a WIN60 HE or WIN68 HE in wired mode. Standard and Pro/Max editions
+  use separate drivers. The app reads the keyboard identity and current
+  settings before enabling controls. A model name in the picker changes only
+  the local tester; it does not unlock hardware writes.
+
+Standard: actuation, Rapid Trigger and supported firmware RGB controls.
+Pro/Max and supported WIN68 Ultra KB2 controllers also add top/bottom dead
+  zones and base/Fn standard-key remapping. Changes save live with readback;
+  KB2 also acknowledges a memory-save command. Polling edits, macros and Snap
+  Tap are not included for AULA. Physical writes and power-cycle persistence
+  have not been tested here.
+
+The Standard/Pro/Max WIN layouts include their bottom-row and navigation keys.
+  Available hardware controls depend on the exact controller and firmware.
+  See docs/aula-win.md for supported editions and validation limits.
+
+MOUSE AND WINDOWS TOOLS
 
 Windows: Settings > Windows tools opens Game profiles and the optional input
   overlay. Review the exact game executable and mouse settings before enabling
@@ -225,7 +243,7 @@ UPDATES
   close Opentility, move the newer EXE aside and rename the backup to
   Opentility.exe.
 • If an update cannot finish, download and run the Windows installer:
-  https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe
+  https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe
 • Keyboard editing works offline. GitHub provides app updates.
   The Community preset service handles public posts and reactions.
 
