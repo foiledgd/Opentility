@@ -571,9 +571,7 @@ const { universalPanel, mountUniversal, setUniversalDepths } = (() => {
       '<dl><dt>Unique keys</dt><dd id="u-unique">0</dd><dt>Total presses</dt><dd id="u-count">0</dd><dt>Held now</dt><dd id="u-held">0</dd><dt>Most held together</dt><dd id="u-peak">0</dd></dl></article>' +
       '<article><h2 id="u-mode">Keyboard Input</h2><p id="u-explain">Hold several keys together to check rollover. Fn and system shortcuts may stay inside the keyboard or Windows.</p>' +
       '<div hidden id="u-sensor"><div class="u-track"><i id="u-depth"></i></div><div class="u-values"><span id="u-depth-value"></span><span id="u-depth-peak"></span></div></div>' +
-      '<div class="bottom">' +
-      btn('nav-gamepad', 'Open Gamepad', 'game') +
-      '</div></article></div></div>'
+      '</article></div></div>'
     );
   }
   const node = (id) => u.root?.querySelector('#u-' + id);

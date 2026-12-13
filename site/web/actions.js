@@ -80,7 +80,7 @@ function navigate(target) {
     advResetTest();
   }
   if (target === 'keyboard') target = ['settings', 'help', 'support'].includes(view) ? 'quick' : view;
-  page = ['settings', 'help', 'support', 'gamepad', 'mouse'].includes(target) ? target : 'keyboard';
+  page = ['settings', 'help', 'support', 'mouse'].includes(target) ? target : 'keyboard';
   view = target;
   if (target === 'gamepad' || target === 'universal' || target === 'lab') held.clear();
   if (target === 'remap' && selected.size !== 1) selection([first()]);
@@ -143,7 +143,7 @@ function connectionHelp(error) {
   modal(
     issue ? 'USB unavailable' : empty ? 'No keyboard selected' : 'Could not connect',
     (reason && reason !== hint ? '<p>' + esc(reason) + '</p>' : '') +
-      '<p>' + esc(hint) + '</p><p>Any keyboard can use Key Tester, Input Lab and digital gamepad mapping without USB pairing.</p>' +
+      '<p>' + esc(hint) + '</p><p>Any keyboard can use Key Tester and Input Lab without USB pairing.</p>' +
       '<div class="dlgfoot">' +
       (issue ? '' : btn('via-hardware', 'Edit VIA', 'keyboard') + btn('connect', 'Try USB again', 'usb')) +
       btn('cap-digital', 'Use any keyboard', 'keyboard', 'primary') + '</div>',
@@ -482,7 +482,6 @@ function moveSettings() {
 }
 const action = {
   'move-settings': moveSettings,
-  'controller-help': padSetup,
   cancel: () => dlg.close(),
   dismiss: () => $('#notification').replaceChildren(),
   confirm: () => {

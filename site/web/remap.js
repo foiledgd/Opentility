@@ -75,13 +75,9 @@ function desktopSource(n) {
   return (n>=4&&n<=39)||(n>=44&&n<=49)||(n>=51&&n<=68)||(n>=73&&n<=82)||
     (n>=84&&n<=87)||(n>=89&&n<=99)||(n>=104&&n<=115);
 }
-function unavailableBinding(value,hid) {
-  if (mapLayer==='fn' && !Array.isArray(value)) return 'Windows actions need the main layer.';
-  const software = !Array.isArray(value) || !keyboardCapabilities.currentReport().editing || !keys.some(k=>k.hid===hid);
-  if (!software) return '';
-  if (!desktopSource(hid)) return 'Windows reserves this source key. Choose a letter, digit, arrow or a different function key.';
-  if (value[0]===3 && [111,112].includes(value[2])) return 'Brightness needs compatible keyboard firmware.';
-  if ((value[0]===0 && value[2]===69) || value.combo?.[2]===69) return 'F12 is reserved to stop Windows actions.';
+function unavailableBinding(value, hid) {
+  if (!Array.isArray(value) || !keyboardCapabilities.currentReport().editing || !keys.some(k => k.hid === hid))
+    return 'Software shortcuts are available in the Windows app. Connect a supported keyboard for onboard remapping.';
   return '';
 }
 const trialReady = () => mapTrial && mapTrial.owner === active() && mapTrial.session === syncSession && mapTrial.model === prefs.keyboard;
@@ -91,7 +87,6 @@ function mapValue(s, i, fn, extra = 0) {
     const row = mapTrial.changes.get((fn?'fn':'map')+hid);
     if (row) return row.value;
   }
-  if (!fn && active().patch.companion?.[hid]) return active().patch.companion[hid];
   return extra ? originalKey(extra) : (fn ? s.fn[i] : s.map[i]);
 }
 function remapName(v,fn=false) {
@@ -107,19 +102,14 @@ function remapLegend(i,s,fn) {
   const label = remapName(v,fn);
   return label.length > 12 ? label.slice(0,10)+'…' : label;
 }
-function updateMap(p,{i,extra,hid,layer,value}) {
-  if (layer === 'map' && p.companion) delete p.companion[hid];
-  if (Array.isArray(value) && !extra && keyboardCapabilities.currentReport().editing) {
-    (p.keys[i] ??= {})[layer] = value;
-  } else if (!eq(value,originalKey(hid))) {
-    if (!extra && dev && !eq(state(p).map[i], originalKey(hid)))
-      throw Error('Reset this key to its original output first so Windows can recognize it.');
-    const row = cleanCompanion({[hid]:value});
-    (p.companion ??= {})[hid] = row[hid];
-  } else if (!extra && p.keys[i]?.map) delete p.keys[i].map;
+function updateMap(p, {i, extra, hid, layer, value}) {
+  if (extra || unavailableBinding(value, hid)) throw Error('This assignment requires the Windows app.');
+  (p.keys[i] ??= {})[layer] = value;
 }
 function writeBinding(i,value,extra = extraSource) {
-  const reason = extra ? '' : bindingReason(state(), i);
+  if (extra || !Array.isArray(value) || !keyboardCapabilities.currentReport().editing)
+    return toast('Unavailable', 'Software shortcuts are available in the Windows app.');
+  const reason = bindingReason(state(), i);
   if (reason) return toast('Cannot remap this key',reason);
   if (Array.isArray(value) && !isUserMapping(value)) return;
   if (mapLayer === 'fn' && (!Array.isArray(value) || extra || !keyboardCapabilities.currentReport().available.fn))
@@ -138,21 +128,6 @@ function assignBinding(n,i=first()) {
   if (n>=0 && !choices[n]) return;
   writeBinding(i,n>=0 ? takeMap(choices[n]) : n===-2 || mapLayer==='fn' ? [0,0,0,0] : originalKey(extraSource||byId[i].hid));
 }
-action['remap-try'] = () => {
-  companion.stop();
-  mapTrial = {owner:active(), session:syncSession, model:prefs.keyboard, changes:new Map(),last:'Assign a binding, then press its source key.'};
-  render();
-};
-action['remap-discard'] = () => { mapTrial = null; render(); };
-action['remap-apply'] = () => {
-  if (!trialReady()) return action['remap-discard']();
-  const next = mapTrial;
-  edit(p=>{
-    for (const change of next.changes.values()) updateMap(p,change);
-    state(p);
-    mapTrial = null;
-  });
-};
 function extraKeys() {
   return choices.filter(c=>!c[2] && !keys.some(k=>k.hid===c[1]));
 }
@@ -176,19 +151,6 @@ function previewRemap(hid) {
     result.textContent += ' · '+mapTrial.scroll+' steps';
   }
 }
-document.addEventListener('keydown', e=>{
-  if (view !== 'remap' || !trialReady() || busy || dlg.open || e.target.closest('input,textarea,select,[contenteditable]') ||
-     (e.target.closest('button') && ['Space','Enter'].includes(e.code))) return;
-  const hid = byCode[e.code]?.hid || extraKeys().find(c=>c[0]===e.code)?.[1] ||
-    ({Backquote:53, PrintScreen:70, ScrollLock:71, AltRight:230, MetaRight:231, NumLock:83,
-      NumpadDivide:84,NumpadMultiply:85,NumpadSubtract:86,NumpadAdd:87,NumpadEnter:88,Numpad0:98,NumpadDecimal:99})[e.code] ||
-    (/^Numpad[1-9]$/.test(e.code)?88+Number(e.code.at(-1)):0);
-  if (!hid) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  if (!e.repeat) { if (byCode[e.code]) held.add(byCode[e.code].i); showKeys(); }
-  previewRemap(hid);
-},true);
 function movementItems() {
   const buttons = [];
   for (const [dir,x,y] of [['left',-1,0],['up',0,-1],['down',0,1],['right',1,0]]) {
@@ -197,12 +159,12 @@ function movementItems() {
   }
   return buttons;
 }
-const bindingCategories = ['Shortcuts', 'Keyboard','Function keys','Navigation','Number pad','Mouse','Media','Symbols','Emoji','Integrations','Applications'];
+const bindingCategories = ['Shortcuts', 'Keyboard','Function keys','Navigation','Number pad','Mouse','Media','Applications'];
 function bindingList() {
   const term = bindingTerm.trim().toLowerCase();
   menuItems = [
     ...Object.entries(mapGroups).flatMap(([category,items])=>items.map(c=>({category,name:c[0], value:takeMap(c)}))),
-    ...movementItems(), ...pickerItems()
+    ...pickerItems().filter(item => Array.isArray(item.value))
   ].filter(item=>term ? [item.category,item.name,item.glyph,item.keywords,remapName(item.value)].join(' ').toLowerCase().includes(term) : item.category === mapFilter);
   return menuItems.map(({name, value, glyph, custom},index)=>{
     const blocked = unavailableBinding(value,sourceHid());
@@ -223,37 +185,32 @@ function mouseTools() {
 }
 action['variable-speed']=()=>{ variableSpeed=!variableSpeed; render(); };
 function remap(s) {
-  if (!trialReady()) mapTrial = null;
+  mapTrial = null;
+  extraSource = 0;
   if (!keyboardCapabilities.currentReport().available.fn || extraSource) mapLayer = 'map';
   const fn = mapLayer==='fn', i = first(), hid = sourceHid(), reason = extraSource ? '' : bindingReason(s,i);
   const value = mapValue(s,i,fn,extraSource), off = !!reason;
   const currentIndex = choices.findIndex(c=>eq(takeMap(c),value));
-  const trial = mapTrial ? '<section class="rb-trial"><div><b>Try in app</b><output id="remap-result" aria-live="polite">'+
-    esc(mapTrial.last)+'</output><small>Original keys only. Output stays inside this preview.</small></div>'+
-    '<div class="rb-track"><i id="remap-dot"></i></div><div class="buttons">'+btn('remap-discard','Discard')+
-    btn('remap-apply','Apply ('+mapTrial.changes.size+')','check','primary',!mapTrial.changes.size)+'</div></section>' : '';
   return '<article class="wide rb-work"><div class="rb-line"><h2>Key bindings</h2><div class="layer-switch">'+
     ['Main','Fn'].map((name,n)=>'<button class="btn" data-do="map-'+name.toLowerCase()+'" aria-pressed="'+(!!n===fn)+'" '+
       (n && (!keyboardCapabilities.currentReport().available.fn || extraSource)?'disabled':'')+'>'+name+' layer</button>').join('')+
     '</div><span class="grow"></span><div class="rb-global" title="'+(current==='device'?'Use a local profile to share remaps':'Share only your bindings across linked profiles')+'">'+
     'Global Remap '+toggle('remap-link',!!active().linked,'Link to Global Remap',current==='device'||!!mapTrial)+'</div>'+
-    (mapTrial?'':btn('remap-try','Try in app','test'))+'</div>'+trial+
+    '</div>'+
     '<div class="rb-line rb-current"><div class="bind-display"><strong>'+esc(extraSource?sourceName(hid):byId[i].label)+'</strong>'+
     icon('right',19)+'<div class="value">'+esc(remapName(value,fn))+'</div></div>'+
-    (!dev?'<select aria-label="Source key" id="extra-source">'+option(0,'On keyboard',extraSource)+
-    extraKeys().filter(c=>desktopSource(c[1])).map(c=>option(c[1],c[0],extraSource)).join('')+'</select>':'')+
     '<span class="grow"></span><select id="assign" aria-label="Key assignment" '+(off?'disabled':'')+'>'+
     option(-1,'Select assignment',currentIndex)+Object.entries(mapGroups).map(([g,arr])=>'<optgroup label="'+esc(g)+'">'+
     arr.map(c=>option(choices.indexOf(c),c[0],currentIndex).replace('<option ',unavailableBinding(takeMap(c),hid)?'<option disabled ':'<option ')).join('')+'</optgroup>').join('')+'</select>'+
     btn('original',fn?'Pass through':'Reset key','undo','',off)+
     (fn?'':btn('disable-key','Disable key','close','',off||!keyboardCapabilities.currentReport().editing||!!extraSource))+
-    '</div>'+(off?'<p>'+esc(reason)+'</p>':(!desktopSource(hid) && !fn ? '<p>Windows reserves this source key. Choose a letter, digit or arrow for software actions.</p>':''))+'</article>'+
+    '</div>'+(off?'<p>'+esc(reason)+'</p>':'')+'</article>'+
     '<article class="wide rb-picker"><div class="rb-left"><div class="rb-nav" aria-label="Action category">'+
     bindingCategories.map(g=>'<button data-rb-cat="'+g+'" aria-pressed="'+(mapFilter===g&&!bindingTerm)+'">'+esc(g)+'</button>').join('')+
     '</div></div><div class="rb-body"><div class="map-filters"><input type="search" id="binding-search" value="'+esc(bindingTerm)+
     '" placeholder="Search keys and actions" aria-label="Search assignments">'+btn('shortcut','Combination key','plus','',off)+'</div>'+
-    '<div id="rb-tools">'+(!bindingTerm ? (mapFilter==='Mouse'?mouseTools():pickerTools(mapFilter)):'')+'</div>'+
-    '<div id="bindings">'+bindingList()+'</div></div></article>'+companion.card();
+    '<div id="rb-tools">'+(!bindingTerm ? pickerTools(mapFilter):'')+'</div>'+
+    '<div id="bindings">'+bindingList()+'</div></div></article>';
 }
 document.addEventListener('input',e=>{
   const t=e.target;
@@ -261,7 +218,7 @@ document.addEventListener('input',e=>{
   if (t.id==='binding-search') {
     bindingTerm=t.value;
     $$('.rb-nav button').forEach(b=>b.setAttribute('aria-pressed',String(!bindingTerm&&mapFilter===b.dataset.rbCat)));
-    $('#rb-tools').innerHTML=bindingTerm?'':(mapFilter==='Mouse'?mouseTools():pickerTools(mapFilter));
+    $('#rb-tools').innerHTML=bindingTerm?'':pickerTools(mapFilter);
   } else if (t.id==='mouseSpeed' || t.id==='wheelSpeed') {
     if (t.id==='mouseSpeed') mouseSpeed=+t.value;
     else wheelSpeed=+t.value;
@@ -306,48 +263,9 @@ $('#board').addEventListener('drop',e=>{
   e.preventDefault(); const item=menuItems[dragBinding]; endDrop(); extraSource=0;
   if (item) writeBinding(+b.dataset.key,item.value);
 });
-// These assignments stay in the profile, outside the USB patch. A browser
-// export contains data only. Imports, reconnects and startup cannot arm them.
-const companion = (() => {
-  const desktop = () => typeof windowsRemap !== 'undefined' && desktopPad();
-  const rows = () => {
-    const items = {...active().patch.companion};
-    if (!dev) for (const [i,key] of Object.entries(active().patch.keys)) {
-      const hid = byId[i]?.hid;
-      if (hid && key.map && isUserMapping(key.map) && !eq(key.map,originalKey(hid)) && key.map[2])
-        items[hid] ??= key.map;
-    }
-    return Object.entries(items);
-  };
-  const stop = () => { if (desktop()) windowsRemap.stop(); };
-  const validate = () => {
-    if (!trialReady()) mapTrial=null;
-    if (view!=='remap' || dev) extraSource=0;
-    if (desktop()) windowsRemap.validate(rows());
-  };
-  action['rb-export']=()=>exportProfile({name:active().name+' bindings',focus:[first()],patch:remapOnly(active().patch)});
-  action['rb-start']=()=>{ if (desktop() && !mapTrial) windowsRemap.review(rows()); };
-  action['rb-stop']=()=>{stop();render();};
-  function card(){
-    const actions = rows(), live = desktop() && windowsRemap.running();
-    const chips = actions.map(([id,v])=>'<button class="rb-chip" data-rb-source="'+id+'">'+esc(sourceName(+id))+' → <strong>'+esc(remapName(v))+'</strong></button>').join('');
-    return '<article class="wide rb-service"><div class="rb-status"><h2>Windows actions</h2>'+
-      (live ? '<small>Active · F12 to stop</small>':'')+'<span class="grow"></span>'+
-      btn('rb-export','Export remap','download','',!!mapTrial)+
-      (live ? btn('rb-stop','Stop actions','close','danger') :
-        btn('rb-start','Start actions','bolt','primary',!!mapTrial || !desktop() || !actions.length))+
-      '</div><p>'+(desktop()?'While enabled, these keys work across apps. Keep Opentility open. Press F12 to stop.':
-      'Try actions here, then export your remap and import it in Opentility on Windows to use it across apps.')+
-      (current==='device'?' Export before disconnecting to keep software actions.':'')+
-      '</p>'+(chips?'<div class="rb-actions">'+chips+'</div>':'')+'</article>';
-  }
-  document.addEventListener('click',e=>{
-    const hid=+e.target.closest('[data-rb-source]')?.dataset.rbSource;
-    if (!hid || busy || dlg.open) return;
-    const key=keys.find(k=>k.hid===hid);
-    extraSource=key?0:hid;
-    if (key) selection([key.i]);
-    mapLayer='map';render();$('.rb-work')?.scrollIntoView({block:'nearest'});
-  });
-  return {validate,stop,card};
-})();
+// Retained companion data is inert on the web. The desktop build owns output.
+const companion = {
+  validate() { mapTrial = null; extraSource = 0; },
+  stop() {},
+  card() { return ''; },
+};

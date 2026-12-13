@@ -1,6 +1,5 @@
 const labels = {
   mouse: 'Mouse',
-  gamepad: 'Gamepad',
   universal: 'Key Tester',
   quick: 'Quick Settings',
   lab: 'Input Lab',
@@ -119,7 +118,6 @@ function sidebar() {
     [
       ['keyboard', 'Keyboard'],
       ['mouse', 'Mouse'],
-      ['game', 'Gamepad'],
       ['gear', 'Settings'],
       ['help', 'Help'],
       ['support', 'Support'],
@@ -200,7 +198,6 @@ function sidebar() {
         item('remap') +
         item('profiles') +
         item('lab') +
-        item('gamepad') +
         (report.available.rgb ? item('rgb') : '') +
         '<div class="mode-note">' +
         (travelDevice
@@ -221,10 +218,10 @@ function top(s) {
     return;
   }
   const profile = active();
-  if (['gamepad', 'universal', 'lab'].includes(view) || (!supportedEditor() && !['remap','profiles'].includes(view))) {
+  if (['universal', 'lab'].includes(view) || (!supportedEditor() && !['remap','profiles'].includes(view))) {
     $('#top').innerHTML =
       '<button id="profile" data-do="device"><span class="avatar">' +
-      icon(view === 'gamepad' ? 'game' : 'keyboard', 25) +
+      icon('keyboard', 25) +
       '</span><strong>' +
       esc(modelInfo().brand || modelInfo().name === 'Other keyboard' ? displayModel(modelInfo()) : modelInfo().name) +
       '</strong><span class="kind">' +
@@ -573,18 +570,17 @@ function settingsPage() {
 }
 function helpPage() {
   return (
-    '<article class="wide"><h2>Keyboard support</h2><p>Choose your keyboard or add a custom layout. Any keyboard can use the digital tester and keyboard mapping preview. Keyboard check shows the remapping, lighting and analog controls verified for your device and firmware. Connecting reads settings without applying changes.</p><div class="buttons">' +
+    '<article class="wide"><h2>Keyboard support</h2><p>Choose your keyboard or add a custom layout. Any keyboard can use the digital tester and layout editor. Keyboard check shows the remapping, lighting and analog controls verified for your device and firmware. Connecting reads settings without applying changes.</p><div class="buttons">' +
     (padSource()
       ? btn('device', 'Connected device', 'usb')
       : btn('models', 'Choose keyboard', 'keyboard')) +
-    btn('controller-help', 'Gamepad preview', 'game') +
     '</div></article>' +
-    '<article class="wide"><h2>Remap</h2><p>Select a key, then pick or drag an action. Try in app lets you test a draft without saving. Apply accepts the draft and Discard clears it. Link local profiles to Global Remap to share assignments. For system-wide shortcuts, symbols and integrations, open the Windows app and review Start actions. F12 stops output.</p></article>' +
+    '<article class="wide"><h2>Remap</h2><p>Connect a supported keyboard, select a key, then pick or drag an onboard assignment. Linked local profiles can share key assignments. Software shortcuts are available in the Windows app.</p></article>' +
     '<article class="wide"><h2>Snappy Tappy pairs</h2><p>Add multiple pairs without replacing the ones already configured. Each key can belong to one pair. Select a pair to adjust its settings or remove it independently. On supported keyboards, all enabled pairs work together and edits save live.</p></article>' +
-    '<article class="wide"><h2>Profiles and saving</h2><p>Keyboard profiles stay local until applied. On supported devices, edits save to the active onboard slot automatically. Wait for the save confirmation before unplugging. Available profile slots and undo support depend on the connected interface.</p><p>Use Import presets in My Profiles or Gamepad to add an optional keyboard profile, controller map or both. Choose the profile in My Profiles to apply it. Select a controller map in Gamepad Mapping to preview it. The Windows app supplies gamepad output.</p><p>Open Settings to review backups. If a save is interrupted, reconnect and read the keyboard before restoring a backup. Backups cover readable settings on this slot. For calibration, use Device tools in Settings.</p></article>' +
+    '<article class="wide"><h2>Profiles and saving</h2><p>Keyboard profiles stay local until applied. On supported devices, edits save to the active onboard slot automatically. Wait for the save confirmation before unplugging. Available profile slots and undo support depend on the connected interface.</p><p>Use Import presets in My Profiles to add a keyboard profile. Choose the profile in My Profiles to apply it. Gamepad is available in the Windows app.</p><p>Open Settings to review backups. If a save is interrupted, reconnect and read the keyboard before restoring a backup. Backups cover readable settings on this slot. For calibration, use Device tools in Settings.</p></article>' +
     '<article class="wide"><h2>RGB Settings</h2><p>Connect your keyboard and open Keyboard check to see its verified lighting controls. Effects, brightness, speed and per-key colours depend on the device and firmware.</p><p>When Colour Studio is available, choose Per-key colour to paint keys or apply a gradient. Supported effects can be saved as presets. The lighting panel shows whether changes save onboard or last for the current session.</p></article>' +
     '<article class="wide"><h2>Community presets</h2><p>Choose Community in RGB Settings or My Profiles. Select Upload preset, review the settings and choose Publish preset. Your preset name, description and settings appear publicly under your username or guest ID. Macros and remaps stay private.</p><p>To share privately, choose Copy code on the review screen. Paste code opens a preview in the matching gallery. Nothing is applied until you choose Apply lighting or add and select a profile.</p><p>To remove a post, sign in to its account or use its original guest profile and choose Remove post. Clearing browser data loses access to your guest ID. Saved copies stay on their devices. Use Report to flag and hide spam.</p></article>' +
-    '<article class="wide"><h2>Gamepad and Input Lab</h2><p>Drag the 3D controller to rotate it. Click a button to assign a key or drag a stick to test it. The same 3D model runs at reduced resolution when WebGL 2 is unavailable.</p><p>Input Lab measures keyboard events received by this window. Opposite-key rules in the lab are previews. In Gamepad, Deeper key wins applies to the virtual controller only.</p></article>' +
+    '<article class="wide"><h2>Input Lab</h2><p>Measure keyboard events received by this window, compare press timing and preview opposite-key rules.</p></article>' +
     '<article class="wide"><h2>Copy key settings</h2><p>When Quick Settings is available, hold a key until the gear appears. Drag to a different key or release and click a destination. Esc cancels. Ctrl + Z undoes one copy.</p><p>Quick Settings copies actuation, fixed release, Rapid Trigger sensitivities and dead zones. For one group, use Actuation Point, Rapid Trigger, Dead Zone or the Per-key colour brush. Remaps, macros, switch types and paired actions stay in place.</p></article>' +
     '<article class="wide"><h2>Shortcuts</h2><dl><dt>Multi-select</dt><dd>Ctrl + click or drag</dd><dt>Select matching settings</dt><dd>Double-click a key</dd><dt>Select all keys</dt><dd>Ctrl + A</dd><dt>Clear selection</dt><dd>Esc</dd><dt>Undo / Redo</dt><dd>Ctrl + Z / Ctrl + Y</dd></dl></article>' +
     '<article class="wide"><h2>About Opentility</h2><p>Search for a keyboard by brand, choose Add custom or import a VIA layout. Open Keyboard check to review USB support. Opentility is independent software and is not affiliated with keyboard manufacturers.</p>' +
@@ -664,7 +660,7 @@ function panels(s) {
     '<h1>' +
     (gallery ? (gallery === 'keyboard' ? 'Keyboard presets' : 'Lighting presets') : labels[view]) +
     '</h1><div class="buttons">' +
-    (gallery ? community.heading() : view === 'gamepad' ? padHeading() : view === 'lab' ? labHeading() : actions) +
+    (gallery ? community.heading() : view === 'lab' ? labHeading() : actions) +
     '</div>';
   const panel = $('#panel');
   const tabBar = $('#community-nav');
@@ -679,7 +675,6 @@ function panels(s) {
     return;
   }
   let content = '';
-  if (view === 'gamepad') content = gamepadPanel();
   if (view === 'lab') content = labPanel();
   if (view === 'universal')
     content = universalPanel(
@@ -762,7 +757,7 @@ function panels(s) {
         ? 'Selecting a local profile immediately applies its changes to slot ' + (base.slot + 1) + '.'
         : supportedEditor()
           ? 'Connect your keyboard, then choose a profile to apply it.'
-          : 'Use profiles for software remaps. Onboard settings stay local until you connect a compatible keyboard and choose a profile.') +
+          : 'Profiles keep your keyboard settings. Connect a compatible keyboard to edit and apply onboard settings.') +
       '</p>' +
       profileList() +
       '</article><article class="wide"><h2>Factory presets</h2><p>Add a fresh copy of a preset without changing your profiles.</p><div class="buttons">' +
@@ -784,7 +779,6 @@ function panels(s) {
   }
   if (view === 'universal') mountUniversal();
   if (view === 'lab') mountLab();
-  if (view === 'gamepad') mountPad3D();
   if (view === 'support') support.mount();
   meterSeen = null;
   if (view === 'test' && dev?.travelAvailable) drawSample();
