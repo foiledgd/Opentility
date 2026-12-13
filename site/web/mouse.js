@@ -3,7 +3,7 @@
 const mouseWorkspace = (() => {
   let workspace, tab = 'tester', picked = 0, search = '', session = null, device = null;
   let connectEpoch = 0, connectAbort = null, recording = null;
-  let connecting = false, writing = false, status = '', statusError = false, cleanup = null, tracker;
+  let connecting = false, writing = false, status = '', statusError = false, cleanup = null, clearScroll = null, tracker;
   let storageError = '', lampColor = '#70cfff', lampBrightness = 70;
   const tabs = [['tester','test','Tester'],['customize','edit','Customize'],['profiles','profiles','Profiles'],['compatibility','usb','Compatibility']];
   const buttonNames = ['Left click','Middle click','Right click','Back','Forward'];
@@ -48,20 +48,22 @@ const mouseWorkspace = (() => {
       (session ? btn('mouse-disconnect','Disconnect','usb','',writing) : btn('mouse-connect',connecting?'Checking mouse…':'Connect Mouse','usb','primary',connecting))+'</div>';
   }
   function drawing(interactive=false) {
-    const p=profile();
-    return '<div class="mouse-art shape-'+esc(p.shape)+'" style="--mouse-accent:'+esc(p.accent)+'"><svg class="mouse-model" viewBox="0 0 310 400" role="img" aria-label="Generic mouse diagram. '+esc(p.shape)+' shape.">'+
-      '<defs><linearGradient id="mouse-shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#41464c"/><stop offset=".5" stop-color="#292d32"/><stop offset="1" stop-color="#171a1e"/></linearGradient><linearGradient id="mouse-cap" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4a5057"/><stop offset="1" stop-color="#30353b"/></linearGradient></defs>'+
-      '<path class="mouse-wire" d="M155 0v35"/><path class="mouse-body" d="M155 35C99 35 63 74 60 138L48 278C43 338 83 373 155 375C227 373 267 338 262 278L250 138C247 74 211 35 155 35Z"/>'+
-      '<path class="mouse-seam" d="M60 148c34 18 70 25 95 25s61-7 95-25"/>'+
-      '<path data-mouse-part="0" class="mouse-cap" d="M151 42c-51 2-82 35-85 96l-1 6c28 15 57 23 86 23Z"/>'+
-      '<path data-mouse-part="2" class="mouse-cap" d="M159 42c51 2 82 35 85 96l1 6c-28 15-57 23-86 23Z"/>'+
-      '<rect data-mouse-part="1" class="mouse-wheel" x="142" y="80" width="26" height="57" rx="12"/>'+
-      '<path class="mouse-wheel-lines" d="M148 90h14m-14 8h14m-14 8h14m-14 8h14m-14 8h14"/>'+
-      '<path data-mouse-part="4" class="mouse-side-key" d="M55 171l-4 41c-7 1-12-4-12-11v-15c0-7 6-13 16-15Z"/>'+
-      '<path data-mouse-part="3" class="mouse-side-key" d="M50 221l-4 42c-7 1-12-5-12-11v-17c0-7 6-12 16-14Z"/>'+
-      '<path class="mouse-accent-line" d="M69 321c18 29 52 42 86 42s68-13 86-42"/><path class="mouse-mark" d="m145 255 18-10-8 17 10 6-20 13 7-18Z"/>'+
-      '<text x="109" y="120">L</text><text x="202" y="120">R</text><circle class="mouse-sensor-dot" cx="155" cy="199" r="3"/>'+
-      '</svg></div>'+(interactive?'<span class="mouse-art-caption">Click a button to customize its label.</span>':'');
+    const p=profile(), shapes={
+      symmetric:{body:'M120 20C77 20 51 44 47 87L40 211C37 261 69 298 120 300C171 298 203 261 200 211L193 87C189 44 163 20 120 20Z',left:'M115 28C78 29 59 48 55 88L52 133H115Z',right:'M125 28C162 29 181 48 185 88L188 133H125Z',side:43},
+      ergonomic:{body:'M119 20C77 20 53 45 49 89C46 127 54 151 48 183L39 224C36 266 70 298 124 300C181 301 210 268 204 219L192 88C188 44 160 20 119 20Z',left:'M114 28C79 29 61 49 57 90C55 106 56 120 57 133H114Z',right:'M124 28C160 29 180 49 184 89L188 133H124Z',side:47},
+      compact:{body:'M120 36C78 36 54 57 51 96L47 205C45 246 73 275 120 277C167 275 195 246 193 205L189 96C186 57 162 36 120 36Z',left:'M115 44C80 45 62 62 59 97L58 133H115Z',right:'M125 44C160 45 178 62 181 97L182 133H125Z',side:48}
+    }, shape=shapes[p.shape]||shapes.symmetric;
+    const part=(id,cls,content)=>'<g data-mouse-part="'+id+'" class="mouse-button '+cls+(interactive&&picked===id?' selected':'')+'"'+(interactive?' role="button" tabindex="0" aria-label="'+esc(label(id))+'" aria-pressed="'+(picked===id)+'"':'')+'><title>'+esc(label(id))+'</title>'+content+'</g>';
+    return '<div class="mouse-art shape-'+esc(p.shape)+'" style="--mouse-accent:'+esc(p.accent)+'"><svg class="mouse-model" viewBox="0 0 240 320" role="'+(interactive?'group':'img')+'" aria-label="Mouse input overlay. '+esc(p.shape)+' shape.">'+
+      '<path class="mouse-body" d="'+shape.body+'"/>'+
+      part(0,'mouse-left','<path class="mouse-button-face" d="'+shape.left+'"/><text x="83" y="100">LMB</text>')+
+      part(2,'mouse-right','<path class="mouse-button-face" d="'+shape.right+'"/><text x="157" y="100">RMB</text>')+
+      part(4,'mouse-side','<rect class="mouse-button-face" x="'+(shape.side-12)+'" y="151" width="17" height="33" rx="5"/><text x="'+(shape.side-3.5)+'" y="172">5</text>')+
+      part(3,'mouse-side','<rect class="mouse-button-face" x="'+(shape.side-13)+'" y="191" width="17" height="33" rx="5"/><text x="'+(shape.side-4.5)+'" y="212">4</text>')+
+      '<rect class="mouse-wheel-track" x="106" y="70" width="28" height="68" rx="14"/>'+
+      part(1,'mouse-wheel','<rect class="mouse-button-face" x="112" y="82" width="16" height="44" rx="7"/><path class="mouse-wheel-lines" d="M116 94h8m-8 7h8m-8 7h8m-8 7h8"/>')+
+      '<path class="mouse-scroll-cue mouse-scroll-up" d="m116 66 4-4 4 4"/><path class="mouse-scroll-cue mouse-scroll-down" d="m116 143 4 4 4-4"/>'+
+      '</svg></div>'+(interactive?'<span class="mouse-art-caption">Select a button to customize its label.</span>':'');
   }
   function metrics() {
     return '<div class="mouse-metrics"><div><span>Clicks</span><strong id="mouse-clicks">0</strong></div><div><span>Clicks / second</span><strong id="mouse-cps">0</strong></div><div><span>Peak CPS</span><strong id="mouse-peak">0</strong></div><div><span>Wheel ΔY</span><strong id="mouse-wheel">0</strong></div></div>';
@@ -166,10 +168,11 @@ const mouseWorkspace = (() => {
     set('mouse-clicks',s.totalClicks);set('mouse-cps',s.cps);set('mouse-peak',s.peakCps);set('mouse-wheel',Math.round(s.wheelY));set('mouse-x',Math.round(s.movementX));set('mouse-y',Math.round(s.movementY));set('mouse-event-rate',s.eventRate);
     for(let i=0;i<5;i++){const active=s.held.includes(i);$('[data-mouse-reading="'+i+'"]')?.classList.toggle('held',active);$('[data-mouse-count="'+i+'"]')?.replaceChildren(String(s.clicks[i]));$('#mouse-testpad [data-mouse-part="'+i+'"]')?.classList.toggle('held',active);}
   }
-  function clearHeld() {tracker?.clearHeld();paint();}
+  function clearHeld() {tracker?.clearHeld();clearScroll?.();paint();}
   function mountTester(on) {
     const pad=$('#mouse-testpad');if(!pad)return;
-    let lastPoint=null,pointerType='mouse';
+    let lastPoint=null,pointerType='mouse',scrollTimer=null;
+    const stopScroll=()=>{clearTimeout(scrollTimer);scrollTimer=null;delete pad.dataset.scroll;};clearScroll=stopScroll;
     on(pad,'pointerenter',e=>{lastPoint=null;pointerType=e.pointerType||'mouse';});
     on(pad,'pointerdown',e=>{pointerType=e.pointerType||'mouse';});
     on(pad,'pointerleave',()=>{lastPoint=null;clearHeld();});
@@ -183,16 +186,20 @@ const mouseWorkspace = (() => {
       const dx=lastPoint?e.clientX-lastPoint.x:0,dy=lastPoint?e.clientY-lastPoint.y:0;lastPoint={x:e.clientX,y:e.clientY};
       tracker.move(dx,dy);const rect=pad.getBoundingClientRect(),dot=pad.querySelector('.mouse-trail');dot.style.left=(e.clientX-rect.left)+'px';dot.style.top=(e.clientY-rect.top)+'px';paint();
     });
-    on(pad,'wheel',e=>{e.preventDefault();tracker.wheel(e.deltaX,e.deltaY);$('#mouse-last').textContent=e.deltaY>0?'Scroll down':e.deltaY<0?'Scroll up':'Horizontal scroll';paint();},{passive:false});
+    on(pad,'wheel',e=>{
+      e.preventDefault();tracker.wheel(e.deltaX,e.deltaY);$('#mouse-last').textContent=e.deltaY>0?'Scroll down':e.deltaY<0?'Scroll up':'Horizontal scroll';
+      stopScroll();if(e.deltaY)pad.dataset.scroll=e.deltaY>0?'down':'up';
+      scrollTimer=setTimeout(()=>{delete pad.dataset.scroll;},180);paint();
+    },{passive:false});
     on(pad,'contextmenu',e=>e.preventDefault());on(pad,'auxclick',e=>e.preventDefault());
     on(pad,'mousedown',e=>{if(e.button===3||e.button===4)e.preventDefault();});on(pad,'mouseup',e=>{if(e.button===3||e.button===4)e.preventDefault();});
     on(window,'blur',()=>{lastPoint=null;clearHeld();});on(document,'visibilitychange',()=>{if(document.hidden){lastPoint=null;clearHeld();}});on(pad,'pointercancel',clearHeld);
-    paint();return setInterval(paint,100);
+    paint();const paintTimer=setInterval(paint,100);return ()=>{clearInterval(paintTimer);stopScroll();if(clearScroll===stopScroll)clearScroll=null;};
   }
   function mount() {
     const ac=new AbortController(), on=(target,type,fn,options={})=>target?.addEventListener(type,fn,{...options,signal:ac.signal});
-    const timer=tab==='tester'?mountTester(on):null;
-    cleanup=()=>{ac.abort();if(timer)clearInterval(timer);};
+    const stopTester=tab==='tester'?mountTester(on):null;
+    cleanup=()=>{ac.abort();stopTester?.();};
     on($('#mouse-brand-search'),'input',e=>{search=e.target.value;$('#mouse-brand-results').innerHTML=compatibilityRows();});
     for(const [id,field] of [['mouse-profile-name','name'],['mouse-profile-brand','brand'],['mouse-profile-model','model'],['mouse-shape','shape']])
       on($('#'+id),'change',e=>{if(edit({[field]:e.target.value}))refresh();});
@@ -206,7 +213,11 @@ const mouseWorkspace = (() => {
     const recorder=$('#mouse-key-recorder');
     on(recorder,'keydown',recordKey);on(recorder,'blur',()=>{if(recording!==null){recording=null;say('Shortcut recording cancelled.');}});if(recorder)recorder.focus({preventScroll:true});
     on($('#mouse-file'),'change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>100000)throw Error('Mouse profile is too large.');const imported=C().parseImport(await file.text());const p=C().sanitizeProfile({...imported,id:crypto.randomUUID()});native()?.stop();if(commit({...workspace,activeId:p.id,profiles:[...workspace.profiles,p]},'Mouse profile imported.'))refresh();}catch(error){say(error.message,true);}});
-    for(const el of $$('#mouse-custom-drawing [data-mouse-part]')){el.classList.toggle('selected',Number(el.dataset.mousePart)===picked);on(el,'click',()=>{picked=Number(el.dataset.mousePart);refresh();});}
+    for(const el of $$('#mouse-custom-drawing [data-mouse-part]')){
+      const select=keyboard=>{picked=Number(el.dataset.mousePart);refresh();if(keyboard)$('#mouse-custom-drawing [data-mouse-part="'+picked+'"]')?.focus({preventScroll:true});};
+      on(el,'click',()=>select(false));
+      on(el,'keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select(true);}});
+    }
   }
   function chooseReceiverMouse(candidates, epoch, abort) {
     const cancelled=()=>Object.assign(Error('Mouse selection cancelled.'),{name:'AbortError'});
@@ -298,7 +309,7 @@ const mouseWorkspace = (() => {
   });
   navigator.hid?.addEventListener?.('disconnect',event=>{if(event.device!==device)return;const old=session;session=null;device=null;void old?.close().catch(()=>{});say('Mouse unplugged. Reconnect to read its settings.',true);refresh();});
   action['mouse-connect']=connect;action['mouse-disconnect']=disconnect;action['mouse-read']=read;
-  action['mouse-reset']=()=>{tracker.reset();paint();$('#mouse-last').textContent='Ready for input';};
+  action['mouse-reset']=()=>{tracker.reset();clearHeld();$('#mouse-last').textContent='Ready for input';};
   action['mouse-new']=()=>addProfile();action['mouse-export']=download;action['mouse-import']=()=>$('#mouse-file')?.click();
   action['mouse-duplicate']=()=>{native()?.stop();const p=C().sanitizeProfile({...profile(),id:crypto.randomUUID(),name:(profile().name+' copy').slice(0,48)});if(commit({...workspace,activeId:p.id,profiles:[...workspace.profiles,p]},'Profile duplicated.'))refresh();};
   action['mouse-delete']=()=>{if(workspace.profiles.length<2)return;const p=profile();modal('Delete mouse profile','<p>Delete “'+esc(p.name)+'” from this device?</p>','Delete',()=>{native()?.stop();const profiles=workspace.profiles.filter(item=>item.id!==p.id);if(commit({...workspace,activeId:profiles[0].id,profiles})){dlg.close();refresh();}});};
