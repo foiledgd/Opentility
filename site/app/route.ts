@@ -19,8 +19,8 @@ export function GET(request: Request) {
   const body = shell
     .replace('@@FLAG@@', gallery ? ' data-gallery' : '')
     .replace('@@HEAD@@', meta)
-    .replace('@@HEADING@@', gallery?'':'<h1>Opentility keyboard configurator</h1>')
-    .replace('@@INTRO@@', gallery?'':'<article class="wide web-start"><h2>Test your keyboard or edit a layout</h2><p>Use Key Tester and Input Lab without pairing. For onboard settings, connect a wired keyboard in desktop Chrome or Edge. Opentility checks which controls the device exposes before enabling edits.</p><p>Explore custom layouts, remap keys on compatible VIA keyboards and adjust the lighting controls your connected keyboard provides.</p><p>Explore the keyboard directory and setup guides below while the editor loads.</p></article>')
+    .replace('@@HEADING@@', gallery?'':'<h1>Opentility keyboard and mouse tools</h1>')
+    .replace('@@INTRO@@', gallery?'':'<article class="wide web-start"><h2>Test your keyboard and mouse</h2><p>Use Key Tester, Mouse and Input Lab without pairing. For onboard settings, connect a wired keyboard in desktop Chrome or Edge. Opentility checks which controls the device exposes before enabling edits.</p><p>Explore custom layouts, remap keys on compatible VIA keyboards and adjust the lighting controls your connected keyboard provides.</p><p>Explore the keyboard directory and setup guides below while the editor loads.</p></article>')
     .replace('@@RESOURCES@@', gallery?'':editorFooter);
   return new Response(body, {
     headers: {
