@@ -2,7 +2,7 @@
 
 Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.9.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.9.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.9.1](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
@@ -10,7 +10,7 @@ On Windows, run the installer and open **Opentility** from Start. Setup installs
 
 ## Mouse workspace
 
-Open **Mouse** in the left rail. Test ordinary mouse buttons, scrolling and movement without USB pairing. Create named profiles with a brand, model, button labels, shape and accent colour. Open **Customize → Device settings** for actual DPI, polling-rate and RGB controls after connecting a supported mouse. The separate sensitivity calculator uses your entered DPI; its result does not change the mouse. Profile selection never grants hardware access.
+Open **Mouse** in the left rail. Test ordinary mouse buttons, scrolling and movement without USB pairing. The flat 2D diagram highlights button presses and wheel direction, with symmetric, ergonomic and compact profile shapes. Create named profiles with a brand, model, button labels, shape and accent colour. Open **Customize → Device settings** for actual DPI, polling-rate and RGB controls after connecting a supported mouse. The separate sensitivity calculator uses your entered DPI; its result does not change the mouse. Profile selection never grants hardware access.
 
 | Mouse feature | Availability |
 | --- | --- |

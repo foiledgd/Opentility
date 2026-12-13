@@ -1,3 +1,17 @@
+# Opentility 6.9.1
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Repo.zip)
+
+## Flat mouse input overlay
+
+The Mouse tester and Customize view use a clean 2D diagram with outlined buttons. Left, right, middle and side-button presses highlight the matching area; scrolling shows an up or down cue at the wheel. Symmetric, ergonomic and compact profile shapes remain available, with your chosen accent colour.
+
+In Customize, select a diagram button with the mouse or keyboard to edit its label. Press and wheel feedback respects Motion off and reduced-motion preferences. The diagram stays inside the app; it is not a floating game or recording overlay.
+
+Existing DPI, polling, RGB and LIGHTSPEED support is unchanged. Gamepad and software shortcuts remain Windows-app features. Updating retains local settings, profiles and accounts.
+
+---
+
 # Opentility 6.9.0
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.9.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-6.9.0-Repo.zip)
