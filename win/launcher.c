@@ -141,6 +141,7 @@ static int run(HINSTANCE instance,int resume) {
     int opened=resume || launch();
     int ready=opened && serve(server,page,bytes);
     ha_stop("off");
+    ma_shutdown();
     gp_stop();
     closesocket(server);
     bundle_release(&controller_dll);

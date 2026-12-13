@@ -48,7 +48,7 @@ output=args.output.resolve()
 output.parent.mkdir(parents=True,exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='x68-build-') as folder:
     tmp = Path(folder)
-    for item in ('app.rc','icon.ico','launcher.c','http.h','hostactions.h','padroute.h','gamepad.h','bundle.h','driver.h',
+    for item in ('app.rc','icon.ico','launcher.c','http.h','hostactions.h','mouseactions.h','padroute.h','gamepad.h','bundle.h','driver.h',
                  'update.h','updatecheck.h','updateroute.h'):
         shutil.copyfile(base/item, tmp/item)
     resources=[
