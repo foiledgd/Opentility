@@ -2,7 +2,7 @@
 
 Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.8.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.9.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.9.0](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
@@ -17,8 +17,12 @@ Open **Mouse** in the left rail. Test ordinary mouse buttons, scrolling and move
 | Button, wheel and movement tester | Any mouse whose events reach the app. Extra proprietary buttons may not appear as standard buttons. |
 | Local profiles and sensitivity calculator | Any brand, including custom and unlisted mice. Profiles can be exported, imported and included in encrypted backups. |
 | Middle and side-button remapping | Windows app, after reviewing and starting software mappings. Applies across connected mice; F12 stops output. |
-| DPI and polling settings | Selected wired Logitech HID++ mice and five exact wired Razer revisions, after protocol and capability checks. Changes are read back. Logitech active settings do not promise onboard flash persistence; Razer settings may persist. |
+| DPI and polling settings | Selected wired Logitech HID++ mice, verified paired mice through supported LIGHTSPEED receivers, and five exact wired Razer revisions, after protocol and capability checks. Changes are read back. Logitech active settings do not promise onboard flash persistence; Razer settings may persist. |
 | RGB colour and brightness | Logitech mice exposing verified HID++ `0x8070` zones, standard USB LampArray interfaces and the five Razer revisions below. Logitech static RGB is read back; brightness scales RGB values. Razer brightness is read back, while colour has a protocol acknowledgement. LampArray lighting is host-controlled while connected. |
+
+For a supported LIGHTSPEED receiver, wake the mouse and connect the receiver. If several verified mice are available, choose the one to configure. Pairing identity and protocol features are checked before controls become available; the app never pairs devices or edits receiver memory. See [eligible interfaces and limits](MOUSE-PROTOCOLS.md).
+
+Eligible Logitech receiver product IDs are `c539`, `c53a`, `c53d`, `c53f`, `c541`, `c545`, `c547` and `c54d` under vendor `046d`. Only awake, verified HID++ 2.0 mice are configured. Sleep or a changed pairing ends the session; wake and reconnect. Bluetooth, Unifying, Bolt and Nano are excluded. Read-only battery status uses an exact percentage only when supported; otherwise it shows the reported coarse level.
 
 Logitech lighting uses temporary app control. Disconnecting in the app restores the original zone effects and control mode; a failed restore is reported. These checks use simulated protocol fixtures and still require physical hardware testing.
 

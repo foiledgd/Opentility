@@ -1,4 +1,4 @@
-OPENTILITY 6.8.0
+OPENTILITY 6.9.0
 Keyboard editor for desktop browsers and Windows x64
 Virtual gamepad output for Windows x64
 
@@ -17,11 +17,11 @@ to manage past Community posts. Approve USB access on the new site.
 WINDOWS APP
 
 Download the Windows installer:
-https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe
+https://opentility.kamiliscool.com/downloads/Opentility-6.9.0-Setup.exe
 
 1. Close older Opentility windows and other keyboard configurators.
    Export a backup in Settings > Transfer settings if you want a copy.
-2. Run Opentility-6.8.0-Setup.exe. Setup installs for your Windows account
+2. Run Opentility-6.9.0-Setup.exe. Setup installs for your Windows account
    in %LOCALAPPDATA%\Programs\Opentility, adds a Start menu shortcut
    and an uninstaller, and offers a desktop shortcut.
 3. Open Opentility from Start. Use the same Windows account and browser
@@ -128,6 +128,12 @@ MOUSE DEVICE SETTINGS
 • Open Mouse > Customize and connect your mouse before editing hardware.
   Device settings show actual DPI, polling rate and RGB controls only
   when the connected interface verifies the required capability.
+• For a supported LIGHTSPEED receiver, wake the mouse before connecting
+  the receiver. Choose a verified paired mouse if the app asks. Pairing
+  devices and receiver-memory edits are not supported.
+  If the mouse sleeps or its pairing changes, wake it and reconnect.
+  Battery readings may show an exact percentage or a coarse level,
+  depending on the firmware. These readings never write the battery.
 • Change DPI or polling rate and wait for readback confirmation. RGB
   availability and persistence depend on the interface. A sent colour
   is not the same as a verified hardware readback.
@@ -200,7 +206,7 @@ UPDATES
   close Opentility, move the newer EXE aside and rename the backup to
   Opentility.exe.
 • If an update cannot finish, download and run the Windows installer:
-  https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe
+  https://opentility.kamiliscool.com/downloads/Opentility-6.9.0-Setup.exe
 • Keyboard editing works offline. GitHub provides app updates.
   The Community preset service handles public posts and reactions.
 
