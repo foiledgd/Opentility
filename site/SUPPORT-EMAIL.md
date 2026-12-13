@@ -10,6 +10,14 @@ The designated account opens **Account → Manager → Support** to read request
 
 Apply `drizzle/0004_spicy_malcolm_colcord.sql` after the earlier migrations. Configure all provider details in hosting secrets. The public Support endpoint never accepts a recipient or exposes these values.
 
+## Wix webhook setup
+
+Set `SUPPORT_EMAIL_PROVIDER=wix-webhook`, `SUPPORT_EMAIL_TO` and `SUPPORT_EMAIL_WEBHOOK_URL` in hosting secrets. The URL must be the HTTPS webhook trigger URL generated for the intended Wix automation. Keep it server-only: possession of the URL can trigger that automation.
+
+Configure the automation's email recipient as the fixed support-owner contact. Do not choose a recipient from webhook data. The webhook carries only the saved ticket ID, category, subject, message, optional reply address and diagnostic text, and the manager inbox URL. A reply address is user-provided and unverified.
+
+A successful webhook response means that Wix accepted the notification for processing; it does not confirm that the email action ran or the message reached the inbox. The app shows this as **Email notification queued**. Confirm the first end-to-end test in the owner's mailbox, and monitor the Wix account's email quota.
+
 ## FormSubmit setup
 
 Set these in the hosting environment, not in frontend code or this repository:
@@ -33,7 +41,10 @@ Set `SUPPORT_EMAIL_PROVIDER=resend`, `SUPPORT_EMAIL_TO`, `SUPPORT_EMAIL_FROM` (a
 ## Delivery states
 
 - `emailed`: the configured provider accepted the email request. This does not confirm delivery to the recipient's inbox.
+- `forwarded`: the webhook accepted the notification for processing. Email delivery is unconfirmed. Public receipts keep the compatible `delivery: "queued"` and `deliveryState: "unknown"`, with optional `notificationState: "forwarded"` for newer clients.
 - `queued`: the ticket is saved, but email is unconfigured or awaits activation.
+- `pending` / `sending`: the saved request is waiting for, or performing, its one notification attempt.
+- `unknown`: a notification attempt had an uncertain outcome and will not be retried automatically.
 - `failed`: email delivery could not be confirmed; the ticket is still saved.
 
 The browser retains the same request ID on unchanged retries. The server never notifies twice for that ticket. No provider call is retried automatically after an uncertain network result. FormSubmit has no documented provider idempotency, so keep this server behavior when modifying the adapter.
