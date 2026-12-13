@@ -60,6 +60,8 @@ test('web stays on the same origin without loosening CSP and includes the full c
   const log=fixture(async url=>{urls.push(url);throw Error('Offline');});
   await log.load();
   assert.deepEqual(urls,['/api/releases']);
+  assert.match(log.resultHTML(),/Mouse workspace/);
+  assert.match(log.resultHTML(),/Windows mouse actions/);
   assert.match(log.resultHTML(),/PlayStation 4/);
   assert.match(log.resultHTML(),/Support and Manager/);
   assert.match(log.resultHTML(),/Auratility/);

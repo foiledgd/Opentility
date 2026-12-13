@@ -89,11 +89,11 @@ test('Homepage explains the app and links to its web and Windows versions withou
   const r=await get('/about'), html=await r.text();
   assert.match(r.headers.get('Permissions-Policy'),/hid=\(\)/);
   assert.doesNotMatch(html,/Attack Shark|X68 HE|model-scene|showcase-v[123]\.js/);
-  assert.ok(html.includes('Keyboard tools.<br>Windows &amp; web.'));
+  assert.ok(html.includes('Your keys. Your mouse.<br>Your setup.'));
   assert.ok(html.includes('class="windows-logo"'));
-  assert.ok(html.includes('href="/downloads/Opentility-6.6.0-Setup.exe"'));
+  assert.ok(html.includes('href="/downloads/Opentility-6.7.0-Setup.exe"'));
   assert.ok(html.includes('class="web-button" href="'+site+'/">Open web app'));
-  assert.ok(html.includes('href="/downloads/Opentility-6.6.0-notes.txt"'));
+  assert.ok(html.includes('href="/downloads/Opentility-6.7.0-notes.txt"'));
   assert.equal((await get('/about','https://presets.kamiliscool.com')).status,404);
   assert.equal(r.headers.get('Cache-Control'),'no-store');
   assert.match(html,/href="\/overview-v4.css"/);

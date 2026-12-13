@@ -146,7 +146,7 @@ const accounts=(()=>{
       '<div class="ac-section"><div class="ac-title">'+cloud+'<b>Private backup</b><span class="ac-state">'+
       (backup?(backup.legacy?'Previous format':'Encrypted'):'Empty')+'</span></div>'+
       (backup?note(count+' keyboard profile'+(count===1?'':'s')+' · '+time(backup.updated)):
-        note('Back up keyboard profiles, gamepad presets and preferences. Only you can restore them.'))+
+        note('Back up keyboard and mouse profiles, gamepad presets and preferences. Only you can restore them.'))+
       (backup?.legacy?note('Restore your old backup first, then back up again to encrypt it. Saving replaces the previous copy.'):'')+
       buttons(item('Back up now','save','primary','upload')+(backup?item('Restore','load','','download'):'')+
         (backup?item('Delete backup','erase','ac-quiet'):''))
@@ -302,8 +302,8 @@ const accounts=(()=>{
         return finish(next,warning||'Password changed. Sign in again on your other devices.');
       }
       if(id==='save'){
-        const {count,pads}=cloudProfiles.inspect(cloudProfiles.capture());
-        return confirm('Back up to '+name+'?',count+' keyboard profiles and '+pads+' gamepad presets will be encrypted with your preferences. Profiles can include macros and typed text. '+(me.backup?'This replaces your previous private backup.':'Nothing is published to Community.'),'Save backup','save-ok');
+        const {count,pads,mouse=0}=cloudProfiles.inspect(cloudProfiles.capture());
+        return confirm('Back up to '+name+'?',count+' keyboard profiles, '+mouse+' mouse profiles and '+pads+' gamepad presets will be encrypted with your preferences. Profiles can include macros and typed text. '+(me.backup?'This replaces your previous private backup.':'Nothing is published to Community.'),'Save backup','save-ok');
       }
       if(id==='save-ok'){
         const workspace=await accountVault.seal(session.keys,cloudProfiles.capture(),version+1);
@@ -317,14 +317,14 @@ const accounts=(()=>{
         const restored=me.backup?.legacy?result.workspace:await accountVault.unseal(session.keys,result.workspace,version);
         const stats=cloudProfiles.inspect(restored);
         if(!active())return;
-        confirm('Restore your backup?','Merge '+stats.count+' keyboard profiles and replace gamepad presets and app preferences. Matching profiles are skipped. Your connected keyboard stays unchanged.','Restore','install');
+        confirm('Restore your backup?','Merge '+stats.count+' keyboard profiles'+(stats.mouse===undefined?'':(' and '+stats.mouse+' mouse profiles'))+' and replace gamepad presets and app preferences. Matching profiles are skipped. Connected devices stay unchanged.','Restore','install');
         $('.ac-body').restoreData=restored;
         return;
       }
       if(id==='install'){
-        const count=cloudProfiles.install(box.restoreData);
+        cloudProfiles.install(box.restoreData);
         render();
-        home('Restored settings and added '+count+' keyboard profile'+(count===1?'':'s')+'.');return;
+        home('Private backup restored.');return;
       }
       if(id==='erase')return confirm('Delete private backup?','This permanently deletes your saved cloud copy. Local settings stay on your devices.','Delete backup','erase-ok',true);
       if(id==='erase-ok')return finish(await request('erase',{version}),'Backup deleted.');

@@ -193,3 +193,34 @@ test('Windows flattened usage fields and anonymous constant padding preserve ID-
   assert.deepEqual(d.writes[1].slice(0,11),['feature',15,1,0,0,3,0,255,96,30,1]);
   assert.ok(d.writes[1].slice(11).every(x=>x===0));
 });
+
+test('mouse lighting requires an explicit mouse kind and preserves keyboard isolation',async()=>{
+  const {api}=setup();
+  for(const [kind,expectedKind] of [[1,2],[2,1],[0,2],[3,2]]) {
+    const raw=fakeLamp({kind});
+    await assert.rejects(api.connect(raw,{expectedKind}),/identify itself/);
+    assert.deepEqual(raw.reads,[11]);
+    assert.deepEqual(raw.writes,[]);
+    assert.equal(raw.opened,false);
+  }
+  for(const expectedKind of [0,3,'2',null,NaN]) {
+    const raw=fakeLamp({kind:2});
+    raw.open=()=>assert.fail('unsupported kind opened');
+    await assert.rejects(api.connect(raw,{expectedKind}),/device kind/);
+  }
+  const raw=fakeLamp({kind:2,interval:2000,programmable:[1,0,1,1]});
+  raw.productName='Fixture Mouse';
+  const s=await api.connect(raw,{expectedKind:2});
+  assert.equal(s.kind,2);
+  assert.equal(s.minimumUpdateInterval,2);
+  assert.equal(s.name,'Fixture Mouse');
+  assert.equal(s.rgbCount,3);
+  assert.deepEqual(raw.writes,[]);
+  await s.setColor(10,20,30,50);
+  assert.deepEqual(raw.writes,[
+    ['feature',16,0],['feature',15,0,0,0,0,0,5,10,15,1],
+    ['feature',15,1,2,0,3,0,5,10,15,1],
+  ]);
+  await s.close();
+  assert.deepEqual(raw.writes.at(-1),['feature',16,1]);
+});

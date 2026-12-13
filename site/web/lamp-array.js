@@ -7,8 +7,8 @@
   const match = device => !!device?.collections?.some(c => c.usagePage === PAGE && c.usage === 1);
   const valid = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
   const check = (ok, message) => { if (!ok) throw Error(message); };
-  const badShape = 'This keyboard does not expose a supported USB LampArray report layout.';
-  const gone = 'Keyboard lighting disconnected. Connect the keyboard again.';
+  const badShape = 'This device does not expose a supported USB LampArray report layout.';
+  const gone = 'USB lighting disconnected. Connect the device again.';
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const access = new WeakSet();
 
@@ -97,7 +97,7 @@
   // WebHID returns the operating system's raw GET_FEATURE bytes. Numbered
   // devices may include an ID prefix and zero padding to the feature maximum.
   function payload(raw,{id,length},largest) {
-    const bad = 'Unexpected USB lighting response. Check that no other lighting app is using this keyboard.';
+    const bad = 'Unexpected USB lighting response. Check that no other lighting app is using this device.';
     check(typeof raw?.getUint8 === 'function',bad);
     if (raw.byteLength === length) return raw;
     check((raw.byteLength===length+1 || raw.byteLength===largest+1) && raw.getUint8(0)===id,bad);
@@ -112,7 +112,7 @@
       return await Promise.race([operation,new Promise((_,reject)=>{
         cancel = () => reject(Error('Lighting check cancelled.'));
         signal?.addEventListener('abort',cancel,{once:true});
-        timer = setTimeout(()=>reject(Error('Lighting did not respond. Reconnect the keyboard and try again.')),ms);
+        timer = setTimeout(()=>reject(Error('Lighting did not respond. Reconnect the device and try again.')),ms);
       })]);
     } finally {
       clearTimeout(timer);
@@ -120,7 +120,9 @@
     }
   }
 
-  async function connect(device,{signal,onProgress,onDisconnect}={}) {
+  async function connect(device,{signal,onProgress,onDisconnect,expectedKind=1}={}) {
+    check(expectedKind===1 || expectedKind===2,'Choose a supported LampArray device kind.');
+    const noun=expectedKind===2?'mouse':'keyboard';
     const reports = describe(device);
     check(!access.has(device) && !device.opened,'This lighting interface is already in use.');
     check(!signal?.aborted,'Lighting check cancelled.');
@@ -143,8 +145,8 @@
       const count = array.getUint16(0,true);
       const kind = array.getUint32(14,true);
       const minTime = Math.ceil(array.getUint32(18,true)/1000);
-      check(kind===1,'This LampArray device does not identify itself as a keyboard.');
-      check(valid(count,1,512) && minTime<=1000,'Unsupported keyboard lighting size or update interval.');
+      check(kind===expectedKind,'This LampArray device does not identify itself as a '+noun+'.');
+      check(valid(count,1,512) && minTime<=1000,'Unsupported '+noun+' lighting size or update interval.');
 
       // The device advances the lamp pointer after GET_FEATURE. Inspect one
       // full cycle, even if it starts midway through the array. Never SET
@@ -158,7 +160,7 @@
         const id = lamp.getUint16(0,true);
         if (!i) first = id;
         check(id<count && id===(first+i)%count,
-          'The keyboard did not return a consistent lamp list. Close other lighting apps and try again.');
+          'The '+noun+' did not return a consistent lamp list. Close other lighting apps and try again.');
         const programmable = lamp.getUint8(26);
         check(programmable<=1,'Unexpected lamp attributes.');
         const channels = [22,23,24,25].map(j=>lamp.getUint8(j));
@@ -170,9 +172,9 @@
         });
         if (!((i+1)%16) || i+1===count) onProgress?.(i+1,count);
       }
-      check(rgbCount>0,'The keyboard reported no programmable lamps with red, green and blue channels.');
+      check(rgbCount>0,'The '+noun+' reported no programmable lamps with red, green and blue channels.');
       check(!signal?.aborted && device.opened,gone);
-      return session(device,reports,Object.freeze(lights),levels,rgbCount,minTime,release,onDisconnect);
+      return session(device,reports,Object.freeze(lights),levels,rgbCount,minTime,release,onDisconnect,noun,kind);
     } catch (error) {
       if (opening) opening.then(release,()=>access.delete(device)).catch(()=>{});
       else await release().catch(()=>{});
@@ -180,7 +182,7 @@
     }
   }
 
-  function session(device,reports,lights,levels,rgbCount,minTime,release,onDisconnect) {
+  function session(device,reports,lights,levels,rgbCount,minTime,release,onDisconnect,noun,kind) {
     let active=false, closing=false, next=0, queue=Promise.resolve(), closed;
     const hid=globalThis.navigator?.hid;
     const available = () => !closing && device.opened;
@@ -273,7 +275,8 @@
     hid?.addEventListener?.('disconnect',onLost);
     window.addEventListener?.('pagehide',onHide);
     return Object.freeze({
-      device, name:device.productName || 'RGB keyboard', count:lights.length, rgbCount, lights,
+      device, name:device.productName || 'RGB '+noun, kind, count:lights.length, rgbCount, lights,
+      minimumUpdateInterval: minTime,
       get connected() { return available(); },
       get active() { return active; },
       setColor, setFrame, reset:()=>enqueue(restore), close,

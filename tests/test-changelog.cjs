@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
-const sourceDir = fs.existsSync(join(__dirname, '../web/changelog.js')) ? 'web' : 'app';
+const sourceDir = fs.existsSync(join(__dirname, '../app/changelog.js')) ? 'app' : 'web';
 const source = fs.readFileSync(join(__dirname,'..',sourceDir,'changelog.js'),'utf8');
 const version = sourceDir === 'web'
   ? fs.readFileSync(join(__dirname,'../scripts/build-browser.mjs'),'utf8').match(/APP_VERSION\s*:\s*['"]([^'"]+)['"]/)[1]
@@ -60,6 +60,8 @@ test('web stays on the same origin without loosening CSP and includes the full c
   const log=fixture(async url=>{urls.push(url);throw Error('Offline');});
   await log.load();
   assert.deepEqual(urls,['/api/releases']);
+  assert.match(log.resultHTML(),/Mouse workspace/);
+  assert.match(log.resultHTML(),/Windows mouse actions/);
   assert.match(log.resultHTML(),/PlayStation 4/);
   assert.match(log.resultHTML(),/Support and Manager/);
   assert.match(log.resultHTML(),/Auratility/);

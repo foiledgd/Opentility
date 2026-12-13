@@ -9,7 +9,7 @@ for (const [domain, isGallery] of [['opentility.kamiliscool.com',false],['preset
     const r=GET(new Request('https://'+domain+'/'));
     assert.equal(r.status,200);
     const html=await r.text();
-    assert.match(html, isGallery ? /<title>Community presets/ : /<title>Opentility · Keyboard configurator/);
+    assert.match(html, isGallery ? /<title>Community presets/ : /<title>Opentility · Keyboard and mouse tools/);
     assert.equal(html.includes('data-gallery'), isGallery);
     assert.equal(html.includes('noindex'), isGallery);
     assert.equal(r.headers.has('X-Robots-Tag'), isGallery);

@@ -4,8 +4,8 @@
 103 RCDATA "ViGEmBus_1.22.0_x64_x86_arm64.exe"
 
 1 VERSIONINFO
- FILEVERSION 6,6,0,0
- PRODUCTVERSION 6,6,0,0
+ FILEVERSION 6,7,0,0
+ PRODUCTVERSION 6,7,0,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0
  FILEOS 0x40004L
@@ -17,11 +17,11 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "FileDescription", "Opentility Keyboard and Gamepad"
-            VALUE "FileVersion", "6.6.0"
+            VALUE "FileVersion", "6.7.0"
             VALUE "InternalName", "Opentility"
             VALUE "OriginalFilename", "Opentility.exe"
             VALUE "ProductName", "Opentility"
-            VALUE "ProductVersion", "6.6.0"
+            VALUE "ProductVersion", "6.7.0"
             VALUE "Comments", "Independent keyboard configurator, input tester and gamepad mapper."
         END
     END

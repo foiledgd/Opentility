@@ -1,3 +1,31 @@
+# Opentility 6.7.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Repo.zip)
+
+## Mouse workspace
+
+Open **Mouse** in the app rail. Test left, right, middle and side buttons, scrolling and movement. The live diagram highlights presses, and the tester shows click counts and browser event frequency. Browser event frequency is not a measurement of the mouse's USB polling rate.
+
+Create profiles for mainstream, budget or custom mice. Customize the name, model, shape, accent and button labels; calculate effective sensitivity from the DPI and game sensitivity you enter. Save multiple profiles, export or import one, or include them in workspace exports and encrypted backups. Selecting a brand or importing a profile never writes to hardware or starts software output.
+
+## Windows mouse buttons
+
+The Windows app can replace middle and side-button presses with reviewed keyboard shortcuts or media controls across connected mice. Start mappings explicitly, keep the app running and press **F12** to stop. Changing profiles or mappings stops output. Left and right clicks remain available. These are Windows software mappings, not onboard mouse programming.
+
+## Checked hardware settings
+
+Selected wired Logitech HID++ mouse interfaces can expose active DPI and polling settings after protocol and feature checks. Each write is read back before success is shown. This does not claim to program onboard profile flash; receivers and unrecognized interfaces remain unsupported.
+
+Mice exposing the standard USB LampArray protocol can use static RGB colour and brightness while connected. Connection only inspects capabilities. Disconnect restores autonomous lighting. This protocol does not provide RGB readback, so the app reports a command being sent rather than claiming it verified the colour.
+
+The brand list organizes profiles; it is not a promise of proprietary DPI, RGB or firmware support. Controls stay disabled when the connected device cannot verify the required capability. Extra manufacturer-only buttons may not appear as standard mouse buttons.
+
+## Existing features
+
+Keyboard editing, multiple Snappy Tappy pairs, support, manager tools, PS4/Xbox output and the saved Auratility name option remain available. Installer upgrades preserve local settings. This build uses automated protocol and Windows API simulations; physical mouse writes and Windows runtime behavior still require hardware validation. The Windows app and installer are unsigned.
+
+---
+
 # Opentility 6.6.0
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Source repository ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Repo.zip)

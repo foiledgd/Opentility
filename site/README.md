@@ -1,8 +1,8 @@
 # Opentility web app
 
-Keyboard testing, compatible onboard settings, community presets and optional accounts. The same editor runs in the [web app](https://opentility.kamiliscool.com/) and the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
+Keyboard and mouse testing, customizable profiles, compatible device settings, community presets and optional accounts. The same editor runs in the [web app](https://opentility.kamiliscool.com/) and the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
 
-[Website](https://kamiliscool.com/) · [Windows 6.6.0](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Repo.zip)
+[Website](https://kamiliscool.com/) · [Windows 6.7.0](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Repo.zip)
 
 ## Run locally
 
@@ -17,6 +17,8 @@ npm run dev
 Open the localhost URL printed by the server. The development server and build run `scripts/build-browser.mjs` first to assemble the editor assets. Restart development after editing `web/` files. `npm start` previews the built Worker locally; it does not publish it.
 
 The editor works without accounts or a database connection. Accounts and community presets require the local D1 schema described below. USB pairing needs desktop Chrome or Edge and a secure context such as localhost or HTTPS. **Use any keyboard** tests ordinary keys without USB pairing.
+
+**Mouse** provides button, wheel and movement testing, customizable local profiles and a sensitivity calculator for any brand. Windows adds reviewed middle/side-button software mappings. Direct DPI/polling writes require a recognized wired HID++ mouse and successful capability reads; RGB requires a standard USB LampArray mouse interface. Brand selection is profile metadata, not evidence of hardware support. See `MOUSE-PROTOCOLS.md`, `MOUSE-LIGHTING.md` and `desktop/MOUSE-REMAPPING.md` for protocol and software-output limits.
 
 ## Source map
 
@@ -69,7 +71,7 @@ The project uses Vinext, a Cloudflare Worker and the `DB` D1 binding declared in
 
 Accounts use Opentility usernames and passwords; the editor remains available to guests. Sign-in is remembered for 30 days in each browser or Windows app profile using an encrypted vault and a non-extractable Web Crypto key in IndexedDB. Sign out removes the remembered sign-in. The client encrypts backups before upload. Public community posts exclude macros, key assignments and USB identifiers. Keep test accounts and fixture data separate from real accounts.
 
-For Windows game output from the web, **Gamepad → Open Windows helper** opens the local Windows app. Xbox 360 needs 6.4.0 or newer; PS4 (DualShock 4) needs 6.6.0 or newer. The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See `desktop/WEB-GAMEPAD.md` in this checkout, or [WEB-GAMEPAD.md](../WEB-GAMEPAD.md) in the complete source ZIP.
+For Windows game output from the web, **Gamepad → Open Windows helper** opens the local Windows app. Xbox 360 needs 6.4.0 or newer; PS4 (DualShock 4) needs 6.7.0 or newer. The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See `desktop/WEB-GAMEPAD.md` in this checkout, or [WEB-GAMEPAD.md](../WEB-GAMEPAD.md) in the complete source ZIP.
 
 
 ## Support and management

@@ -42,7 +42,7 @@ const displayModel = (m) => m.custom ? m.label : m.name === 'Other keyboard' ? '
 const supportedEditor = () =>
   !!dev || (!travelDevice && !modelInfo().brand && boardsFor(modelInfo().name).some((b) => b.writable));
 const canMenu = (target) => {
-  if (['help', 'support', 'settings', 'universal', 'lab', 'gamepad', 'models', 'keyboard'].includes(target)) return true;
+  if (['help', 'support', 'settings', 'universal', 'lab', 'gamepad', 'mouse', 'models', 'keyboard'].includes(target)) return true;
   const report = keyboardCapabilities.currentReport();
   return Object.hasOwn(report.available, target) ? report.available[target] : report.editing;
 };
@@ -136,6 +136,7 @@ const prefsOptions = {
     ['auratility', 'Auratility'],
   ],
   home: [
+    ['mouse', 'Mouse'],
     ['gamepad', 'Gamepad'],
     ['lab', 'Input Lab'],
     ['quick', 'Quick Settings'],
@@ -225,13 +226,10 @@ function jsonDownload(name, data) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
-action['export-workspace'] = () =>
-  jsonDownload('Opentility-Settings.json', {
-    format: 'attackting-workspace-3',
-    prefs: { ...prefs, autoConnect: false },
-    profiles,
-    pads: pcPads,
-  });
+action['export-workspace'] = () => {
+  try { jsonDownload('Opentility-Settings.json', cloudProfiles.captureFile()); }
+  catch (err) { explain('Could not export', err.message); }
+};
 action['import-workspace'] = () => $('#workspace-file').click();
 $('#workspace-file').onchange = async (e) => {
   try {
@@ -239,31 +237,19 @@ $('#workspace-file').onchange = async (e) => {
     if (!f) return;
     if (f.size > 3500000) throw Error('Settings file is too large.');
     const obj = JSON.parse(await f.text());
-    if (
-      obj.format !== 'attackting-workspace-3' ||
-      !obj.prefs ||
-      !Array.isArray(obj.profiles) ||
-      !obj.profiles.length ||
-      obj.profiles.length > 150
-    )
-      throw Error('Choose a valid Opentility settings file.');
-    const pads = cleanPadStore(obj.pads),
-      imported = storedProfiles(obj.profiles).map((p) => safeProfile(p));
+    const stats = cloudProfiles.inspectFile(obj);
     modal(
       'Import workspace',
-      '<p>Add ' +
-        imported.length +
-        ' local profiles and replace all gamepad presets and app preferences? Existing keyboard profiles and hardware settings stay unchanged.</p>',
+      '<p>Merge ' + stats.count + ' keyboard profiles' +
+        (stats.mouse === undefined ? '' : ' and ' + stats.mouse + ' mouse profiles') +
+        ' and replace gamepad presets and app preferences? Matching profiles are skipped. Connected devices stay unchanged.</p>',
       'Import',
       () => {
-        stopPad('', false);
-        restorePrefs({ ...obj.prefs, autoConnect: prefs.autoConnect, keyboard: prefs.keyboard });
-        profiles.push(...imported);
-        Object.assign(pcPads, pads);
-        padPersist();
-        persist();
-        render();
-        toast('Workspace imported', 'Choose a profile to apply it.');
+        try {
+          cloudProfiles.installFile(obj);
+          render();
+          toast('Workspace imported', 'Choose a profile to use it.');
+        } catch (err) { explain('Could not import', err.message); }
       },
     );
   } catch (err) {
@@ -393,7 +379,7 @@ function boot() {
   boardInit();
   view = prefs.home;
   if (!canMenu(view)) view = 'universal';
-  page = view === 'gamepad' ? 'gamepad' : 'keyboard';
+  page = ['gamepad','mouse'].includes(view) ? view : 'keyboard';
   render();
   accounts.start();
   if (location.hash.startsWith('#preset/')) {
