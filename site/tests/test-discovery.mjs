@@ -80,8 +80,9 @@ test('Main domain serves the homepage while editor, accounts and guides keep the
 test('Directory distinguishes previews from hardware editing and has no pairing permission',async()=>{
   const r=await get('/keyboards'),text=await r.text();
   assert.match(r.headers.get('Permissions-Policy'),/hid=\(\)/);
-  assert.equal(text.match(/<tr data-brand=/g).length,405);
-  assert.equal(text.match(/class="edit"/g).length,2);
+  assert.equal(text.match(/<tr data-brand=/g).length,412);
+  assert.equal(text.match(/class="edit"/g).length,9);
+  assert.ok(text.includes('<tr data-brand="AULA" data-check="edit rgb"><th scope="row">AULA WIN60 HE'));
   assert.ok(text.includes('placeholder="Brand, model or device ID"'));
   for(const term of ['Attack Shark X68 HE','AULA HERO 68 HE','Wooting 60HE+','2270, 2472, 2902','2370, 2901'])assert.ok(text.includes(term),term);
 });
@@ -92,9 +93,9 @@ test('Homepage explains the app and links to its web and Windows versions withou
   assert.ok(html.includes('Your keys. Your mouse.<br>Your setup.'));
   assert.ok(html.includes('class="windows-logo"'));
   assert.ok(readFileSync('web/browser.js','utf8').includes('https://github.com/foiledgd/Opentility/releases/latest/download/Opentility-Setup.exe'));
-  assert.ok(html.includes('href="/downloads/Opentility-7.0.0-Setup.exe"'));
+  assert.ok(html.includes('href="/downloads/Opentility-7.1.0-Setup.exe"'));
   assert.ok(html.includes('class="web-button" href="'+site+'/">Open web app'));
-  assert.ok(html.includes('href="/downloads/Opentility-7.0.0-notes.txt"'));
+  assert.ok(html.includes('href="/downloads/Opentility-7.1.0-notes.txt"'));
   assert.equal((await get('/about','https://presets.kamiliscool.com')).status,404);
   assert.equal(r.headers.get('Cache-Control'),'no-store');
   assert.match(html,/href="\/overview-v4.css"/);
