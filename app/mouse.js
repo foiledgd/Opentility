@@ -93,7 +93,7 @@ const mouseWorkspace = (() => {
     return '<div class="mouse-recorder"><label>Record '+esc(buttonNames[recording])+' action<input id="mouse-key-recorder" type="text" readonly aria-label="Record a mouse shortcut" placeholder="Press a shortcut…"></label><span>Ctrl, Shift and Alt are supported. Escape cancels. Windows and F12 are reserved.</span>'+btn('mouse-record-cancel','Cancel')+'</div>';
   }
   function recordKey(event) {
-    if(recording===null || event.target!==document.activeElement || event.repeat)return;
+    if(!native() || recording===null || event.target!==document.activeElement || event.repeat)return;
     event.preventDefault();event.stopPropagation();
     if(event.code==='Escape'){recording=null;say('Shortcut recording cancelled.');refresh();return;}
     if(event.metaKey || event.code==='F12'){say('Windows-key combinations and F12 cannot be assigned.',true);return;}
@@ -103,22 +103,33 @@ const mouseWorkspace = (() => {
     native()?.stop();const mappings={...profile().mappings,[recording]:value};
     if(edit({mappings})){recording=null;say('Saved '+bindingLabel(value)+' to the local mouse profile.');refresh();}
   }
+  function buttonActions() {
+    const windows=native();if(!windows)return '';
+    const supported=windows.available();
+    return '<article class="mouse-actions-card"><div class="mouse-card-head"><div><h2>Button actions</h2><p>Software shortcuts while the Windows app is running.</p></div><span class="mouse-chip">Windows</span></div><div class="mouse-binding-grid">'+[1,3,4].map(id=>'<div><label>'+esc(buttonNames[id])+'<select data-mouse-binding="'+id+'">'+bindingOptions(id)+'</select></label><button type="button" class="mouse-record-button" data-mouse-record="'+id+'">'+icon('keyboard',14)+'Record shortcut</button></div>').join('')+'</div>'+recordingPanel()+'<div class="mouse-actions-foot">'+btn('mouse-actions-review','Review Windows actions','play','primary',!supported)+btn('mouse-actions-stop','Stop actions','pause','',!windows.running())+'<span>F12 stops actions. Left and right click keep their normal behavior.</span></div></article>';
+  }
   function customize() {
-    const p=profile(), windows=native(), supported=!!windows?.available();
-    return '<div class="mouse-grid"><article class="mouse-look"><div class="mouse-card-head"><h2>Your mouse</h2><span class="mouse-chip">Local profile</span></div><div id="mouse-custom-drawing">'+drawing(true)+'</div><div class="mouse-button-picks" role="group" aria-label="Select mouse button">'+[0,2,1,3,4].map(id=>'<button data-mouse-pick="'+id+'" aria-pressed="'+(picked===id)+'">'+esc(buttonNames[id])+'</button>').join('')+'</div></article>'+
-      '<div class="mouse-stack"><article><h2>Appearance</h2><div class="mouse-form"><label>Shape<select id="mouse-shape">'+[['symmetric','Symmetric'],['ergonomic','Ergonomic'],['compact','Compact']].map(([id,name])=>option(id,name,p.shape)).join('')+'</select></label><label>Accent<input id="mouse-accent" type="color" value="'+esc(p.accent)+'"></label><label class="mouse-full">'+esc(buttonNames[picked])+' label<input id="mouse-button-label" maxlength="32" value="'+esc(label(picked))+'"></label></div><p class="mouse-fine">Changes the preview and labels. Hardware lighting is separate.</p></article>'+
-      '<article><h2>Sensitivity calculator</h2><div class="mouse-form"><label>DPI<input id="mouse-calc-dpi" inputmode="numeric" type="number" min="50" max="60000" step="50" value="'+p.dpi+'"></label><label>In-game sensitivity<input id="mouse-sensitivity" inputmode="decimal" type="number" min="0.001" max="100" step="0.001" value="'+p.sensitivity+'"></label></div><div class="mouse-edpi"><span>eDPI</span><strong id="mouse-edpi">'+format(C().eDPI(p.dpi,p.sensitivity))+'</strong></div><p class="mouse-fine">DPI × sensitivity. This calculator does not change the mouse or your game.</p></article></div></div>'+
-      '<article class="mouse-actions-card"><div class="mouse-card-head"><div><h2>Button actions</h2><p>Software shortcuts while the Windows app is running.</p></div><span class="mouse-chip">Windows</span></div><div class="mouse-binding-grid">'+[1,3,4].map(id=>'<div><label>'+esc(buttonNames[id])+'<select data-mouse-binding="'+id+'">'+bindingOptions(id)+'</select></label><button type="button" class="mouse-record-button" data-mouse-record="'+id+'">'+icon('keyboard',14)+'Record shortcut</button></div>').join('')+'</div>'+recordingPanel()+'<div class="mouse-actions-foot">'+btn('mouse-actions-review','Review Windows actions','play','primary',!supported)+btn('mouse-actions-stop','Stop actions','pause','',!windows?.running())+'<span>'+(!supported?'Save mappings here; activate them in the Windows app.':'F12 stops actions. Left and right click keep their normal behavior.')+'</span></div></article>'+hardware();
+    const p=profile();
+    return hardware()+'<div class="mouse-grid mouse-local-settings"><article class="mouse-look"><div class="mouse-card-head"><h2>Your mouse</h2><span class="mouse-chip">Local profile</span></div><div id="mouse-custom-drawing">'+drawing(true)+'</div><div class="mouse-button-picks" role="group" aria-label="Select mouse button">'+[0,2,1,3,4].map(id=>'<button data-mouse-pick="'+id+'" aria-pressed="'+(picked===id)+'">'+esc(buttonNames[id])+'</button>').join('')+'</div></article>'+
+      '<div class="mouse-stack"><article><h2>Appearance</h2><div class="mouse-form"><label>Shape<select id="mouse-shape">'+[['symmetric','Symmetric'],['ergonomic','Ergonomic'],['compact','Compact']].map(([id,name])=>option(id,name,p.shape)).join('')+'</select></label><label>Preview accent<input id="mouse-accent" type="color" value="'+esc(p.accent)+'"></label><label class="mouse-full">'+esc(buttonNames[picked])+' label<input id="mouse-button-label" maxlength="32" value="'+esc(label(picked))+'"></label></div><p class="mouse-fine">Local preview only.</p></article>'+
+      '<article class="mouse-calculator"><div class="mouse-card-head"><h2>Sensitivity calculator</h2><span class="mouse-chip">Calculator</span></div><div class="mouse-form"><label>Reference DPI<input id="mouse-calc-dpi" inputmode="numeric" type="number" min="50" max="60000" step="50" value="'+p.dpi+'"></label><label>In-game sensitivity<input id="mouse-sensitivity" inputmode="decimal" type="number" min="0.001" max="100" step="0.001" value="'+p.sensitivity+'"></label></div><div class="mouse-edpi"><span>eDPI</span><strong id="mouse-edpi">'+format(C().eDPI(p.dpi,p.sensitivity))+'</strong></div><p class="mouse-fine">A calculation only. Change the mouse itself in Device settings above.</p></article></div></div>'+buttonActions();
   }
   function format(value) { return Number.isFinite(value)?Number(value.toFixed(2)).toLocaleString():'—'; }
+  function lightingNote(lights) {
+    if(!lights)return session?'No supported RGB interface on this connection.':'Connect to check RGB support.';
+    const note=lights.readback?'RGB settings are read back after writing.':lights.brightnessReadback?'Brightness is verified. RGB colour cannot be read back.':'Colour is sent to the mouse; hardware readback is unavailable.';
+    return note+(lights.brightnessMethod==='rgb-scale'?' Brightness scales the RGB colour.':'');
+  }
   function hardware() {
     const caps=session?.capabilities || {}, data=session?.state || {}, dpi=caps.dpi, polling=caps.polling, lights=caps.lighting;
+    const color=lights?.color===true, brightness=lights?.brightness===true;
+    const unavailable=session?'Not supported by this interface.':'Connect to check support.';
     const dpiControl=dpi?.values?.length ? '<select id="mouse-device-dpi" '+(writing?'disabled':'')+'>'+dpi.values.map(v=>option(v,String(v),data.dpi)).join('')+'</select>' :
       '<input id="mouse-device-dpi" type="number" min="'+(dpi?.min||50)+'" max="'+(dpi?.max||30000)+'" step="'+(dpi?.step||50)+'" value="'+(data.dpi||profile().dpi)+'" '+(!dpi||writing?'disabled':'')+'>';
-    return '<article class="mouse-hardware"><div class="mouse-card-head"><div><h2>Device settings</h2><p>'+(session?'Available controls were read from this USB device.':'Connect a mouse to check its hardware controls.')+'</p></div>'+(session?btn('mouse-read','Read device','refresh','',writing):btn('mouse-connect','Connect Mouse','usb','',connecting))+'</div><div class="mouse-hardware-grid">'+
-      '<label>DPI'+dpiControl+'<small>'+(!dpi?'Not available on this connection.':'Changes are read back after writing.')+'</small></label><label>Polling rate<select id="mouse-device-polling" '+(!polling||writing?'disabled':'')+'>'+(!polling?'<option>Unavailable</option>':polling.values.map(v=>option(v,v+' Hz',data.polling)).join(''))+'</select><small>'+(!polling?'Not available on this connection.':'Reported by the device.')+'</small></label>'+
-      '<label>Lighting colour<input id="mouse-device-color" type="color" value="'+esc(data.lighting?.color||lampColor)+'" '+(!lights||writing?'disabled':'')+'><small>'+(!lights?'No supported RGB interface detected.':'Standard USB lighting · while connected.')+'</small></label><label>Brightness<input id="mouse-device-brightness" type="range" min="0" max="100" value="'+(data.lighting?.brightness??lampBrightness)+'" '+(!lights||writing?'disabled':'')+'><small>'+(!lights?'Unavailable':(data.lighting?.brightness??lampBrightness)+'%')+'</small></label></div>'+
-      (caps.battery&&data.battery!==undefined?'<p>Battery: '+esc(typeof data.battery==='object'?(data.battery.percent??'Unknown'):data.battery)+'%</p>':'')+'</article>';
+    return '<article class="mouse-hardware"><div class="mouse-card-head"><div><h2>Device settings</h2><p>'+(session?esc(session.name)+' · changes apply directly to the mouse.':'Connect your mouse to edit DPI, polling and RGB.')+'</p></div>'+(session?btn('mouse-read','Read device','refresh','',writing):btn('mouse-connect',connecting?'Checking mouse…':'Connect Mouse','usb','primary',connecting))+'</div><div class="mouse-hardware-sections">'+
+      '<section class="mouse-device-section"><h3>Performance</h3><div class="mouse-hardware-grid"><label>Mouse DPI'+dpiControl+'<small>'+(!dpi?unavailable:'Verified after each change.')+'</small></label><label>Polling rate<select id="mouse-device-polling" '+(!polling||writing?'disabled':'')+'>'+(!polling?'<option>Unavailable</option>':polling.values.map(v=>option(v,v+' Hz',data.polling)).join(''))+'</select><small>'+(!polling?unavailable:'Verified after each change.')+'</small></label></div></section>'+
+      '<section class="mouse-device-section"><h3>RGB lighting</h3><div class="mouse-hardware-grid"><label>Colour<input id="mouse-device-color" type="color" value="'+esc(data.lighting?.color||lampColor)+'" '+(!color||writing?'disabled':'')+'><small>'+(!color?unavailable:'Solid colour')+'</small></label><label>Brightness<input id="mouse-device-brightness" type="range" min="0" max="100" value="'+(data.lighting?.brightness??lampBrightness)+'" '+(!brightness||writing?'disabled':'')+'><small>'+(!brightness?unavailable:(data.lighting?.brightness??lampBrightness)+'%')+'</small></label></div><p class="mouse-fine">'+lightingNote(lights)+(lights?.persistence==='while-connected'?' Disconnect to restore device lighting.':lights?.persistence==='device'?' Changes may remain after disconnect.':'')+(lights?.zoneCount>1?' Applies to all '+lights.zoneCount+' lighting zones.':'')+(data.lighting?.mixedBrightness?' Zones currently have different brightness.':'')+'</p></section></div>'+
+      (caps.battery&&data.battery!==undefined?'<p class="mouse-fine">Battery: '+esc(typeof data.battery==='object'?(data.battery.percent??'Unknown'):data.battery)+'%</p>':'')+'</article>';
   }
   function profilesPanel() {
     const p=profile();
@@ -130,7 +141,7 @@ const mouseWorkspace = (() => {
     return C().brands.filter(b=>b.toLowerCase().includes(term)).map(brand=>'<button class="mouse-brand-row" data-mouse-brand="'+esc(brand)+'"><span>'+icon('mouse',20)+'<strong>'+esc(brand)+'</strong></span><span>Tester & profiles</span>'+icon('plus',16)+'</button>').join('') || '<p class="mouse-empty">No match. Choose Custom and add your model.</p>';
   }
   function compatibility() {
-    return '<article class="mouse-compat-intro"><h2>One workspace. Your mouse.</h2><p>Button testing, movement tools and local profiles work with any mouse that sends pointer events.</p><div class="mouse-support-levels"><div><strong>Any brand</strong><span>Tester, calculator, profiles and Windows software actions</span></div><div><strong>Verified USB</strong><span>DPI and polling on supported HID++ devices; RGB through standard USB LampArray</span></div><div><strong>Custom & budget mice</strong><span>Add your brand and model. Hardware support depends on its USB interface.</span></div></div><p class="mouse-fine">A brand match is not proof of hardware support. Connection checks do not apply settings.</p></article>'+
+    return '<article class="mouse-compat-intro"><h2>One workspace. Your mouse.</h2><p>Button testing, movement tools and local profiles work with any mouse that sends pointer events.</p><div class="mouse-support-levels"><div><strong>Any brand</strong><span>Tester, calculator and profiles'+(native()?' · Windows button actions':'')+'</span></div><div><strong>Verified USB</strong><span>DPI, polling and RGB controls on supported USB interfaces</span></div><div><strong>Custom & budget mice</strong><span>Add your brand and model. Hardware support depends on its USB interface.</span></div></div><p class="mouse-fine">A brand match is not proof of hardware support. Connection checks do not apply settings.</p></article>'+
       '<article><div class="mouse-card-head"><h2>Find your brand</h2><input id="mouse-brand-search" type="search" placeholder="Search brands" aria-label="Search mouse brands" value="'+esc(search)+'"></div><div id="mouse-brand-results">'+compatibilityRows()+'</div></article>'+hardware();
   }
   function renderPanel() {
@@ -182,7 +193,7 @@ const mouseWorkspace = (() => {
     on($('#mouse-accent'),'input',e=>{if(edit({accent:e.target.value}))$('#mouse-custom-drawing .mouse-art')?.style.setProperty('--mouse-accent',e.target.value);});
     on($('#mouse-button-label'),'change',e=>{if(edit({buttons:profile().buttons.map(b=>b.id===picked?{...b,label:e.target.value}:b)}))refresh();});
     for(const [id,field] of [['mouse-calc-dpi','dpi'],['mouse-sensitivity','sensitivity']])on($('#'+id),'change',e=>{if(edit({[field]:Number(e.target.value)}))$('#mouse-edpi').textContent=format(C().eDPI(profile().dpi,profile().sensitivity));});
-    for(const select of $$('[data-mouse-binding]'))on(select,'change',e=>{if(e.target.value==='custom'){native()?.stop();recording=Number(e.target.dataset.mouseBinding);refresh();return;}const binding=bindings.find(b=>b[0]===e.target.value);if(!binding)return;native()?.stop();const mappings={...profile().mappings};if(binding[2])mappings[e.target.dataset.mouseBinding]=binding[2];else delete mappings[e.target.dataset.mouseBinding];if(edit({mappings}))refresh();});
+    for(const select of native()?$$('[data-mouse-binding]'):[])on(select,'change',e=>{if(e.target.value==='custom'){native()?.stop();recording=Number(e.target.dataset.mouseBinding);refresh();return;}const binding=bindings.find(b=>b[0]===e.target.value);if(!binding)return;native()?.stop();const mappings={...profile().mappings};if(binding[2])mappings[e.target.dataset.mouseBinding]=binding[2];else delete mappings[e.target.dataset.mouseBinding];if(edit({mappings}))refresh();});
     on($('#mouse-device-dpi'),'change',e=>write({dpi:Number(e.target.value)}));on($('#mouse-device-polling'),'change',e=>write({polling:Number(e.target.value)}));
     on($('#mouse-device-color'),'change',e=>{lampColor=e.target.value;write({lighting:{color:lampColor,brightness:Number($('#mouse-device-brightness').value)}});});
     on($('#mouse-device-brightness'),'change',e=>{lampBrightness=Number(e.target.value);write({lighting:{color:$('#mouse-device-color').value,brightness:lampBrightness}});});
@@ -220,14 +231,14 @@ const mouseWorkspace = (() => {
     const current=session;writing=true;say('Applying to the mouse…');refresh();
     try {
       await current.write(changes);if(session!==current)return;
-      if(changes.lighting)say('Sent to mouse · while connected. Lighting readback is unavailable.');else say('Device settings verified.');
+      if(changes.lighting)say(current.capabilities.lighting?.readback?'RGB settings verified.':current.capabilities.lighting?.brightnessReadback?'RGB colour sent. Brightness verified.':'Colour sent to the mouse. Hardware readback is unavailable.');else say('Device settings verified.');
     } catch(error){say(error.message,true);}
     finally {writing=false;refresh();}
   }
   async function read() {
     if(!session||writing)return;writing=true;
     const current=session;refresh();
-    try {await current.read();if(session!==current)return;say(current.capabilities.lighting?'Connection checked. Lighting shows the last colour sent.':'Device settings refreshed.');}
+    try {await current.read();if(session!==current)return;say(current.capabilities.lighting && !current.capabilities.lighting.readback?'Device settings refreshed. RGB colour cannot be read back.':'Device settings refreshed.');}
     catch(error){say(error.message,true);}finally{writing=false;refresh();}
   }
   function leave() {cleanup?.();cleanup=null;clearHeld();native()?.stop();recording=null;if(connecting){connectEpoch++;const pending=session;session=null;device=null;connectAbort?.abort();connectAbort=null;connecting=false;void Promise.resolve(pending?.close()).catch(()=>{});}}
@@ -247,7 +258,7 @@ const mouseWorkspace = (() => {
     if(el.dataset.mousePick){picked=Number(el.dataset.mousePick);refresh();}
     if(el.dataset.mouseProfile)switchProfile(el.dataset.mouseProfile);
     if(el.dataset.mouseBrand)addProfile(el.dataset.mouseBrand);
-    if(el.dataset.mouseRecord){native()?.stop();recording=Number(el.dataset.mouseRecord);refresh();}
+    if(el.dataset.mouseRecord && native()){native()?.stop();recording=Number(el.dataset.mouseRecord);refresh();}
   });
   navigator.hid?.addEventListener?.('disconnect',event=>{if(event.device!==device)return;const old=session;session=null;device=null;void old?.close().catch(()=>{});say('Mouse unplugged. Reconnect to read its settings.',true);refresh();});
   action['mouse-connect']=connect;action['mouse-disconnect']=disconnect;action['mouse-read']=read;
@@ -255,8 +266,10 @@ const mouseWorkspace = (() => {
   action['mouse-new']=()=>addProfile();action['mouse-export']=download;action['mouse-import']=()=>$('#mouse-file')?.click();
   action['mouse-duplicate']=()=>{native()?.stop();const p=C().sanitizeProfile({...profile(),id:crypto.randomUUID(),name:(profile().name+' copy').slice(0,48)});if(commit({...workspace,activeId:p.id,profiles:[...workspace.profiles,p]},'Profile duplicated.'))refresh();};
   action['mouse-delete']=()=>{if(workspace.profiles.length<2)return;const p=profile();modal('Delete mouse profile','<p>Delete “'+esc(p.name)+'” from this device?</p>','Delete',()=>{native()?.stop();const profiles=workspace.profiles.filter(item=>item.id!==p.id);if(commit({...workspace,activeId:profiles[0].id,profiles})){dlg.close();refresh();}});};
-  action['mouse-record-cancel']=()=>{recording=null;refresh();};
-  action['mouse-actions-review']=()=>native()?.review(profile().mappings);
-  action['mouse-actions-stop']=()=>{native()?.stop();refresh();};
+  if(native()) {
+    action['mouse-record-cancel']=()=>{recording=null;refresh();};
+    action['mouse-actions-review']=()=>native().review(profile().mappings);
+    action['mouse-actions-stop']=()=>{native().stop();refresh();};
+  }
   return {sidebar,top,renderPanel,mount,leave,profile,reload};
 })();
