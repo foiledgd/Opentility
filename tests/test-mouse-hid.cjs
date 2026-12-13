@@ -8,7 +8,7 @@ const source=readFileSync(join(__dirname,'../app/mouse-hid.js'),'utf8');
 
 function setup({fast=false}={}) {
   const window=new EventTarget(),hid=new EventTarget();
-  vm.runInNewContext(source,{window,navigator:{hid},setTimeout:fast?(fn,ms)=>setTimeout(fn,Math.min(ms,30)):setTimeout,clearTimeout});
+  vm.runInNewContext(source,{window,navigator:{hid},setTimeout:fast?(fn,ms)=>setTimeout(fn,Math.min(ms,30)):setTimeout,clearTimeout,TextDecoder});
   return {api:window.MouseHID,hid,window};
 }
 function fake(options={}) {
@@ -79,7 +79,7 @@ const plain=o=>JSON.parse(JSON.stringify(o));
 
 test('known wired mouse uses read-only discovery and exact HID++ report framing',async()=>{
   const {api}=setup(),d=fake(),s=await api.connect(d);
-  assert.equal(api.filters.length,11);
+  assert.equal(api.filters.length,19);
   assert.equal(s.kind,'hidpp');assert.equal(s.name,'Logitech G502 Hero');
   assert.deepEqual(plain(s.capabilities.dpi),{min:100,max:25600,step:50});
   assert.deepEqual(plain(s.capabilities.polling),{values:[1000,500,250,125]});
@@ -87,7 +87,7 @@ test('known wired mouse uses read-only discovery and exact HID++ report framing'
   assert.deepEqual(plain(s.state),{dpi:800,polling:1000,battery:null});
   assert.deepEqual(d.writes,[]);
   assert.ok(d.requests.every(r=>r.id===16&&r.b.length===6));
-  assert.deepEqual(d.requests[1].b.slice(0,5),[255,0,2,0,5]);
+  assert.deepEqual(d.requests[1].b.slice(0,5),[255,0,10,0,5]);
   await s.close();assert.equal(d.opened,false);
 });
 test('DPI and polling changes are individually read back; protocol-v0 zero echo is accepted only after real readback',async()=>{
@@ -108,7 +108,7 @@ test('all fields validate before any write; unsafe or unsupported settings are r
 });
 test('unknown devices, receivers, shared protected reports and bad lengths are rejected before open',async()=>{
   const {api}=setup();
-  for(const mutate of [d=>d.vendorId=0x1234,d=>d.productId=0xc52b,d=>d.productId=0xc539,
+  for(const mutate of [d=>d.vendorId=0x1234,d=>d.productId=0xc52b,d=>d.productId=0xc548,
     d=>d.productId=0xc31c,d=>d.collections[0].usagePage=1,
     d=>d.collections[0].outputReports=[{reportId:17,items:[{reportSize:8,reportCount:20}]}],
     d=>d.collections[0].inputReports=[],
@@ -310,4 +310,184 @@ test('fixed-colour uses the reported effect index instead of assuming effect ID 
   assert.ok(d.writes.filter(w=>w[0]==='rgb').every(w=>w[2]===2));
   assert.deepEqual(d.colors.map(c=>c.slice(0,5)),[[2,18,52,86,0],[2,18,52,86,0]]);
   await s.close();assert.deepEqual(d.colors,original);
+});
+
+function fakeReceiver(options={}) {
+  const d=fake();d.productId=options.productId??0xc539;d.slots=new Map();d.requests=[];
+  const definitions=options.slots??[{slot:1,wpid:0x4082,name:'G502 LIGHTSPEED'}];
+  for(const definition of definitions) {
+    const entry={unit:[0x12,0x34,0x56,definition.slot],kind:2,awake:true,...definition};
+    entry.mouse=fake({...definition,drop:undefined,features:{3:6,0x1004:definition.unified?7:0,...definition.features}});
+    entry.mouse.emit=(params,feature,address,extra={})=>d.emit(params,feature,address,{...extra,deviceIndex:entry.slot});
+    d.slots.set(entry.slot,entry);
+  }
+  Object.defineProperty(d,'routedWrites',{get:()=>[...d.slots.values()].flatMap(entry=>entry.mouse.writes.map(w=>[entry.slot,...w]))});
+  d.sendReport=async(id,data)=>{
+    const b=Array.from(data),target=b[0],f=b[1],a=b[2],fn=a&0xf0,p=b.slice(3);d.requests.push({id,b});
+    if(target===255) {
+      assert.equal(f,0x83,'receiver receives read-only register requests');assert.equal(a,0xb5,'register address has no software-ID');
+      let reply;
+      if(p[0]===3) reply=[3,1,2,3,4,0,options.maxSlots??Math.max(...d.slots.keys(),1)];
+      else if(p[0]>=0x20&&p[0]<=0x25) {
+        const entry=d.slots.get(p[0]-0x20+1);
+        if(entry)reply=[p[0],0,1,entry.wpid>>8,entry.wpid&255,0,0,entry.kind];
+      } else throw Error('Unexpected receiver register');
+      if(options.registerNoise && reply)d.emit([p[0]^1,...reply.slice(1)],f,a);
+      if(reply)d.emit(reply,f,a);else d.emit([a,2],0x8f,f,{reportId:16});
+      return;
+    }
+    const entry=d.slots.get(target);
+    if(!entry||!entry.awake) {
+      if(!entry?.drop)d.emit([a,entry?9:8],0x8f,f,{deviceIndex:target,reportId:16});
+      return;
+    }
+    if(f===1&&fn===0) return entry.mouse.emit([new TextEncoder().encode(entry.name||'Mouse').length],f,a);
+    if(f===1&&fn===0x10) return entry.mouse.emit(Array.from(new TextEncoder().encode(entry.name||'Mouse').slice(p[0],p[0]+16)),f,a);
+    if(f===6&&fn===0) {
+      const wpid=entry.identityWpid??entry.wpid;
+      return entry.mouse.emit(entry.identityInfo??[1,...entry.unit,0,4,wpid>>8,wpid&255,0,0,0,0],f,a);
+    }
+    if(f===7&&fn===0) return entry.mouse.emit(entry.batteryCaps??[15,2],f,a);
+    if(f===7&&fn===0x10) return entry.mouse.emit(entry.batteryData??[70,4,0,0],f,a);
+    const routed=new Uint8Array(data);routed[0]=255;
+    await entry.mouse.sendReport(id,routed);
+  };
+  return d;
+}
+
+test('LIGHTSPEED receiver discovery routes reads to the paired mouse and uses its name',async()=>{
+  const {api}=setup(),d=fakeReceiver({registerNoise:true}),s=await api.connect(d);
+  assert.equal(s.name,'G502 LIGHTSPEED');assert.equal(s.transport,'lightspeed');
+  assert.deepEqual(plain(s.receiver),{name:'Logitech LIGHTSPEED receiver',productId:0xc539,slot:1,wirelessProductId:'4082'});
+  assert.deepEqual(d.routedWrites,[]);assert.equal(s.state.dpi,800);
+  assert.ok(d.requests.some(r=>r.b[0]===255&&r.b[1]===0x83&&r.b[2]===0xb5));
+  assert.ok(d.requests.filter(r=>r.b[1]!==0x83).every(r=>r.b[0]===1));
+  await s.write({dpi:1600,polling:500});assert.deepEqual(d.routedWrites,[[1,'dpi',1600],[1,'polling',2]]);
+  await s.close();assert.equal(d.opened,false);
+});
+test('only exact LIGHTSPEED receiver IDs and required vendor reports are eligible',async()=>{
+  const {api}=setup();
+  for(const productId of [0xc539,0xc53a,0xc53d,0xc53f,0xc541,0xc545,0xc547,0xc54d]) assert.equal(api.match(fakeReceiver({productId})),true);
+  for(const productId of [0xc52b,0xc532,0xc548,0xc534,0xc550])assert.equal(api.match(fakeReceiver({productId})),false);
+  const d=fakeReceiver();d.collections[0].inputReports=d.collections[0].inputReports.slice(1);
+  await assert.rejects(api.connect(d),/short HID\+\+/);assert.equal(d.opens,0);
+});
+test('receiver capacity, pairing kind, nonce, mouse type, WPID and stable identity are mandatory',async()=>{
+  for(const options of [{maxSlots:0},{maxSlots:7},{slots:[{slot:1,wpid:0x4082,kind:1}]},
+    {slots:[{slot:1,wpid:0x4082,badNonce:true}]},{slots:[{slot:1,wpid:0x4082,type:0}]},
+    {slots:[{slot:1,wpid:0x4082,identityWpid:0x4093}]},{slots:[{slot:1,wpid:0x4082,unit:[0,0,0,0]}]},
+    {slots:[{slot:1,wpid:0x4082,features:{3:0}}]}]) {
+    const {api}=setup(),d=fakeReceiver(options);await assert.rejects(api.connect(d));
+    assert.equal(d.opened,false);assert.deepEqual(d.routedWrites,[]);
+  }
+});
+test('multiple mice require an explicit exact-slot choice and route all settings only to that mouse',async()=>{
+  const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,name:'First mouse'},{slot:2,wpid:0x4093,name:'Second mouse'}]});
+  let choices;
+  const s=await api.connect(d,{selectReceiverMouse:async list=>{choices=list;return 2;}});
+  assert.equal(Object.isFrozen(choices),true);assert.equal(Object.isFrozen(choices[0]),true);
+  assert.deepEqual(plain(choices),[{slot:1,name:'First mouse',wirelessProductId:'4082'},{slot:2,name:'Second mouse',wirelessProductId:'4093'}]);
+  assert.equal(s.name,'Second mouse');await s.write({dpi:1200});assert.deepEqual(d.routedWrites,[[2,'dpi',1200]]);await s.close();
+  for(const callback of [undefined,async()=>99,async()=>null,async()=>{throw Error('Cancelled');}]) {
+    const d=fakeReceiver({slots:[{slot:1,wpid:0x4082},{slot:2,wpid:0x4093}]});
+    await assert.rejects(api.connect(d,{selectReceiverMouse:callback}));assert.equal(d.opened,false);assert.deepEqual(d.routedWrites,[]);
+  }
+});
+test('aborting a pending mouse picker closes the receiver without waiting for the picker',async()=>{
+  const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082},{slot:2,wpid:0x4093}]}),abort=new AbortController();
+  let entered;const waiting=new Promise(r=>entered=r);
+  const connecting=api.connect(d,{signal:abort.signal,selectReceiverMouse:()=>{entered();return new Promise(()=>{});}});
+  await waiting;abort.abort();await assert.rejects(connecting,/cancelled/);assert.equal(d.opened,false);assert.deepEqual(d.routedWrites,[]);
+});
+test('empty, keyboard and sleeping slots are skipped; waking a mouse requires a fresh connection',async()=>{
+  const {api}=setup({fast:true}),d=fakeReceiver({maxSlots:4,slots:[{slot:1,wpid:0x4082,awake:false,drop:true},{slot:2,wpid:0x1111,kind:1},{slot:4,wpid:0x4093}]});
+  const s=await api.connect(d);assert.equal(s.receiver.slot,4);await s.close();
+  d.slots.get(4).awake=false;await assert.rejects(api.connect(d),/No awake/);assert.equal(d.opened,false);
+  d.slots.get(1).awake=true;const awake=await api.connect(d);assert.equal(awake.receiver.slot,1);await awake.close();
+});
+test('wrong-index replies and errors cannot resolve or reject another mouse command',async()=>{
+  const {api}=setup(),d=fakeReceiver(),base=d.emit;
+  d.emit=function(params,f,a,options={}) {
+    const target=options.deviceIndex??255;
+    if(target===1) {
+      base.call(this,[a,9],0x8f,f,{...options,deviceIndex:2,reportId:16});
+      base.call(this,params,f,a,{...options,deviceIndex:2});
+      base.call(this,params,f,a^1,{...options,deviceIndex:1});
+    }
+    base.call(this,params,f,a,options);
+  };
+  const s=await api.connect(d);await s.write({dpi:1800});assert.equal(s.state.dpi,1800);await s.close();
+});
+test('a replaced mouse with the same WPID cannot receive writes or previous RGB restoration',async()=>{
+  const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,rgb:true}]}),s=await api.connect(d);
+  await s.write({lighting:{color:'#123456',brightness:50}});
+  const before=d.routedWrites.length;d.slots.get(1).unit=[9,9,9,9];
+  await assert.rejects(s.write({dpi:1600}),/changed/);await assert.rejects(s.close(),/Could not restore/);
+  assert.equal(d.routedWrites.length,before);assert.equal(d.opened,false);
+});
+test('LIGHTSPEED RGB restores verified original effects and ownership to the original child only',async()=>{
+  const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,rgb:true},{slot:2,wpid:0x4093}]}),original=structuredClone(d.slots.get(1).mouse.colors);
+  const s=await api.connect(d,{selectReceiverMouse:async()=>1});await s.write({lighting:{color:'#abcdef',brightness:70}});
+  await s.close();assert.deepEqual(d.slots.get(1).mouse.colors,original);assert.equal(d.slots.get(1).mouse.control,0);
+  assert.ok(d.routedWrites.every(w=>w[0]===1));
+});
+test('link notifications for other slots are ignored; a selected-slot change stops writes and unsafe cleanup',async()=>{
+  const {api}=setup(),d=fakeReceiver(),s=await api.connect(d);
+  d.emit([0x40,0x82,0x40],0x41,0x10,{deviceIndex:2,reportId:16});assert.equal(s.closed,false);
+  d.emit([0x40,0x82,0x40],0x41,0x10,{deviceIndex:1,reportId:16});assert.equal(s.closed,true);
+  await assert.rejects(s.write({dpi:1600}),/disconnected/);await s.close();assert.deepEqual(d.routedWrites,[]);
+});
+test('sleep while connected stops the session and never falls back to receiver address for mouse writes',async()=>{
+  const {api}=setup(),d=fakeReceiver(),s=await api.connect(d);d.slots.get(1).awake=false;
+  await assert.rejects(s.write({dpi:1600}),/asleep/);await s.close();assert.deepEqual(d.routedWrites,[]);
+  assert.ok(d.requests.filter(r=>r.b[0]===255).every(r=>r.b[1]===0x83&&r.b[2]===0xb5));
+});
+test('UnifiedBattery uses advertised percentages including zero, and labels coarse values without inventing percentages',async()=>{
+  for(const [batteryCaps,batteryData,expected] of [[[15,2],[0,1,0,0],{battery:0,batteryApproximate:false,batteryLevel:'critical',batteryStatus:'discharging'}],
+    [[15,1],[84,4,1,1],{battery:null,batteryApproximate:true,batteryLevel:'good',batteryStatus:'charging'}]]) {
+    const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,unified:true,batteryCaps,batteryData}]}),s=await api.connect(d);
+    assert.equal(s.capabilities.battery,true);for(const key in expected)assert.equal(s.state[key],expected[key]);await s.close();
+  }
+  const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,unified:true,batteryData:[255,4,0,0]}]}),s=await api.connect(d);
+  assert.equal(s.capabilities.battery,false);assert.equal(s.state.battery,null);await s.close();
+});
+
+test('receiver identity failure during refresh ends the session instead of leaving old controls active',async()=>{
+  const {api}=setup(),d=fakeReceiver(),s=await api.connect(d);
+  d.slots.get(1).unit=[2,4,6,8];await assert.rejects(s.read(),/changed/);
+  assert.equal(s.closed,true);await s.close();assert.deepEqual(d.routedWrites,[]);
+});
+test('link invalidation during RGB restoration rejects pending cleanup and sends no later ownership or zone writes',async()=>{
+  const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,rgb:true}]}),s=await api.connect(d);
+  await s.write({lighting:{color:'#aabbcc',brightness:80}});
+  const before=d.routedWrites.length,mouse=d.slots.get(1).mouse,emit=mouse.emit;
+  let notified=false;
+  mouse.emit=(params,f,a,extra)=>{
+    if(!notified&&f===5&&(a&0xf0)===0x30) {
+      notified=true;d.emit([0x40,0x82,0x40],0x41,0x10,{deviceIndex:1,reportId:16});
+    }
+    emit(params,f,a,extra);
+  };
+  await assert.rejects(s.close(),/Could not restore/);assert.equal(d.opened,false);
+  const after=d.routedWrites.slice(before);assert.equal(after.length,1);assert.equal(after[0][1],'rgb');
+});
+test('short replies at feature indexes 0x40 and 0x41 are not treated as receiver notifications',async()=>{
+  for(const featureIndex of [0x40,0x41]) {
+    const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,features:{0x8060:featureIndex}}]}),send=d.sendReport;
+    d.sendReport=async function(id,data) {
+      if(data[0]===1&&data[1]===featureIndex) {
+        this.requests.push({id,b:Array.from(data)});
+        const fn=data[2]&0xf0;
+        if(fn===0)return this.emit([0x8b],featureIndex,data[2],{deviceIndex:1,reportId:16});
+        if(fn===0x10)return this.emit([this.slots.get(1).mouse.polling],featureIndex,data[2],{deviceIndex:1,reportId:16});
+        if(fn===0x20){this.slots.get(1).mouse.polling=data[3];return this.emit([data[3]],featureIndex,data[2],{deviceIndex:1,reportId:16});}
+      }
+      return send.call(this,id,data);
+    };
+    const s=await api.connect(d);await s.write({polling:500});assert.equal(s.closed,false);assert.equal(s.state.polling,500);await s.close();
+  }
+});
+test('malformed unified battery level masks remain unknown instead of being labelled full',async()=>{
+  const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,unified:true,batteryCaps:[15,1],batteryData:[80,15,255,0]}]}),s=await api.connect(d);
+  assert.equal(s.state.battery,null);assert.equal(s.state.batteryLevel,null);assert.equal(s.state.batteryStatus,'unknown');await s.close();
 });
