@@ -1,10 +1,10 @@
-# Upgrade to Opentility 7.0.0
+# Upgrade to Opentility 7.1.0
 
 ## Windows
 
 1. Let pending edits finish. Choose **Settings → Transfer settings → Export all** and keep the file private. It can include macros.
-2. Close Opentility, then download and run [Opentility 7.0.0 Setup](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe). Setup installs or updates `%LOCALAPPDATA%\Programs\Opentility` for your Windows account. It adds a Start menu shortcut, offers a desktop shortcut and registers an uninstaller in Windows Settings.
-3. Open **Opentility** from Start. Use the same Windows account and browser profile to keep local settings. The installed and portable apps use `http://127.0.0.1:56868`. Keep your backup until you have checked your profiles.
+2. Close Opentility, then download and run [Opentility 7.1.0 Setup](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe). Setup installs or updates `%LOCALAPPDATA%\Programs\Opentility` for your Windows account. It adds a Start menu shortcut, offers a desktop shortcut and registers an uninstaller in Windows Settings.
+3. Open **Opentility** from Start. Use the same Windows account and browser profile to keep local settings. The installed and portable apps use `http://127.1.0.1:56868`. Keep your backup until you have checked your profiles.
 
 Setup asks you to close a running copy before replacing it. It does not force-close the app or clear your browser data. Uninstalling removes the installed app and its shortcuts while leaving your saved browser settings in place. The virtual-controller driver has its own installer and is not installed by Opentility Setup.
 
@@ -38,4 +38,4 @@ New users can choose **Sign in → Create account** in either app. Save your cre
 
 ## Publishing updates
 
-Publish the matching source and a stable release tagged `v7.0.0` in [foiledgd/Opentility](https://github.com/foiledgd/Opentility/releases). Mark the release as latest and attach **Opentility-Setup.exe** for installation and **Opentility.exe** for in-app update compatibility. The updater checks the tag against the version in [app.rc](app.rc) and verifies the GitHub SHA-256 digest. See [BUILD.md](../BUILD.md) for the release checklist.
+Publish the matching source and a stable release tagged `v7.1.0` in [foiledgd/Opentility](https://github.com/foiledgd/Opentility/releases). Mark the release as latest and attach **Opentility-Setup.exe** for installation and **Opentility.exe** for in-app update compatibility. The updater checks the tag against the version in [app.rc](app.rc) and verifies the GitHub SHA-256 digest. See [BUILD.md](../BUILD.md) for the release checklist.
