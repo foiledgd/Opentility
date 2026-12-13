@@ -58,7 +58,7 @@
     let ended=false,opening,closing,queue=Promise.resolve(),abortReject=null,notified=false;
     const capabilities={dpi:null,polling:null,lighting:null,battery:false,buttons:null};
     const state={dpi:null,polling:null,lighting:null,battery:null};
-    const zoneBrightness=new Map();
+    const zoneBrightness=new Map(),zoneColors=new Map();
     function stop(error) {
       if(ended)return;
       ended=true;
@@ -132,7 +132,12 @@
       }
       state.lighting={color:state.lighting?.color??null,brightness:Math.round(levels[0]*100/255),
         mode:state.lighting?.mode||'unknown',verified:false,brightnessVerified:true,
-        mixedBrightness:levels.some(level=>level!==levels[0]),active:true};
+        mixedBrightness:levels.some(level=>level!==levels[0]),active:true,
+        zones:product.zones.map(([id])=>({id,color:zoneColors.get(id)??null,brightness:Math.round(zoneBrightness.get(id)*100/255),
+          mode:zoneColors.has(id)?'static':'unknown',verified:false,brightnessVerified:true}))};
+      const colors=state.lighting.zones.map(zone=>zone.color);
+      state.lighting.color=colors.every(value=>value===colors[0])?colors[0]:null;
+      state.lighting.mixed=colors.some(value=>value!==colors[0]);
     }
     async function optional(fn,key,value) {
       try{await fn();capabilities[key]=Object.freeze(value);}
@@ -156,7 +161,8 @@
       await optional(readPolling,'polling',{values:Object.freeze([125,500,1000])});
       await optional(readLighting,'lighting',{modes:Object.freeze(['static']),color:true,brightness:true,
         readback:false,brightnessReadback:true,persistence:'device',zoneCount:product.zones.length,
-        zoneNames:Object.freeze(product.zones.map(z=>z[1]))});
+        zoneNames:Object.freeze(product.zones.map(z=>z[1])),
+        zones:Object.freeze(product.zones.map(([id,name])=>Object.freeze({id,name}))),hostEffects:false});
       check(capabilities.dpi||capabilities.polling||capabilities.lighting,'No editable mouse settings were confirmed.');
       Object.freeze(capabilities);
       async function readNow(){if(capabilities.dpi)await readDpi();if(capabilities.polling)await readPolling();if(capabilities.lighting)await readLighting();return snapshot();}
@@ -179,13 +185,24 @@
             if(keys.includes('polling'))check(capabilities.polling?.values.includes(desired.polling),'Choose 125, 500 or 1000 Hz.');
             if(keys.includes('lighting')) {
               const light=desired.lighting;
-              check(capabilities.lighting&&light&&typeof light==='object'&&!Array.isArray(light)&&Reflect.ownKeys(light).length===2&&
-                Reflect.ownKeys(light).every(key=>key==='color'||key==='brightness'),'Provide a static RGB colour and brightness.');
+              check(capabilities.lighting&&light&&typeof light==='object'&&!Array.isArray(light)&&Reflect.ownKeys(light).length>=2&&Reflect.ownKeys(light).length<=3&&
+                Reflect.ownKeys(light).every(key=>['color','brightness','zones'].includes(key)),'Provide a static RGB colour and brightness.');
               const color=Object.getOwnPropertyDescriptor(light,'color'),brightness=Object.getOwnPropertyDescriptor(light,'brightness');
               check(color&&brightness&&Object.prototype.hasOwnProperty.call(color,'value')&&Object.prototype.hasOwnProperty.call(brightness,'value'),
                 'Lighting settings must contain plain values.');
               check(typeof color.value==='string'&&/^#[a-fA-F0-9]{6}$/.test(color.value)&&integer(brightness.value,0,100),'Choose a valid RGB colour and brightness from 0 to 100%.');
               desired.lighting={color:color.value.toLowerCase(),brightness:brightness.value};
+              if(Object.prototype.hasOwnProperty.call(light,'zones')) {
+                const field=Object.getOwnPropertyDescriptor(light,'zones');
+                check(field&&'value' in field&&Array.isArray(field.value)&&field.value.length>0&&field.value.length<=product.zones.length,'Choose reported RGB zones.');
+                const ids=[];
+                for(let i=0;i<field.value.length;i++) {
+                  const item=Object.getOwnPropertyDescriptor(field.value,String(i));
+                  check(item&&'value' in item&&product.zones.some(zone=>zone[0]===item.value)&&!ids.includes(item.value),'Choose unique reported RGB zones.');
+                  ids.push(item.value);
+                }
+                desired.lighting.zones=ids;
+              }
             }
           }catch(error){return Promise.reject(error);}
           return serial(async()=>{
@@ -200,13 +217,17 @@
               }
               if(desired.lighting) {
                 const {color,brightness}=desired.lighting,level=Math.round(brightness*255/100),rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
-                for(const [id] of product.zones) {
+                const selected=product.zones.filter(([id])=>!desired.lighting.zones||desired.lighting.zones.includes(id));
+                for(const [id] of selected) {
                   await request(0x0f,2,9,[1,id,1,0,0,1,...rgb]);
                   await request(0x0f,4,3,[1,id,level]);
                 }
                 await readLighting();
-                check(product.zones.every(([id])=>zoneBrightness.get(id)===level),'Mouse brightness did not verify.');
-                state.lighting={...state.lighting,color,mode:'static',verified:false};
+                check(selected.every(([id])=>zoneBrightness.get(id)===level),'Mouse brightness did not verify.');
+                for(const [id] of selected)zoneColors.set(id,color);
+                state.lighting.zones=state.lighting.zones.map(zone=>({...zone,color:zoneColors.get(zone.id)??null,mode:zoneColors.has(zone.id)?'static':'unknown'}));
+                const colors=state.lighting.zones.map(zone=>zone.color),uniform=colors.every(value=>value===colors[0]);
+                state.lighting={...state.lighting,color:uniform?colors[0]:null,mode:colors.every(Boolean)?'static':'unknown',mixed:!uniform,verified:false};
               }
               return snapshot();
             }catch(error){fail(error);throw Error(error.message+' Changes may be partial; reconnect to read the mouse again.');}

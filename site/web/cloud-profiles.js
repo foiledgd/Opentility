@@ -166,6 +166,10 @@ const cloudProfiles = (() => {
     Object.assign(prefs, nextPrefs);
     Object.assign(pcPads, clean.pads);
     storageOK = true;
+    if (typeof window !== 'undefined') {
+      window.ProfileHistory?.observeKeyboard(profiles);
+      if (nextMouse) window.ProfileHistory?.observeMouse(nextMouse);
+    }
     if (nextMouse && typeof mouseWorkspace !== 'undefined') mouseWorkspace.reload?.();
     return added.length;
   }

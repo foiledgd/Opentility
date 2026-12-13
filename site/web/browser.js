@@ -2,7 +2,7 @@
 // belong to the editor, and the gallery never requests access to a USB device.
 const GALLERY_ONLY = document.documentElement.hasAttribute('data-gallery') || location.hostname.split('.')[0] === 'presets';
 const EDITOR_URL = 'https://opentility.kamiliscool.com/';
-const windowsLink = () => '<a class="btn" href="/downloads/Opentility-6.8.0-Setup.exe" download>' +
+const windowsLink = () => '<a class="btn" href="https://github.com/foiledgd/Opentility/releases/latest/download/Opentility-Setup.exe" download>' +
   icon('download', 16) + 'Windows app</a>';
 function browserBadge() {
   return '<button class="version" data-do="nav-settings" title="Browser settings">' + appDisplayName() + ' Web · v' +

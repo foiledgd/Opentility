@@ -3,9 +3,9 @@
 const mouseWorkspace = (() => {
   let workspace, tab = 'tester', picked = 0, search = '', session = null, device = null;
   let connectEpoch = 0, connectAbort = null, recording = null;
-  let connecting = false, writing = false, status = '', statusError = false, cleanup = null, clearScroll = null, tracker;
+  let preparing=0, connecting = false, writing = false, status = '', statusError = false, cleanup = null, clearScroll = null, tracker, diagnostics;
   let storageError = '', lampColor = '#70cfff', lampBrightness = 70;
-  const tabs = [['tester','test','Tester'],['customize','edit','Customize'],['profiles','profiles','Profiles'],['compatibility','usb','Compatibility']];
+  const tabs = [['tester','test','Tester'],['lab','lab','Mouse Lab'],['customize','edit','Customize'],['profiles','profiles','Profiles'],['compatibility','usb','Compatibility']];
   const buttonNames = ['Left click','Middle click','Right click','Back','Forward'];
   const bindings = [
     ['none','Default',null],['copy','Copy',{type:'key',code:6,modifiers:1}],['paste','Paste',{type:'key',code:25,modifiers:1}],
@@ -21,11 +21,11 @@ const mouseWorkspace = (() => {
   function init() {
     if (workspace) return;
     try { workspace = C().load(); storageError=C().storageStatus().error || ''; } catch(error) { const profile=C().defaultProfile();workspace={version:1,activeId:profile.id,profiles:[profile]};storageError=error.message; }
-    tracker = C().createTracker();
+    tracker = C().createTracker();diagnostics=C().createDiagnostics({thresholdMs:profile().labThresholdMs});
   }
   function profile() { init(); return workspace.profiles.find(p=>p.id===workspace.activeId) || workspace.profiles[0]; }
   function commit(next, message='') {
-    try { workspace=C().save(next);storageError='';if(message)say(message);return true; }
+    try { workspace=C().save(next);storageError='';const active=workspace.profiles.find(p=>p.id===workspace.activeId);if(diagnostics&&diagnostics.snapshot().thresholdMs!==active.labThresholdMs){diagnostics.setThreshold(active.labThresholdMs);diagnostics.reset();}if(message)say(message);if(typeof CustomEvent==='function')window.dispatchEvent?.(new CustomEvent('opentility-mouse-profile'));return true; }
     catch(error) {storageError=error.message; say(error.message,true);return false;}
   }
   function edit(patch) {
@@ -74,6 +74,14 @@ const mouseWorkspace = (() => {
       '<div class="mouse-stack"><article><h2>Buttons</h2><div class="mouse-button-readings">'+[0,2,1,3,4].map(id=>'<div data-mouse-reading="'+id+'"><span><i></i>'+esc(label(id))+'</span><strong data-mouse-count="'+id+'">0</strong></div>').join('')+'</div><p class="mouse-fine">Extra buttons may send keyboard shortcuts instead of mouse events.</p></article>'+
       '<article><h2>Movement</h2><dl class="mouse-readings"><div><dt>Horizontal</dt><dd id="mouse-x">0</dd></div><div><dt>Vertical</dt><dd id="mouse-y">0</dd></div><div><dt>Browser events / second</dt><dd id="mouse-event-rate">0</dd></div></dl><p class="mouse-fine">Event delivery depends on the browser. This is not a hardware polling-rate measurement.</p></article></div></div>';
   }
+  function lab() {
+    return '<article class="mouse-lab-intro"><div class="mouse-card-head"><div><h2>Mouse Lab</h2><p>Look for unusual input patterns while you test.</p></div><label>Fast re-press threshold<input id="mouse-lab-threshold" type="number" min="20" max="500" step="1" value="'+profile().labThresholdMs+'"><span>milliseconds</span></label></div><p class="mouse-fine">A re-press within this time after release is marked suspect. Intentional double clicks can also appear here; these observations do not diagnose a faulty switch.</p></article>'+tester()+
+      '<article><h2>Input observations</h2><div class="mouse-lab-metrics">'+[['suspectClicks','Suspect re-presses'],['unmatchedReleases','Releases without a press'],['heldClears','Held state cleared'],['scrollReversals','Scroll reversals']].map(([id,name])=>'<div><span>'+name+'</span><strong id="mouse-lab-'+id+'">0</strong></div>').join('')+'</div><div class="mouse-lab-timing"><div><h3>Button hold time</h3><p id="mouse-lab-hold">No complete click yet</p></div><div><h3>Same-button press interval</h3><p id="mouse-lab-interval">No repeated click yet</p></div></div><p class="mouse-fine">Focus changes can clear held buttons. Scroll reversals may be intentional. Times describe events received by this window, not hardware polling or latency.</p><ol id="mouse-lab-events" class="mouse-lab-events"><li>No observations yet.</li></ol></article>';
+  }
+  function dpiStages() {
+    const p=profile(),cap=session?.capabilities.dpi;
+    return '<article class="mouse-dpi-stages"><div class="mouse-card-head"><div><h2>DPI stages</h2><p>'+(!session?'Local draft · connect a supported mouse to apply a stage.':cap?'Choose a stage to apply and verify its DPI.':'Local draft · this connection cannot edit DPI.')+'</p></div>'+btn('mouse-stage-cycle','Next stage','right','',writing)+'</div><div class="mouse-stage-picks" role="group" aria-label="DPI stages">'+p.dpiStages.map((dpi,index)=>'<button type="button" data-mouse-stage="'+index+'" aria-pressed="'+(p.dpiStage===index)+'" '+(writing?'disabled':'')+'><span>Stage '+(index+1)+'</span><strong>'+format(dpi)+'</strong></button>').join('')+'</div><details class="mouse-stage-editor"><summary>Edit stages</summary><div class="mouse-stage-fields">'+p.dpiStages.map((dpi,index)=>'<label>Stage '+(index+1)+'<input data-mouse-stage-value="'+index+'" type="number" min="50" max="60000" step="1" value="'+dpi+'"></label>').join('')+'</div><div class="mouse-actions-foot">'+btn('mouse-stage-add','Add stage','plus','',p.dpiStages.length>=8)+btn('mouse-stage-remove','Remove last','trash','',p.dpiStages.length<=2)+'</div><p class="mouse-fine">Editing these values saves the local profile. Select a stage to send it to the mouse.</p></details></article>';
+  }
   function bindingOptions(id) {
     const current=profile().mappings?.[id];let found=false;
     const html=bindings.map(([key,name,value])=>{const selected=JSON.stringify(current||null)===JSON.stringify(value);found ||= selected;return '<option value="'+key+'" '+(selected?'selected':'')+'>'+name+'</option>';}).join('');
@@ -112,7 +120,7 @@ const mouseWorkspace = (() => {
   }
   function customize() {
     const p=profile();
-    return hardware()+'<div class="mouse-grid mouse-local-settings"><article class="mouse-look"><div class="mouse-card-head"><h2>Your mouse</h2><span class="mouse-chip">Local profile</span></div><div id="mouse-custom-drawing">'+drawing(true)+'</div><div class="mouse-button-picks" role="group" aria-label="Select mouse button">'+[0,2,1,3,4].map(id=>'<button data-mouse-pick="'+id+'" aria-pressed="'+(picked===id)+'">'+esc(buttonNames[id])+'</button>').join('')+'</div></article>'+
+    return hardware()+dpiStages()+'<div class="mouse-grid mouse-local-settings"><article class="mouse-look"><div class="mouse-card-head"><h2>Your mouse</h2><span class="mouse-chip">Local profile</span></div><div id="mouse-custom-drawing">'+drawing(true)+'</div><div class="mouse-button-picks" role="group" aria-label="Select mouse button">'+[0,2,1,3,4].map(id=>'<button data-mouse-pick="'+id+'" aria-pressed="'+(picked===id)+'">'+esc(buttonNames[id])+'</button>').join('')+'</div></article>'+
       '<div class="mouse-stack"><article><h2>Appearance</h2><div class="mouse-form"><label>Shape<select id="mouse-shape">'+[['symmetric','Symmetric'],['ergonomic','Ergonomic'],['compact','Compact']].map(([id,name])=>option(id,name,p.shape)).join('')+'</select></label><label>Preview accent<input id="mouse-accent" type="color" value="'+esc(p.accent)+'"></label><label class="mouse-full">'+esc(buttonNames[picked])+' label<input id="mouse-button-label" maxlength="32" value="'+esc(label(picked))+'"></label></div><p class="mouse-fine">Local preview only.</p></article>'+
       '<article class="mouse-calculator"><div class="mouse-card-head"><h2>Sensitivity calculator</h2><span class="mouse-chip">Calculator</span></div><div class="mouse-form"><label>Reference DPI<input id="mouse-calc-dpi" inputmode="numeric" type="number" min="50" max="60000" step="50" value="'+p.dpi+'"></label><label>In-game sensitivity<input id="mouse-sensitivity" inputmode="decimal" type="number" min="0.001" max="100" step="0.001" value="'+p.sensitivity+'"></label></div><div class="mouse-edpi"><span>eDPI</span><strong id="mouse-edpi">'+format(C().eDPI(p.dpi,p.sensitivity))+'</strong></div><p class="mouse-fine">A calculation only. Change the mouse itself in Device settings above.</p></article></div></div>'+buttonActions();
   }
@@ -136,7 +144,7 @@ const mouseWorkspace = (() => {
       '<input id="mouse-device-dpi" type="number" min="'+(dpi?.min||50)+'" max="'+(dpi?.max||30000)+'" step="'+(dpi?.step||50)+'" value="'+(data.dpi||profile().dpi)+'" '+(!dpi||writing?'disabled':'')+'>';
     return '<article class="mouse-hardware"><div class="mouse-card-head"><div><h2>Device settings</h2><p>'+(session?esc(session.name)+' · changes apply directly to the mouse.':'Connect your mouse to edit DPI, polling and RGB.')+'</p></div>'+(session?btn('mouse-read','Read device','refresh','',writing):btn('mouse-connect',connecting?'Checking mouse…':'Connect Mouse','usb','primary',connecting))+'</div><div class="mouse-hardware-sections">'+
       '<section class="mouse-device-section"><h3>Performance</h3><div class="mouse-hardware-grid"><label>Mouse DPI'+dpiControl+'<small>'+(!dpi?unavailable:'Verified after each change.')+'</small></label><label>Polling rate<select id="mouse-device-polling" '+(!polling||writing?'disabled':'')+'>'+(!polling?'<option>Unavailable</option>':polling.values.map(v=>option(v,v+' Hz',data.polling)).join(''))+'</select><small>'+(!polling?unavailable:'Verified after each change.')+'</small></label></div></section>'+
-      '<section class="mouse-device-section"><h3>RGB lighting</h3><div class="mouse-hardware-grid"><label>Colour<input id="mouse-device-color" type="color" value="'+esc(data.lighting?.color||lampColor)+'" '+(!color||writing?'disabled':'')+'><small>'+(!color?unavailable:'Solid colour')+'</small></label><label>Brightness<input id="mouse-device-brightness" type="range" min="0" max="100" value="'+(data.lighting?.brightness??lampBrightness)+'" '+(!brightness||writing?'disabled':'')+'><small>'+(!brightness?unavailable:(data.lighting?.brightness??lampBrightness)+'%')+'</small></label></div><p class="mouse-fine">'+lightingNote(lights)+(lights?.persistence==='while-connected'?' Disconnect to restore device lighting.':lights?.persistence==='device'?' Changes may remain after disconnect.':'')+(lights?.zoneCount>1?' Applies to all '+lights.zoneCount+' lighting zones.':'')+(data.lighting?.mixedBrightness?' Zones currently have different brightness.':'')+'</p></section></div>'+
+      (window.MouseRGB?window.MouseRGB.render(session):'<section class="mouse-device-section"><h3>RGB lighting</h3><div class="mouse-hardware-grid"><label>Colour<input id="mouse-device-color" type="color" value="'+esc(data.lighting?.color||lampColor)+'" '+(!color||writing?'disabled':'')+'><small>'+(!color?unavailable:'Solid colour')+'</small></label><label>Brightness<input id="mouse-device-brightness" type="range" min="0" max="100" value="'+(data.lighting?.brightness??lampBrightness)+'" '+(!brightness||writing?'disabled':'')+'><small>'+(!brightness?unavailable:(data.lighting?.brightness??lampBrightness)+'%')+'</small></label></div><p class="mouse-fine">'+lightingNote(lights)+(lights?.persistence==='while-connected'?' Disconnect to restore device lighting.':lights?.persistence==='device'?' Changes may remain after disconnect.':'')+(lights?.zoneCount>1?' Applies to all '+lights.zoneCount+' lighting zones.':'')+(data.lighting?.mixedBrightness?' Zones currently have different brightness.':'')+'</p></section>')+'</div>'+
       (caps.battery?'<p class="mouse-fine">Battery: '+esc(batteryText(data))+'</p>':'')+'</article>';
   }
   function profilesPanel() {
@@ -159,47 +167,56 @@ const mouseWorkspace = (() => {
     const panel=$('#panel');panel.className='mouse';delete panel.dataset.communityView;
     panel.innerHTML='<div id="mouse-status" class="mouse-status '+(statusError?'error':'')+'" role="status" aria-live="polite" '+(!status?'hidden':'')+'>'+esc(status)+'</div>'+
       (storageError?'<div class="mouse-storage-warning">'+esc(storageError)+' Export a copy before closing.</div>':'')+
-      (tab==='tester'?tester():tab==='customize'?customize():tab==='profiles'?profilesPanel():compatibility());
+      (tab==='tester'?tester():tab==='lab'?lab():tab==='customize'?customize():tab==='profiles'?profilesPanel():compatibility());
     mount();
   }
   function paint() {
-    if (view!=='mouse' || tab!=='tester') return;
+    if (view!=='mouse' || !['tester','lab'].includes(tab)) return;
     const s=tracker.snapshot(), set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=String(value);};
     set('mouse-clicks',s.totalClicks);set('mouse-cps',s.cps);set('mouse-peak',s.peakCps);set('mouse-wheel',Math.round(s.wheelY));set('mouse-x',Math.round(s.movementX));set('mouse-y',Math.round(s.movementY));set('mouse-event-rate',s.eventRate);
     for(let i=0;i<5;i++){const active=s.held.includes(i);$('[data-mouse-reading="'+i+'"]')?.classList.toggle('held',active);$('[data-mouse-count="'+i+'"]')?.replaceChildren(String(s.clicks[i]));$('#mouse-testpad [data-mouse-part="'+i+'"]')?.classList.toggle('held',active);}
+    if(tab==='lab'){
+      const d=diagnostics.snapshot();for(const id of ['suspectClicks','unmatchedReleases','heldClears','scrollReversals'])set('mouse-lab-'+id,d[id]);
+      const timing=stats=>stats.count?format(stats.mean)+' ms average · '+format(stats.min)+'–'+format(stats.max)+' ms · '+stats.count+' samples':'No complete sample yet';
+      set('mouse-lab-hold',timing(d.holdTiming));set('mouse-lab-interval',timing(d.clickTiming));
+      const events=$('#mouse-lab-events');if(events)events.innerHTML=d.events.length?d.events.slice().reverse().map(e=>'<li>'+esc(e.type==='suspect'?buttonNames[e.button]+' · suspect re-press after '+format(e.gapMs)+' ms':e.type==='unmatched'?buttonNames[e.button]+' · release received without a press':e.type==='repeat'?buttonNames[e.button]+' · repeated press while held':e.type==='clear'?'Held state cleared · '+e.reason:'Scroll direction reversed')+'</li>').join(''):'<li>No observations yet.</li>';
+    }
   }
-  function clearHeld() {tracker?.clearHeld();clearScroll?.();paint();}
+  function clearHeld(reason='focus left the test area') {tracker?.clearHeld();diagnostics?.clearHeld(typeof reason==='string'?reason:'input cancelled');clearScroll?.();paint();}
   function mountTester(on) {
     const pad=$('#mouse-testpad');if(!pad)return;
-    let lastPoint=null,pointerType='mouse',scrollTimer=null;
+    let lastPoint=null,pointerType='mouse',scrollTimer=null,inside=false;
     const stopScroll=()=>{clearTimeout(scrollTimer);scrollTimer=null;delete pad.dataset.scroll;};clearScroll=stopScroll;
-    on(pad,'pointerenter',e=>{lastPoint=null;pointerType=e.pointerType||'mouse';});
-    on(pad,'pointerdown',e=>{pointerType=e.pointerType||'mouse';});
-    on(pad,'pointerleave',()=>{lastPoint=null;clearHeld();});
+    on(pad,'pointerenter',e=>{lastPoint=null;inside=true;pointerType=e.pointerType||'mouse';});
+    on(pad,'pointerdown',e=>{inside=true;pointerType=e.pointerType||'mouse';});
+    on(pad,'pointerleave',()=>{lastPoint=null;inside=false;clearHeld('pointer left the test area');});
     on(pad,'mousedown',e=>{
       if(pointerType!=='mouse'||e.sourceCapabilities?.firesTouchEvents||e.button<0||e.button>4)return;
-      e.preventDefault();pad.focus({preventScroll:true});tracker.press(e.button);$('#mouse-last').textContent=buttonNames[e.button];paint();
+      e.preventDefault();pad.focus({preventScroll:true});tracker.press(e.button);diagnostics.press(e.button);$('#mouse-last').textContent=buttonNames[e.button];paint();
     });
-    on(window,'mouseup',e=>{if(e.button>=0&&e.button<=4){tracker.release(e.button);paint();}});
+    on(window,'mouseup',e=>{if(e.button>=0&&e.button<=4){tracker.release(e.button);if(inside||diagnostics.snapshot().held.includes(e.button))diagnostics.release(e.button);paint();}});
     on(pad,'pointermove',e=>{
       if(e.pointerType!=='mouse')return;
       const dx=lastPoint?e.clientX-lastPoint.x:0,dy=lastPoint?e.clientY-lastPoint.y:0;lastPoint={x:e.clientX,y:e.clientY};
       tracker.move(dx,dy);const rect=pad.getBoundingClientRect(),dot=pad.querySelector('.mouse-trail');dot.style.left=(e.clientX-rect.left)+'px';dot.style.top=(e.clientY-rect.top)+'px';paint();
     });
     on(pad,'wheel',e=>{
-      e.preventDefault();tracker.wheel(e.deltaX,e.deltaY);$('#mouse-last').textContent=e.deltaY>0?'Scroll down':e.deltaY<0?'Scroll up':'Horizontal scroll';
+      e.preventDefault();tracker.wheel(e.deltaX,e.deltaY);diagnostics.wheel(e.deltaX,e.deltaY);$('#mouse-last').textContent=e.deltaY>0?'Scroll down':e.deltaY<0?'Scroll up':'Horizontal scroll';
       stopScroll();if(e.deltaY)pad.dataset.scroll=e.deltaY>0?'down':'up';
       scrollTimer=setTimeout(()=>{delete pad.dataset.scroll;},180);paint();
     },{passive:false});
     on(pad,'contextmenu',e=>e.preventDefault());on(pad,'auxclick',e=>e.preventDefault());
     on(pad,'mousedown',e=>{if(e.button===3||e.button===4)e.preventDefault();});on(pad,'mouseup',e=>{if(e.button===3||e.button===4)e.preventDefault();});
-    on(window,'blur',()=>{lastPoint=null;clearHeld();});on(document,'visibilitychange',()=>{if(document.hidden){lastPoint=null;clearHeld();}});on(pad,'pointercancel',clearHeld);
+    on(window,'blur',()=>{lastPoint=null;inside=false;clearHeld('window lost focus');});on(document,'visibilitychange',()=>{if(document.hidden){lastPoint=null;inside=false;clearHeld('window hidden');}});on(pad,'pointercancel',()=>{inside=false;clearHeld('input cancelled');});
     paint();const paintTimer=setInterval(paint,100);return ()=>{clearInterval(paintTimer);stopScroll();if(clearScroll===stopScroll)clearScroll=null;};
   }
   function mount() {
     const ac=new AbortController(), on=(target,type,fn,options={})=>target?.addEventListener(type,fn,{...options,signal:ac.signal});
-    const stopTester=tab==='tester'?mountTester(on):null;
+    const stopTester=['tester','lab'].includes(tab)?mountTester(on):null;
     cleanup=()=>{ac.abort();stopTester?.();};
+    const mountedSession=session;window.MouseRGB?.mount(mountedSession,on,{write:(changes,options={})=>applyDeviceSettings(changes,{...options,expectedSession:mountedSession}),read:options=>readDeviceSettings({...options,expectedSession:mountedSession}),refresh,connectedSession});
+    on($('#mouse-lab-threshold'),'change',e=>{const value=Number(e.target.value);if(edit({labThresholdMs:value})){diagnostics.setThreshold(value);diagnostics.reset();paint();say('Threshold changed. Mouse Lab observations reset.');}else e.target.value=profile().labThresholdMs;});
+    for(const input of $$('[data-mouse-stage-value]'))on(input,'change',e=>{const stages=profile().dpiStages.slice();stages[Number(e.target.dataset.mouseStageValue)]=Number(e.target.value);if(edit({dpiStages:stages})){say('DPI stages saved locally. Select a stage to apply it.');refresh();}else e.target.value=profile().dpiStages[Number(e.target.dataset.mouseStageValue)];});
     on($('#mouse-brand-search'),'input',e=>{search=e.target.value;$('#mouse-brand-results').innerHTML=compatibilityRows();});
     for(const [id,field] of [['mouse-profile-name','name'],['mouse-profile-brand','brand'],['mouse-profile-model','model'],['mouse-shape','shape']])
       on($('#'+id),'change',e=>{if(edit({[field]:e.target.value}))refresh();});
@@ -268,29 +285,94 @@ const mouseWorkspace = (() => {
     try { const request=navigator.hid.requestDevice({filters:transport()?.filters||[]});void accepted(request); }
     catch(error){say(error.message,true);refresh();}
   }
+  async function stopRGB() {if(!window.MouseRGB?.stop)return;preparing++;try{await window.MouseRGB.stop({restore:true});}finally{preparing--;}}
   async function disconnect() {
+    try{await stopRGB();}catch(error){say(error.message,true);}
     if(writing)return;
     const old=session;session=null;device=null;
     try{await old?.close();say('Mouse disconnected. Your local profiles are kept.');}catch(error){say(error.message,true);}refresh();
   }
-  async function write(changes) {
-    if(!session||writing)return;
-    const current=session;writing=true;say('Applying to the mouse…');refresh();
+  const capturedSettings=new WeakMap();
+  const clone=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
+  function connectedSession() {return session&&!session.closed&&session.connected!==false?session:null;}
+  function state() {const current=connectedSession();return {profile:clone(profile()),connected:!!current,name:current?.name||null,receiver:clone(current?.receiver||null),capabilities:clone(current?.capabilities||{}),deviceState:clone(current?.state||{}),busy:writing||connecting||preparing>0};}
+  function listProfiles() {init();return clone(workspace.profiles);}
+  function validateDeviceSettings(changes,current) {
+    if(!changes||typeof changes!=='object'||Array.isArray(changes)||!Object.keys(changes).length||Object.keys(changes).some(key=>!['dpi','polling','lighting'].includes(key)))throw Error('Choose supported mouse settings.');
+    const caps=current.capabilities,result={};
+    if(Object.prototype.hasOwnProperty.call(changes,'dpi')){
+      const value=changes.dpi,cap=caps.dpi;
+      if(!cap||!Number.isInteger(value)||!((Array.isArray(cap.values)&&cap.values.includes(value))||(!cap.values?.length&&Number.isFinite(cap.min)&&Number.isFinite(cap.max)&&value>=cap.min&&value<=cap.max&&(!cap.step||(value-cap.min)%cap.step===0))))throw Error('This DPI stage is not supported by the connected mouse. It remains a local draft.');
+      result.dpi=value;
+    }
+    if(Object.prototype.hasOwnProperty.call(changes,'polling')){if(!caps.polling?.values?.includes(changes.polling))throw Error('Polling rate is not supported by the connected mouse.');result.polling=changes.polling;}
+    if(Object.prototype.hasOwnProperty.call(changes,'lighting')){
+      if(window.MouseRGB?.validateLighting)result.lighting=window.MouseRGB.validateLighting(caps.lighting,changes.lighting);
+      else {
+        const light=changes.lighting,cap=caps.lighting;
+        if(!cap||!light||typeof light!=='object'||Array.isArray(light)||!Object.keys(light).length||Object.keys(light).some(key=>!['color','brightness'].includes(key)))throw Error('RGB settings are not supported by this connection.');
+        if(light.color!==undefined&&(!cap.color||typeof light.color!=='string'||!/^#[0-9a-f]{6}$/i.test(light.color)))throw Error('RGB colour is unsupported or invalid.');
+        if(light.brightness!==undefined&&(!cap.brightness||!Number.isFinite(light.brightness)||light.brightness<0||light.brightness>100))throw Error('RGB brightness is unsupported or invalid.');
+        result.lighting=clone(light);
+      }
+    }
+    return result;
+  }
+  async function applyDeviceSettings(changes,options={}) {
+    const current=connectedSession();if(!current)throw Error('Connect a supported mouse first.');
+    if(Object.prototype.hasOwnProperty.call(options,'expectedSession')&&options.expectedSession!==current)throw Error('The connected mouse changed.');
+    if(options.expectedProfileId&&options.expectedProfileId!==profile().id)throw Error('The selected mouse profile changed.');
+    const verified=validateDeviceSettings(changes,current);
+    if(!options.quiet&&!options.automation&&window.DesktopWorkspace?.beforeManualMouseEdit){
+      if(preparing)throw Error('The mouse is busy. Try again shortly.');preparing++;
+      try{await window.DesktopWorkspace.beforeManualMouseEdit();}finally{preparing--;}
+    }
+    if(!options.quiet&&!options.rgbManaged&&window.MouseRGB?.stop){if(preparing)throw Error('The mouse is busy. Try again shortly.');await stopRGB();}
+    if(session!==current||current.closed||current.connected===false)throw Error('The connected mouse changed.');
+    if(options.expectedProfileId&&options.expectedProfileId!==profile().id)throw Error('The selected mouse profile changed.');
+    if(writing||connecting)throw Error('The mouse is busy. Try again shortly.');
+    writing=true;if(!options.quiet){say('Applying to the mouse…');refresh();}
     try {
-      await current.write(changes);if(session!==current)return;
-      if(changes.lighting)say(current.capabilities.lighting?.readback?'RGB settings verified.':current.capabilities.lighting?.brightnessReadback?'RGB colour sent. Brightness verified.':'Colour sent to the mouse. Hardware readback is unavailable.');else say('Device settings verified.');
-    } catch(error){say(error.message,true);}
-    finally {writing=false;refresh();}
+      await current.write(verified);if(session!==current||current.closed||current.connected===false)throw Error('The mouse disconnected before the change could be verified.');
+      if(!options.quiet)say(verified.lighting?(current.capabilities.lighting?.readback?'RGB settings verified.':current.capabilities.lighting?.brightnessReadback?'RGB colour sent. Brightness verified.':'Colour sent to the mouse. Hardware readback is unavailable.'):'Device settings verified.');
+      return clone(current.state);
+    } catch(error){if(!options.quiet)say(error.message,true);throw error;}
+    finally {writing=false;if(!options.quiet)refresh();}
   }
-  async function read() {
-    if(!session||writing)return;writing=true;
-    const current=session;refresh();
-    try {await current.read();if(session!==current)return;say(current.capabilities.lighting && !current.capabilities.lighting.readback?'Device settings refreshed. RGB colour cannot be read back.':'Device settings refreshed.');}
-    catch(error){say(error.message,true);}finally{writing=false;refresh();}
+  async function readDeviceSettings(options={}) {
+    const current=connectedSession();if(!current)throw Error('Connect a supported mouse first.');if(writing||connecting||preparing)throw Error('The mouse is busy. Try again shortly.');
+    if(Object.prototype.hasOwnProperty.call(options,'expectedSession')&&options.expectedSession!==current)throw Error('The connected mouse changed.');writing=true;
+    try {await current.read();if(session!==current||current.closed||current.connected===false)throw Error('The mouse disconnected while reading.');return clone(current.state);}
+    finally{writing=false;if(!options.quiet)refresh();}
   }
-  function leave() {cleanup?.();cleanup=null;clearHeld();native()?.stop();recording=null;if(connecting){connectEpoch++;const pending=session;session=null;device=null;connectAbort?.abort();connectAbort=null;connecting=false;void Promise.resolve(pending?.close()).catch(()=>{});}}
+  async function captureDeviceSettings() {
+    await stopRGB();
+    const current=connectedSession(),usb=device;if(!current)throw Error('Connect a supported mouse first.');
+    const data=await readDeviceSettings({quiet:true,expectedSession:current}),settings={},caps=current.capabilities;
+    if(caps.dpi&&Number.isInteger(data.dpi))settings.dpi=data.dpi;
+    if(caps.polling?.values?.includes(data.polling))settings.polling=data.polling;
+    if(caps.lighting?.readback&&caps.lighting.color&&caps.lighting.brightness&&Number.isInteger(data.lighting?.brightness)&&data.lighting?.mode==='static'&&/^#[0-9a-f]{6}$/i.test(data.lighting.color||'')){
+      settings.lighting={color:data.lighting.color};if(caps.lighting.brightness&&Number.isFinite(data.lighting.brightness))settings.lighting.brightness=data.lighting.brightness;
+    }
+    const snapshot=Object.freeze({name:current.name,settings:clone(settings)});capturedSettings.set(snapshot,{session:current,device:usb,settings:clone(settings)});return snapshot;
+  }
+  async function restoreDeviceSettings(snapshot) {
+    const saved=capturedSettings.get(snapshot);if(!saved||session!==saved.session||device!==saved.device||session.closed||session.connected===false)throw Error('This backup belongs to a different mouse connection.');
+    return Object.keys(saved.settings).length?applyDeviceSettings(saved.settings,{expectedSession:saved.session,automation:true}):clone(session.state);
+  }
+  async function write(changes) {try{return await applyDeviceSettings(changes);}catch(error){say(error.message,true);}}
+  async function read() {try{await readDeviceSettings();say('Device settings refreshed.');}catch(error){say(error.message,true);}}
+  async function selectDpiStage(index,{apply=true}={}) {
+    const p=profile();if(!Number.isInteger(index)||index<0||index>=p.dpiStages.length)throw Error('Choose a valid DPI stage.');if(writing||connecting||preparing)throw Error('The mouse is busy.');
+    if(!edit({dpiStage:index,dpi:p.dpiStages[index]}))throw Error(storageError||'The DPI stage could not be saved.');refresh();
+    if(apply&&connectedSession())return applyDeviceSettings({dpi:p.dpiStages[index]},{expectedProfileId:p.id});
+    say('DPI stage selected in the local profile.');return state();
+  }
+  function cycleDpiStage(options) {const p=profile();return selectDpiStage((p.dpiStage+1)%p.dpiStages.length,options);}
+  function selectProfile(id) {init();if(writing||connecting||preparing)throw Error('The mouse is busy.');if(!workspace.profiles.some(p=>p.id===id))throw Error('Mouse profile no longer exists.');native()?.stop();if(!commit({...workspace,activeId:id}))throw Error(storageError||'Profile could not be selected.');diagnostics.setThreshold(profile().labThresholdMs);clearHeld('profile changed');status='';refresh();return state();}
+  function leave() {void stopRGB().catch(error=>say(error.message,true));cleanup?.();cleanup=null;clearHeld();if(!native()?.automatic?.())native()?.stop();recording=null;if(connecting){connectEpoch++;const pending=session;session=null;device=null;connectAbort?.abort();connectAbort=null;connecting=false;void Promise.resolve(pending?.close()).catch(()=>{});}}
   function reload() {native()?.stop();cleanup?.();cleanup=null;workspace=null;tracker=null;init();clearHeld();refresh();}
-  function switchProfile(id) {if(!workspace.profiles.some(p=>p.id===id))return;native()?.stop();if(commit({...workspace,activeId:id})){status='';refresh();}}
+  function switchProfile(id) {try{selectProfile(id);}catch(error){say(error.message,true);}}
   function addProfile(brand) {
     native()?.stop();const p=C().defaultProfile({brand:brand||'Custom',name:brand&&brand!=='Custom'?brand+' mouse':'New mouse'});
     if(commit({...workspace,activeId:p.id,profiles:[...workspace.profiles,p]})){tab='profiles';refresh();}
@@ -300,8 +382,9 @@ const mouseWorkspace = (() => {
   }
   document.addEventListener('click',event=>{
     if(view!=='mouse')return;
-    const el=event.target.closest('[data-mouse-tab],[data-mouse-pick],[data-mouse-profile],[data-mouse-brand],[data-mouse-record]');if(!el)return;
-    if(el.dataset.mouseTab){clearHeld();recording=null;tab=el.dataset.mouseTab;if(tab==='tester')native()?.stop();refresh();}
+    const el=event.target.closest('[data-mouse-tab],[data-mouse-pick],[data-mouse-profile],[data-mouse-brand],[data-mouse-record],[data-mouse-stage]');if(!el)return;
+    if(el.dataset.mouseTab){clearHeld();recording=null;tab=el.dataset.mouseTab;if(tab==='tester'&&!native()?.automatic?.())native()?.stop();refresh();}
+    if(el.dataset.mouseStage!==undefined)void selectDpiStage(Number(el.dataset.mouseStage)).catch(error=>say(error.message,true));
     if(el.dataset.mousePick){picked=Number(el.dataset.mousePick);refresh();}
     if(el.dataset.mouseProfile)switchProfile(el.dataset.mouseProfile);
     if(el.dataset.mouseBrand)addProfile(el.dataset.mouseBrand);
@@ -309,7 +392,10 @@ const mouseWorkspace = (() => {
   });
   navigator.hid?.addEventListener?.('disconnect',event=>{if(event.device!==device)return;const old=session;session=null;device=null;void old?.close().catch(()=>{});say('Mouse unplugged. Reconnect to read its settings.',true);refresh();});
   action['mouse-connect']=connect;action['mouse-disconnect']=disconnect;action['mouse-read']=read;
-  action['mouse-reset']=()=>{tracker.reset();clearHeld();$('#mouse-last').textContent='Ready for input';};
+  action['mouse-reset']=()=>{tracker.reset();diagnostics.reset();clearHeld();$('#mouse-last').textContent='Ready for input';};
+  action['mouse-stage-cycle']=()=>cycleDpiStage().catch(error=>say(error.message,true));
+  action['mouse-stage-add']=()=>{const p=profile();if(p.dpiStages.length>=8)return;let value=400;while(p.dpiStages.includes(value)&&value<=60000)value+=400;if(edit({dpiStages:[...p.dpiStages,value]}))refresh();};
+  action['mouse-stage-remove']=()=>{const p=profile();if(p.dpiStages.length<=2)return;const dpiStages=p.dpiStages.slice(0,-1);if(edit({dpiStages,dpiStage:Math.min(p.dpiStage,dpiStages.length-1)}))refresh();};
   action['mouse-new']=()=>addProfile();action['mouse-export']=download;action['mouse-import']=()=>$('#mouse-file')?.click();
   action['mouse-duplicate']=()=>{native()?.stop();const p=C().sanitizeProfile({...profile(),id:crypto.randomUUID(),name:(profile().name+' copy').slice(0,48)});if(commit({...workspace,activeId:p.id,profiles:[...workspace.profiles,p]},'Profile duplicated.'))refresh();};
   action['mouse-delete']=()=>{if(workspace.profiles.length<2)return;const p=profile();modal('Delete mouse profile','<p>Delete “'+esc(p.name)+'” from this device?</p>','Delete',()=>{native()?.stop();const profiles=workspace.profiles.filter(item=>item.id!==p.id);if(commit({...workspace,activeId:profiles[0].id,profiles})){dlg.close();refresh();}});};
@@ -318,5 +404,5 @@ const mouseWorkspace = (() => {
     action['mouse-actions-review']=()=>native().review(profile().mappings);
     action['mouse-actions-stop']=()=>{native().stop();refresh();};
   }
-  return {sidebar,top,renderPanel,mount,leave,profile,reload};
+  return {sidebar,top,renderPanel,mount,leave,profile,reload,state,listProfiles,selectProfile,selectDpiStage,cycleDpiStage,applyDeviceSettings,readDeviceSettings,captureDeviceSettings,restoreDeviceSettings,connectedSession};
 })();

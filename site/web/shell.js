@@ -333,6 +333,7 @@ function settingCards(backups) {
     changelogButton() +
     '</div></article>' +
     accounts.card() +
+    (window.ProfileHistory?.card() || '') +
     browserCard() +
     '<article><h2>Startup &amp; input</h2>' +
     prefsRow('home', 'Launch page', 'Choose where ' + appDisplayName() + ' opens.') +

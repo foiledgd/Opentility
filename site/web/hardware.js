@@ -4,7 +4,58 @@ const hardwareTools = (() => {
   const filters=[...LampArray.filters,...WootingRGB.filters,{usagePage:0xff60,usage:0x61}];
   const matches=d=>ViaHID.matches(d)||LampArray.match(d)||WootingRGB.match(d);
   const hasLighting=d=>!!(d && (d.lamp?.connected || d.rgbLight));
-  const sessions=new WeakMap();
+  const sessions=new WeakMap(),syncLeases=new WeakMap();
+  function lightingSyncCapability() {
+    const source=padSource(),lamp=source?.lamp;
+    const standard=lamp?.kind===1,wooting=!!lamp?.protocol && /^RGB SDK v[23]$/.test(lamp.protocol);
+    const available=!!(lamp?.connected && (standard||wooting) && typeof lamp.setColor==='function' && typeof lamp.reset==='function');
+    return {available,animated:available&&standard,name:available?lamp.name:null,
+      minFrameIntervalMs:Math.max(250,lamp?.minimumUpdateInterval||0)};
+  }
+  async function beginLightingSync({animated=false,onStop}={}) {
+    const source=padSource(),lamp=source?.lamp,capability=lightingSyncCapability();
+    if(!capability.available || animated&&!capability.animated)throw Error(animated?'This keyboard does not support temporary animated sync.':'Connect a supported keyboard lighting interface first.');
+    const existing=syncLeases.get(source);if(existing)await existing.stop({restore:true});
+    let state=sessions.get(source);
+    if(state?.busy)throw Error('Wait for the keyboard lighting change to finish.');
+    if(lamp.active && !state?.frame?.size)throw Error('Restore the keyboard lighting before starting sync.');
+    if(!state){state={busy:false,hue:[255,198,65],brightness:100,selection:new Set(),frame:new Map(),history:[],mode:'solid'};sessions.set(source,state);}
+    const baseline={frame:new Map([...state.frame].map(([id,color])=>[id,color.slice()])),history:state.history.slice(),hue:state.hue.slice(),brightness:state.brightness,mode:state.mode};
+    const wasActive=lamp.active;
+    let stopped=false,closing,tail=Promise.resolve();
+    const valid=()=>!stopped && padSource()===source && source.lamp===lamp && lamp.connected;
+    const lease={
+      name:lamp.name,animated:capability.animated,minFrameIntervalMs:capability.minFrameIntervalMs,
+      get connected(){return valid();},
+      write(color,brightness) {
+        if(!Array.isArray(color)||color.length!==3||!color.every(v=>Number.isInteger(v)&&v>=0&&v<=255)||!Number.isInteger(brightness)||brightness<0||brightness>100)return Promise.reject(Error('Choose a valid sync colour.'));
+        const rgb=color.slice(),level=brightness;
+        const task=tail.then(async()=>{
+          if(!valid())throw Error('Keyboard lighting connection changed. Sync stopped.');
+          await lamp.setColor(...rgb,level);
+          if(!valid())throw Error('Keyboard lighting connection changed. Sync stopped.');
+          state.frame=new Map(lamp.lights.filter(light=>light.rgb!==false).map(light=>[light.id,rgb.map(v=>Math.round(v*level/100))]));
+          state.hue=rgb;state.brightness=level;state.mode='solid';
+        });tail=task.catch(()=>{});return task;
+      },
+      stop({restore=true}={}) {
+        if(closing)return closing;
+        stopped=true;
+        closing=Promise.resolve().then(async()=>{
+          try{onStop?.();}catch{}
+          await tail;
+          if(restore && lamp.connected && source.lamp===lamp){
+            await lamp.reset();
+            if(wasActive && baseline.frame.size)await lamp.setFrame(baseline.frame);
+          }
+          Object.assign(state,baseline);
+        }).finally(()=>{if(syncLeases.get(source)===lease)syncLeases.delete(source);});
+        return closing;
+      }
+    };
+    syncLeases.set(source,lease);return Object.freeze(lease);
+  }
+  const stopLightingSync=source=>syncLeases.get(source)?.stop({restore:true})||Promise.resolve();
   async function lighting(device) {
     const isWooting=WootingRGB.match(device);
     const board = {name:String(device.productName||'RGB keyboard').slice(0,92),
@@ -208,6 +259,7 @@ const hardwareTools = (() => {
       return next;
     }
     async function send(kind='edit') {
+      try{await stopLightingSync(d);}catch(error){say(error.message,true);return;}
       if(state.busy || !live() || lamp && kind==='edit' && !state.selection.size)return;
       state.busy=true;
       const o=direction?.value;
@@ -275,5 +327,5 @@ const hardwareTools = (() => {
     redraw();
     say(state.busy?'Applying lighting…':lamp?(lamp.active?'Live on keyboard':'Ready · choose a colour'):'Read from keyboard');
   }
-  return {hasLighting,filters,matches,choose,mount,addLighting};
+  return {hasLighting,filters,matches,choose,mount,addLighting,lightingSyncCapability,beginLightingSync};
 })();

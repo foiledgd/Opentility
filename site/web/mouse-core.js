@@ -22,7 +22,7 @@
   const pollingRates = Object.freeze([125, 250, 500, 1000, 2000, 4000, 8000]);
   const mediaCodes = Object.freeze([205, 233, 234, 226, 181, 182, 183]);
   const profileKeys = ['id', 'name', 'brand', 'model', 'shape', 'accent', 'buttons',
-    'dpi', 'sensitivity', 'polling', 'yaw', 'mappings'];
+    'dpi', 'sensitivity', 'polling', 'yaw', 'mappings', 'dpiStages', 'dpiStage', 'labThresholdMs'];
   let storageError = '';
   const own = (v, k) => Object.prototype.hasOwnProperty.call(v, k);
   const fail = message => { throw new Error(message); };
@@ -104,11 +104,17 @@
     }).sort((a, b) => a.id - b.id);
     const polling = input.polling === undefined ? 1000 : input.polling;
     if (!pollingRates.includes(polling)) fail('Unsupported polling rate.');
+    const stages = input.dpiStages === undefined ? [400, 800, 1600, 3200] : input.dpiStages;
+    if (!Array.isArray(stages) || stages.length < 2 || stages.length > 8) fail('Use two to eight DPI stages.');
+    const dpiStages = stages.map(value => number(value, 50, 60000, 'DPI stage', true));
+    if (new Set(dpiStages).size !== dpiStages.length) fail('DPI stages must be different.');
+    const dpiStage = input.dpiStage === undefined ? Math.max(0, dpiStages.indexOf(input.dpi)) : number(input.dpiStage, 0, dpiStages.length - 1, 'Selected DPI stage', true);
     const result = {
       id: id(input.id), name: text(input.name, 60, 'Profile name'),
       brand: text(input.brand, 48, 'Mouse brand'), model: text(input.model, 80, 'Mouse model', true),
       shape: input.shape, accent: input.accent.toLowerCase(), buttons,
-      dpi: number(input.dpi, 50, 60000, 'DPI', true),
+      dpi: number(input.dpi, 50, 60000, 'DPI', true), dpiStages, dpiStage,
+      labThresholdMs: input.labThresholdMs === undefined ? 80 : number(input.labThresholdMs, 20, 500, 'Mouse Lab threshold', true),
       sensitivity: number(input.sensitivity, 0.001, 100, 'Sensitivity'), polling,
       mappings: sanitizeMappings(input.mappings === undefined ? {} : input.mappings),
     };
@@ -167,7 +173,9 @@
     storageError = '';
     try {
       const value = storage(provided).getItem(storageKey);
-      return value === null ? defaultState() : parseState(value);
+      const result = value === null ? defaultState() : parseState(value);
+      if (provided === undefined && value !== null) { try { root.ProfileHistory?.observeMouse(result); } catch {} }
+      return result;
     } catch (error) {
       // Keep the invalid original untouched so another export/recovery path can
       // recover it. Loading a fallback never silently overwrites saved profiles.
@@ -181,6 +189,7 @@
     try { storage(provided).setItem(storageKey, encoded); }
     catch { storageError = 'Mouse profiles could not be saved on this device. Export a copy, then check browser storage.'; fail(storageError); }
     storageError = '';
+    if (provided === undefined) { try { root.ProfileHistory?.observeMouse(value); } catch {} }
     return value;
   }
   function storageStatus() { return {error: storageError, ok: !storageError}; }
@@ -252,7 +261,42 @@
     reset();
     return Object.freeze({press, release, move, wheel, snapshot, reset, clearHeld: () => held.clear()});
   }
+  function createDiagnostics(options = {}) {
+    const clock = typeof options.now === 'function' ? options.now : () => root.performance?.now?.() ?? Date.now();
+    let thresholdMs = options.thresholdMs === undefined ? 80 : number(options.thresholdMs, 20, 500, 'Mouse Lab threshold', true);
+    let held, lastPress, lastRelease, events, counts, holdTiming, clickTiming, lastTime, wheelDirection;
+    const emptyTiming = () => ({count:0, min:null, max:null, mean:null});
+    function recordTiming(stats, value) { stats.count++;stats.min=stats.min===null?value:Math.min(stats.min,value);stats.max=stats.max===null?value:Math.max(stats.max,value);stats.mean=stats.mean===null?value:stats.mean+(value-stats.mean)/stats.count; }
+    function reset() {held=new Map();lastPress=new Map();lastRelease=new Map();events=[];lastTime=0;wheelDirection=0;holdTiming=emptyTiming();clickTiming=emptyTiming();counts={presses:0,suspectClicks:0,unmatchedReleases:0,repeatedPresses:0,heldClears:0,clearedButtons:0,scrollReversals:0};}
+    function time(value) {const t=value===undefined?clock():value;if(!Number.isFinite(t)||t<0)return null;lastTime=Math.max(lastTime,t);return lastTime;}
+    function event(type,t,details={}) {events.push({type,time:t,...details});if(events.length>40)events.shift();}
+    const valid = button => Number.isInteger(button)&&button>=0&&button<=4;
+    function press(button,timestamp) {
+      if(!valid(button))return false;const t=time(timestamp);if(t===null)return false;
+      if(held.has(button)){counts.repeatedPresses++;event('repeat',t,{button});return false;}
+      if(lastPress.has(button))recordTiming(clickTiming,t-lastPress.get(button));
+      if(lastRelease.has(button)&&t-lastRelease.get(button)<=thresholdMs){counts.suspectClicks++;event('suspect',t,{button,gapMs:t-lastRelease.get(button)});}
+      held.set(button,t);lastPress.set(button,t);lastRelease.delete(button);counts.presses++;return true;
+    }
+    function release(button,timestamp) {
+      if(!valid(button))return false;const t=time(timestamp);if(t===null)return false;
+      if(!held.has(button)){counts.unmatchedReleases++;event('unmatched',t,{button});return false;}
+      recordTiming(holdTiming,t-held.get(button));held.delete(button);lastRelease.set(button,t);return true;
+    }
+    function wheel(x,y,timestamp) {
+      if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>1000000||Math.abs(y)>1000000)return false;const t=time(timestamp);if(t===null)return false;
+      const direction=Math.sign(y);if(direction&&wheelDirection&&direction!==wheelDirection){counts.scrollReversals++;event('scroll',t,{direction});}if(direction)wheelDirection=direction;return true;
+    }
+    function clearHeld(reason='focus left the test area',timestamp) {
+      const t=time(timestamp);if(t===null)return false;
+      if(held.size){counts.heldClears++;counts.clearedButtons+=held.size;event('clear',t,{buttons:Array.from(held.keys()),reason:String(reason).slice(0,80)});}
+      held.clear();lastPress.clear();lastRelease.clear();wheelDirection=0;return true;
+    }
+    function setThreshold(value) {thresholdMs=number(value,20,500,'Mouse Lab threshold',true);lastRelease.clear();return thresholdMs;}
+    function snapshot() {return {...counts,thresholdMs,held:Array.from(held.keys()),holdTiming:{...holdTiming},clickTiming:{...clickTiming},events:events.map(item=>({...item,...(item.buttons?{buttons:item.buttons.slice()}:{} )}))};}
+    reset();return Object.freeze({press,release,wheel,clearHeld,setThreshold,snapshot,reset});
+  }
   return Object.freeze({storageKey, maxBytes, maxProfiles, brands, buttonNames, pollingRates, mediaCodes,
     defaultProfile, defaultState, sanitizeProfile, sanitizeMappings, sanitizeState, parseImport, exportProfile,
-    parseState, exportState, load, save, storageStatus, eDPI, cm360, createTracker});
+    parseState, exportState, load, save, storageStatus, eDPI, cm360, createTracker, createDiagnostics});
 });
