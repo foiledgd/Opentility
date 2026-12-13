@@ -9,8 +9,8 @@ export const galleryHost = 'presets.kamiliscool.com';
 export const pages = {
   home: {
     path:'/', label:'Opentility',
-    title:'Opentility · Keyboard configurator, RGB editor and key tester',
-    description:'Test key presses, remap compatible VIA keyboards and explore RGB lighting in your browser. Check which controls your keyboard exposes over USB.',
+    title:'Opentility · Keyboard and mouse tools for Windows and web',
+    description:'Test keys and mouse buttons, save profiles, remap compatible devices and tune supported RGB lighting. Opentility checks hardware features before enabling controls.',
     image:'digital', alt:'Opentility Key Tester with live key activity and a full-size keyboard layout', width:1480,height:1000
   },
   boards:{
@@ -45,8 +45,8 @@ export const pages = {
   },
   about:{
     path:'/about',label:'About Opentility',
-    title:'Opentility | Keyboard tools for Windows and the web',
-    description:'Download Opentility for Windows or open the web app. Test keys, remap compatible keyboards, adjust supported RGB lighting and manage profiles.',
+    title:'Opentility | Keyboard and mouse tools for Windows and the web',
+    description:'Download Opentility for Windows or open the web app. Test keys and mouse buttons, create profiles, remap inputs and adjust supported device settings.',
     image:'digital',alt:'Opentility Key Tester with live key activity and a full-size keyboard layout',width:1480,height:1000
   }
 } as const;
@@ -119,6 +119,6 @@ export function unavailable(){
 }
 export const guideLink=(n:PageName,external=false,fromBrand=false)=>'<a href="'+(n==='about'?brandOrigin+'/':(fromBrand?origin:'')+pages[n].path)+'"'+(external?' target="_blank" rel="noopener noreferrer"':'')+'>'+pages[n].label+'</a>';
 export const editorFooter='<footer class="web-guides">'+
-  '<p><strong>Opentility</strong> · Test keys, remap layouts and configure lighting on supported USB keyboards.</p>'+
+  '<p><strong>Opentility</strong> · Test keys and mouse buttons, save profiles and tune supported device settings.</p>'+
   '<nav aria-label="Keyboard guides">'+names.slice(1).filter(n=>n!=='x68').map(n=>guideLink(n,true)).join('')+
   '<a href="'+github+'" target="_blank" rel="noopener noreferrer">GitHub</a></nav></footer>';
