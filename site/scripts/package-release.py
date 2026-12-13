@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Package a built Windows app and a reproducible, credential-free source ZIP.
+"""Package a built Windows installer, portable app and reproducible source ZIP.
 
-Run after building the desktop app. --desktop-root defaults to ../desktop,
+Run after building the desktop app and installer. --desktop-root defaults to ../desktop,
 or the source ZIP's repository root when invoked from its site/ directory.
 An external source replaces this checkout's desktop/ with its filtered source.
 No compilation, deployment, database access or Git operation is performed.
@@ -19,7 +19,7 @@ import stat
 import tempfile
 import zipfile
 
-VERSION = "6.4.1"
+VERSION = "6.5.0"
 SKIP_DIRS = {
     ".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv", "env",
     ".pytest_cache", ".mypy_cache", ".ruff_cache", ".cache", ".zig-cache", "zig-out",
@@ -150,20 +150,28 @@ def main() -> None:
     desktop = (args.desktop_root or default).resolve()
     target_desktop = site / "desktop"
     executable = desktop / "dist/Opentility.exe"
-    for needed in (executable, desktop / "build.py", desktop / "win/build.py", desktop / "RELEASE-NOTES.md"):
+    installer = desktop / "dist/Opentility-Setup.exe"
+    for needed in (executable, installer, desktop / "build.py", desktop / "win/build.py",
+                   desktop / "win/build_installer.py", desktop / "RELEASE-NOTES.md"):
         if not needed.is_file() or needed.is_symlink():
             parser.error(f"Missing regular input file: {needed}")
-    with executable.open("rb") as stream:
-        if stream.read(2) != b"MZ":
-            parser.error("Desktop executable is not a Windows PE file")
-    names = [f"Opentility-{VERSION}.exe", f"Opentility-{VERSION}-Repo.zip", f"Opentility-{VERSION}-notes.txt"]
+    for path in (executable, installer):
+        with path.open("rb") as stream:
+            if stream.read(2) != b"MZ":
+                parser.error(f"Not a Windows PE file: {path.name}")
+    installer_name = f"Opentility-{VERSION}-Setup.exe"
+    executable_name = f"Opentility-{VERSION}.exe"
+    archive_name = f"Opentility-{VERSION}-Repo.zip"
+    notes_name = f"Opentility-{VERSION}-notes.txt"
+    names = [installer_name, executable_name, archive_name, notes_name]
     with tempfile.TemporaryDirectory(prefix=".opentility-release-", dir=site) as temporary:
         stage = Path(temporary)
-        shutil.copyfile(executable, stage / names[0])
+        shutil.copyfile(installer, stage / installer_name)
+        shutil.copyfile(executable, stage / executable_name)
         notes = (desktop / "RELEASE-NOTES.md").read_text(encoding="utf-8")
-        (stage / names[2]).write_text(notes, encoding="utf-8", newline="\n")
+        (stage / notes_name).write_text(notes, encoding="utf-8", newline="\n")
         copied = mirror_desktop(desktop, target_desktop, stage)
-        count = source_zip(stage / names[1], target_desktop, site)
+        count = source_zip(stage / archive_name, target_desktop, site)
         sums = "".join(f"{digest(stage / name)}  {name}\n" for name in sorted(names))
         (stage / "SHA256SUMS").write_text(sums, encoding="utf-8", newline="\n")
         output = site / "public/downloads"
