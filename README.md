@@ -1,12 +1,26 @@
 # Opentility
 
-Check what your keyboard supports, edit onboard keys and lighting, or turn key presses into gamepad input. Opentility works in desktop Chrome and Edge and as a Windows x64 app.
+Test your keyboard and mouse, save custom profiles, edit supported device settings or turn key presses into gamepad input. Opentility works in desktop Chrome and Edge and as a Windows x64 app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.6.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.7.0](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
+
+## Mouse workspace
+
+Open **Mouse** in the left rail. Test ordinary mouse buttons, scrolling and movement without USB pairing. Create named profiles with a brand, model, button labels, shape and accent colour. The sensitivity calculator uses your entered DPI; its result does not change the mouse. Profile selection never grants hardware access.
+
+| Mouse feature | Availability |
+| --- | --- |
+| Button, wheel and movement tester | Any mouse whose events reach the app. Extra proprietary buttons may not appear as standard buttons. |
+| Local profiles and sensitivity calculator | Any brand, including custom and unlisted mice. Profiles can be exported, imported and included in encrypted backups. |
+| Middle and side-button remapping | Windows app, after reviewing and starting software mappings. Applies across connected mice; F12 stops output. |
+| DPI and polling settings | Selected wired Logitech HID++ interfaces after protocol and capability checks, with readback after each write. These are active settings; onboard flash persistence is not claimed. |
+| RGB colour and brightness | Mice exposing a verified standard USB LampArray interface. Lighting is host-controlled for the connected session. |
+
+The brand list is for organizing profiles. A mouse having RGB, a high polling rate or manufacturer software does not by itself make those settings accessible to Opentility. Unsupported hardware controls stay unavailable. The tester reports browser event frequency, **not measured USB polling rate**. Physical device testing is still required for each hardware revision.
 
 ## Connect your keyboard
 
