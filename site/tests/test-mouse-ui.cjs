@@ -8,13 +8,30 @@ const root=path.resolve(__dirname,'../web');
 const core=fs.readFileSync(path.join(root,'mouse-core.js'),'utf8');
 const source=fs.readFileSync(path.join(root,'mouse.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+function modelNode(dataset={}) {
+  const handlers={},classes=new Set();
+  return {dataset,style:{},textContent:'',focused:false,
+    classList:{toggle(name,active){if(active)classes.add(name);else classes.delete(name);},contains:name=>classes.has(name)},
+    replaceChildren(value){this.textContent=String(value);},focus(){this.focused=true;},
+    addEventListener(type,fn,opts={}){(handlers[type]??=new Set()).add(fn);opts.signal?.addEventListener('abort',()=>handlers[type].delete(fn),{once:true});},
+    fire(type,event={}){for(const fn of [...(handlers[type]||[])])fn({preventDefault(){},...event});}
+  };
+}
 function fixture(options={}) {
-  const events={},calls=[],store=new Map();
+  const events={},calls=[],store=new Map(),windowNode=modelNode(),customParts=[],timeouts=new Map(),intervals=new Map();let timerId=0;
   const device={productName:'Test mouse'};
   let disconnected,closed=0,reads=0;
   const state={dpi:800,polling:1000,...options.state};
   const nodes=new Map();
   for(const id of ['overview','hint','community-nav','heading','panel','mouse-status','mouse-device-dpi','mouse-device-polling','mouse-device-color','mouse-device-brightness'])nodes.set('#'+id,{innerHTML:'',dataset:{},value:'',classList:{toggle(){}},replaceChildren(){},addEventListener(type,fn){this[type]=fn;}});
+  if(options.drawing||options.testpad)for(let id=0;id<5;id++){
+    const part=modelNode({mousePart:String(id)});customParts.push(part);nodes.set('#mouse-custom-drawing [data-mouse-part="'+id+'"]',part);
+  }
+  if(options.testpad){
+    const pad=modelNode();pad.querySelector=()=>({style:{}});pad.getBoundingClientRect=()=>({left:0,top:0});nodes.set('#mouse-testpad',pad);
+    for(const id of ['last','clicks','cps','peak','wheel','x','y','event-rate'])nodes.set('#mouse-'+id,modelNode());
+    for(let id=0;id<5;id++)for(const selector of ['#mouse-testpad [data-mouse-part="'+id+'"]','[data-mouse-reading="'+id+'"]','[data-mouse-count="'+id+'"]'])nodes.set(selector,modelNode());
+  }
   const dialogEvents={};let modalHTML='';
   const dialog={open:false,addEventListener(type,fn,opts={}){(dialogEvents[type]??=new Set()).add(fn);opts.signal?.addEventListener('abort',()=>dialogEvents[type].delete(fn),{once:true});},querySelector(selector){return this.open&&modalHTML.includes('data-mouse-receiver-picker')?{focus(){}}:null;},close(){this.open=false;for(const fn of [...(dialogEvents.close||[])])fn();}};
   const session=Object.freeze({name:'Verified test mouse',kind:'hidpp',receiver:options.receiver,capabilities:options.capabilities||{dpi:{min:100,max:10000,step:100},polling:{values:[125,500,1000]}},
@@ -23,20 +40,21 @@ function fixture(options={}) {
     async write(changes){calls.push({write:changes});Object.assign(state,changes);return {...state};},async close(){closed++;}});
   const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const context={console,crypto:webcrypto,performance,AbortController,URL,Blob,setTimeout,clearTimeout,setInterval,clearInterval,
-    window:{isSecureContext:true,addEventListener(){}},navigator:{hid:{requestDevice(){calls.push('request');return options.choose||Promise.resolve([device]);},addEventListener(type,fn){events['hid-'+type]=fn;}}},
+    window:{isSecureContext:true,addEventListener:windowNode.addEventListener},navigator:{hid:{requestDevice(){calls.push('request');return options.choose||Promise.resolve([device]);},addEventListener(type,fn){events['hid-'+type]=fn;}}},
     document:{addEventListener(type,fn){events[type]=fn;},querySelector(){return null;},querySelectorAll(){return[];}},
     localStorage:{getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,value)},
     action:{},view:'mouse',page:'mouse',prefs:{motion:true},
-    $:selector=>nodes.get(selector)||null,$$:()=>[],esc,icon:()=>'',ib:()=>'',btn:(id,label,icon,kind,disabled)=>'<button data-do="'+id+'" '+(disabled?'disabled':'')+'>'+label+'</button>',
+    $:selector=>nodes.get(selector)||null,$$:selector=>selector==='#mouse-custom-drawing [data-mouse-part]'?customParts:[],esc,icon:()=>'',ib:()=>'',btn:(id,label,icon,kind,disabled)=>'<button data-do="'+id+'" '+(disabled?'disabled':'')+'>'+label+'</button>',
     option:(value,label,now)=>'<option value="'+value+'" '+(value===now?'selected':'')+'>'+esc(label)+'</option>',
     appWordmark:()=> 'OPENTILITY',browserBadge:()=>'',render(){calls.push('render');},modal(title,html){modalHTML=html;dialog.open=true;},dlg:dialog
   };
+  if(options.testpad)Object.assign(context,{setTimeout:fn=>{timeouts.set(++timerId,fn);return timerId;},clearTimeout:id=>timeouts.delete(id),setInterval:fn=>{intervals.set(++timerId,fn);return timerId;},clearInterval:id=>intervals.delete(id)});
   if(options.desktop)context.mouseWindows={stop(){calls.push('stop');},available(){return true;},running(){return false;},validate(){},review(){calls.push('review');}};
   context.window.localStorage=context.localStorage;context.window.crypto=webcrypto;context.window.performance=performance;
   context.window.MouseHardware={filters:[{vendorId:0x046d}],match:()=>true,async connect(d,opts){calls.push('connect');disconnected=opts.onDisconnect;if(options.candidates){try{const slot=await opts.selectReceiverMouse(options.candidates);calls.push({selectedSlot:slot});}catch(error){closed++;throw error;}}return session;}};
   vm.createContext(context);vm.runInContext(core,context);vm.runInContext(source+'\nglobalThis.UI=mouseWorkspace;',context);
   context.UI.profile();
-  return {context,calls,events,device,session,closed:()=>closed,reads:()=>reads,disconnect:()=>disconnected(new Error('Device disconnected')),store,nodes,dialog,modalHTML:()=>modalHTML,
+  return {context,calls,events,device,session,windowNode,customParts,timeouts,intervals,closed:()=>closed,reads:()=>reads,disconnect:()=>disconnected(new Error('Device disconnected')),store,nodes,dialog,modalHTML:()=>modalHTML,
     chooseSlot(slot){for(const fn of [...(dialogEvents.click||[])])fn({target:{closest:()=>({dataset:{mouseReceiverSlot:String(slot)},hasAttribute:()=>false})}});},
     cancelPicker(){for(const fn of [...(dialogEvents.click||[])])fn({target:{closest:()=>({dataset:{},hasAttribute:()=>true})}});},
     panel(name='customize'){events.click({target:{closest:()=>({dataset:{mouseTab:name}})}});context.UI.renderPanel();return nodes.get('#panel').innerHTML;}
@@ -207,4 +225,56 @@ test('receiver disconnect closes a pending selector and ignores late mouse choic
   assert.equal(f.dialog.open,false);assert.equal(f.closed(),1);assert.equal(f.reads(),0);
   assert.match(f.nodes.get('#mouse-status').textContent,/disconnected/i);
   f.chooseSlot(2);await settle();assert.equal(f.calls.filter(x=>x.selectedSlot||x.write).length,0);
+});
+
+
+test('flat mouse shapes retain all five buttons, custom labels and keyboard selection',()=>{
+  const f=fixture({drawing:true}),outlines=new Set();
+  for(const shape of ['symmetric','ergonomic','compact']){
+    const p=f.context.UI.profile(),next={...p,shape,buttons:p.buttons.map(button=>button.id===3?{...button,label:'Back & custom'}:button)};
+    f.context.window.MouseCore.save({version:1,activeId:p.id,profiles:[next]});f.context.UI.reload();const html=f.panel();
+    assert.match(html,new RegExp('shape-'+shape));
+    assert.deepEqual([...html.matchAll(/data-mouse-part="(\d)"/g)].map(match=>Number(match[1])).sort(),[0,1,2,3,4]);
+    assert.equal((html.match(/role="button" tabindex="0"/g)||[]).length,5);
+    assert.match(html,/aria-label="Back &amp; custom"/);
+    assert.doesNotMatch(html,/linearGradient|mouse-mark|mouse-wire|mouse-accent-line/);
+    outlines.add(html.match(/class="mouse-body" d="([^"]+)"/)[1]);
+  }
+  assert.equal(outlines.size,3);
+  f.customParts[3].fire('keydown',{key:' '});const selected=f.panel();
+  assert.match(selected,/data-mouse-part="3"[^>]*selected[^>]*aria-pressed="true"/);
+  assert.equal(f.customParts[3].focused,true);
+  f.customParts[1].fire('click');assert.match(f.panel(),/data-mouse-part="1"[^>]*selected[^>]*aria-pressed="true"/);
+  assert.equal(f.calls.filter(call=>call.write||call==='connect').length,0);
+});
+
+test('flat tester highlights simultaneous real mouse buttons and clears on release or blur',()=>{
+  const f=fixture({testpad:true});f.panel('tester');const pad=f.nodes.get('#mouse-testpad');
+  pad.fire('pointerenter',{pointerType:'mouse'});
+  for(const button of [0,2,1,3,4])pad.fire('mousedown',{button});
+  for(let id=0;id<5;id++){
+    assert.equal(f.nodes.get('#mouse-testpad [data-mouse-part="'+id+'"]').classList.contains('held'),true);
+    assert.equal(f.nodes.get('[data-mouse-count="'+id+'"]').textContent,'1');
+  }
+  assert.equal(f.nodes.get('#mouse-clicks').textContent,'5');
+  f.windowNode.fire('mouseup',{button:2});
+  assert.equal(f.nodes.get('#mouse-testpad [data-mouse-part="2"]').classList.contains('held'),false);
+  assert.equal(f.nodes.get('#mouse-testpad [data-mouse-part="0"]').classList.contains('held'),true);
+  f.windowNode.fire('blur');
+  for(let id=0;id<5;id++)assert.equal(f.nodes.get('#mouse-testpad [data-mouse-part="'+id+'"]').classList.contains('held'),false);
+  f.context.UI.leave();assert.equal(f.intervals.size,0);
+});
+
+test('scroll feedback follows direction and timers stop on clear, navigation and remount',()=>{
+  const f=fixture({testpad:true});f.panel('tester');const pad=f.nodes.get('#mouse-testpad');
+  pad.fire('wheel',{deltaX:0,deltaY:-100});assert.equal(pad.dataset.scroll,'up');assert.equal(f.timeouts.size,1);
+  pad.fire('wheel',{deltaX:0,deltaY:100});assert.equal(pad.dataset.scroll,'down');assert.equal(f.timeouts.size,1);
+  assert.equal(f.nodes.get('#mouse-last').textContent,'Scroll down');
+  f.context.action['mouse-reset']();assert.equal(pad.dataset.scroll,undefined);assert.equal(f.timeouts.size,0);
+  pad.fire('wheel',{deltaX:20,deltaY:0});assert.equal(pad.dataset.scroll,undefined);assert.equal(f.nodes.get('#mouse-last').textContent,'Horizontal scroll');
+  f.panel('tester');assert.equal(f.timeouts.size,0);assert.equal(f.intervals.size,1);
+  pad.fire('wheel',{deltaX:0,deltaY:10});assert.equal(f.timeouts.size,1);
+  f.panel('customize');assert.equal(f.timeouts.size,0);assert.equal(f.intervals.size,0);assert.equal(pad.dataset.scroll,undefined);
+  f.panel('tester');pad.fire('wheel',{deltaX:0,deltaY:-10});f.context.UI.leave();
+  assert.equal(f.timeouts.size,0);assert.equal(f.intervals.size,0);assert.equal(pad.dataset.scroll,undefined);
 });
