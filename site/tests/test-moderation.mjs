@@ -76,9 +76,10 @@ const supportBody=()=>({requestId:randomBytes(16).toString('hex'),category:'bug'
 const supportRequest=(body,options={})=>new Request(origin+'/api/support',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Opentility':'1','CF-Connecting-IP':'192.0.2.10',...options.headers},body:JSON.stringify(body)});
 
 test('support saves first, reports real delivery and deduplicates retries without another email',async t=>{
- const {db,sql,action}=fixture(t);const body=supportBody();let sends=0;
+ const {db,sql,action}=fixture(t);const body=supportBody();let sends=0;const tasks=[];
  const notify=async ticket=>{sends++;assert.equal(sql.prepare('SELECT count(*) AS n FROM support_tickets').get().n,1);assert.equal(ticket.ticket,body.requestId);return{delivery:'emailed'}};
- let result=await serveSupport(supportRequest(body),db,{notify,emailEnabled:true});assert.equal(result.status,201);assert.equal((await result.json()).delivery,'emailed');
+ let result=await serveSupport(supportRequest(body),db,{notify,emailEnabled:true,waitUntil:task=>tasks.push(task)});assert.equal(result.status,201);assert.equal((await result.json()).deliveryState,'pending');
+ await Promise.all(tasks);
  result=await serveSupport(supportRequest(body),db,{notify});assert.equal(result.status,200);assert.equal((await result.json()).duplicate,true);assert.equal(sends,1);
  result=await serveSupport(supportRequest({...body,message:'A different message with same request id'}),db,{notify});assert.equal(result.status,409);
  const list=await action('tickets',{});assert.equal(list.items.length,1);assert.equal(list.items[0].delivery,'emailed');assert.equal(list.items[0].replyEmail,undefined);
@@ -91,7 +92,11 @@ test('support saves first, reports real delivery and deduplicates retries withou
 test('support never claims email delivery when unconfigured, failed or thrown',async t=>{
  const {db}=fixture(t);
  for(const notify of [undefined,async()=>({delivery:'failed'}),async()=>{throw Error('network')}]){
-  const response=await serveSupport(supportRequest(supportBody()),db,{notify});assert.equal(response.status,201);assert.equal((await response.json()).delivery,notify?'failed':'queued');
+  const body=supportBody(),tasks=[];
+  const response=await serveSupport(supportRequest(body),db,{notify,emailEnabled:!!notify,waitUntil:task=>tasks.push(task)});assert.equal(response.status,201);assert.equal((await response.json()).delivery,'queued');
+  await Promise.all(tasks);
+  const poll=await serveSupport(supportRequest(body),db);
+  assert.equal((await poll.json()).delivery,notify?'failed':'queued');
  }
 });
 

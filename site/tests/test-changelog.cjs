@@ -55,15 +55,15 @@ test('history uses pinned endpoints, fallback and cache; no notes become executa
   await log.load(); assert.equal(calls.length,2);
   await log.load(true); assert.equal(calls.length,3);
 });
-test('web stays on the same origin without loosening CSP and includes current AULA notes', async () => {
+test('web stays on the same origin without loosening CSP and includes current support notes', async () => {
   const urls=[];
   const log=fixture(async url=>{urls.push(url);throw Error('Offline');});
   await log.load();
   assert.deepEqual(urls,['/api/releases']);
-  assert.match(log.resultHTML(),/AULA WIN keyboards/);
-  assert.match(log.resultHTML(),/Standard WIN60\/WIN68/);
-  assert.match(log.resultHTML(),/Supported KB2/);
-  assert.match(log.resultHTML(),/Changes are read back/);
+  assert.match(log.resultHTML(),/Faster support requests/);
+  assert.match(log.resultHTML(),/saved receipt without waiting/);
+  assert.match(log.resultHTML(),/manager inbox/);
+  assert.match(log.resultHTML(),/Provider acceptance does not confirm inbox delivery/);
   assert.match(log.resultHTML(),/Gamepad and software shortcuts remain Windows-app features/);
   assert.match(log.resultHTML(),/retain settings and accounts/);
   assert.doesNotMatch(source,/api\.github\.com/);

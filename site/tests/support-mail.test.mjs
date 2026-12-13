@@ -30,7 +30,7 @@ test('provider rejections and unknown delivery are not reported as emailed or re
   for (const outcome of ['network','reject','malformed']) {
     let calls=0;
     const mock=t.mock.method(globalThis,'fetch',async()=>{calls++;if(outcome==='network')throw Error('network');return outcome==='reject'?new Response('',{status:403}):Response.json({});});
-    assert.deepEqual(await sendSupportEmail(ticket,config),{delivery:'failed'});
+    assert.deepEqual(await sendSupportEmail(ticket,config),{delivery:outcome==='reject'?'failed':'unknown'});
     assert.equal(calls,1);
     mock.mock.restore();
   }
@@ -97,7 +97,7 @@ test('FormSubmit activation, failure and malformed receipts never claim emailed'
     mock.mock.restore();
   }
   const mock=t.mock.method(globalThis,'fetch',async()=>{throw Error('network');});
-  assert.deepEqual(await sendSupportEmail(ticket,env),{delivery:'failed'});
+  assert.deepEqual(await sendSupportEmail(ticket,env),{delivery:'unknown'});
   assert.equal(mock.mock.callCount(),1);
 });
 
@@ -159,4 +159,21 @@ test('FormSubmit server failure logs contain only safe categories and codes',asy
   errors.length=0;
   assert.deepEqual(await sendSupportEmail({...ticket,ticket:'bad'},env),{delivery:'failed'});
   assert.deepEqual(errors,[['Opentility support mail failed',{reason:'ticket-validation'}]]);
+});
+
+test('FormSubmit gets a bounded background window and timeout stays unknown without resend',async t=>{
+  const env={SUPPORT_EMAIL_PROVIDER:'formsubmit',SUPPORT_EMAIL_TO:'owner@example.com',SUPPORT_EMAIL_FORM_VERIFIED:'true'};
+  let expire,delay,calls=0;
+  t.mock.method(globalThis,'setTimeout',(fn,ms)=>{expire=fn;delay=ms;return 1;});
+  t.mock.method(globalThis,'clearTimeout',()=>{});
+  t.mock.method(console,'error',()=>{});
+  t.mock.method(globalThis,'fetch',async(url,{signal})=>{
+    calls++;
+    return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(new DOMException('Timed out','AbortError')),{once:true}));
+  });
+  const pending=sendSupportEmail(ticket,env);
+  assert.equal(delay,25000);
+  expire();
+  assert.deepEqual(await pending,{delivery:'unknown'});
+  assert.equal(calls,1);
 });
