@@ -1,3 +1,33 @@
+# Opentility 6.5.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Source repository ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Repo.zip)
+
+## Install once
+
+Windows now has a Setup EXE. It installs Opentility for your Windows account, adds a Start menu shortcut, offers a desktop shortcut and registers an uninstaller. Run Setup again to upgrade the same installation. It asks you to close a running copy before replacing files and keeps your browser profiles and preferences.
+
+The portable **Opentility.exe** remains in GitHub Releases for existing automatic updaters. The virtual-controller driver stays optional and only installs when you request it in Gamepad Setup.
+
+## Restart after updates
+
+When version 6.5.0 handles a future in-app update, it restarts after verification and reloads the existing window when the new version is ready. Preferences and local profiles remain. Controller and software-action output stops during the restart. If restarting fails, use **Restart now** or close and reopen the app.
+
+The first upgrade from 6.4.1 still uses the older updater: close and reopen Opentility after it finishes.
+
+## Macro recovery
+
+The read-format option is now named **Compatibility**. X68 HE V504 starts with Compatibility, and a successful manual choice is remembered for the detected keyboard and firmware revision. Other models keep their existing defaults.
+
+If a macro save fails, choose **Sync paused** to open the recovery dialog. It identifies the affected slot and keeps its local draft. It offers **Try Compatibility** when Standard is selected, or **Read keyboard** when Compatibility is already active. Reload the keyboard, inspect the slot and choose **Restore draft** to retry. Readback diagnostics exclude the recorded key sequence.
+
+## Stay signed in
+
+Sign in once in the updated app to stay signed in for 30 days across reloads and restarts. Web and Windows remember accounts separately. The saved vault is encrypted; your password is not stored. **Account → Sign out** removes the remembered sign-in. Temporary connection failures keep it available for retry, while expiry or account revocation requires signing in again.
+
+Automated checks use simulated USB reports and native controller components. Physical keyboard writes, Windows execution and installer behavior still require hardware validation. Opentility and its Setup executable are unsigned.
+
+---
+
 # Opentility 6.4.1
 
 [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Source repository ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1-Repo.zip)

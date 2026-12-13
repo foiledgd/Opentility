@@ -14,7 +14,9 @@ Choose **Sign in → Create account**. Save your private username and password i
 | Password | A unique password of 15–128 characters. | Opentility uses it on your device to unlock your account keys. |
 | Community name | Accept the suggestion or choose a separate public name of 3–20 letters, digits or underscores. | Everyone can see this name on your posts. |
 
-Choose **Sign in** on any device and use your private username and password. You stay signed in for that tab or app window only. Choose **Account → Sign out** to end the session early. Local profiles stay on the device.
+Choose **Sign in** on any device and use your private username and password. Your sign-in is remembered for 30 days on that browser or PC, including app restarts and page reloads. Opentility stores an encrypted account vault with a non-extractable Web Crypto key in browser-owned IndexedDB; your password and password proof are never saved. The app checks the account again when it opens. A temporary network failure keeps the saved sign-in and shows a retry action. Choose **Account → Sign out** to remove the remembered sign-in from that browser or PC. Local profiles stay on the device.
+
+Private browsing, cleared site data or blocked browser storage can prevent persistence. If the saved sign-in cannot be written, Opentility tells you; the current window stays signed in. Web and Windows use separate browser origins, so sign in once in each.
 
 Choose **Mine** in Community to find your account posts. Earlier guest posts stay with the browser profile that published them. Keep that profile and its site data to manage them.
 

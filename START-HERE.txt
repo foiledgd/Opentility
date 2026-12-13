@@ -1,4 +1,4 @@
-OPENTILITY 6.4.1
+OPENTILITY 6.5.0
 Keyboard editor for desktop browsers and Windows x64
 Virtual gamepad output for Windows x64
 
@@ -16,21 +16,30 @@ to manage past Community posts. Approve USB access on the new site.
 
 WINDOWS APP
 
-Download version 6.4.1:
-https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe
+Download the Windows installer:
+https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe
 
-1. Close older Opentility windows and other keyboard configurators. Save
-   the EXE in a writable folder. Use the same browser as before to keep
-   access to your local profiles. You can export a copy in Settings.
-2. Run the downloaded EXE. It includes the controller client and installer.
-   The unsigned launcher opens the local app in Edge or Chrome. The app
-   itself needs no installation, Python or administrator access.
-3. Key Tester opens on a new installation. Use the left rail to
-   open the controller, settings and help. Returning users keep their
-   chosen launch page. Desktop and web profiles are stored separately.
-4. For USB sensor input or live editing, connect by cable. Click Connect
+1. Close older Opentility windows and other keyboard configurators.
+   Export a backup in Settings > Transfer settings if you want a copy.
+2. Run Opentility-6.5.0-Setup.exe. Setup installs for your Windows account
+   in %LOCALAPPDATA%\Programs\Opentility, adds a Start menu shortcut
+   and an uninstaller, and offers a desktop shortcut.
+3. Open Opentility from Start. Use the same Windows account and browser
+   profile as before to keep your local settings. Installing or updating
+   the app does not clear browser data or reset keyboard settings.
+4. The unsigned app opens its local editor in Edge or Chrome. It needs
+   no Python runtime. The virtual-controller driver installer is bundled
+   but only runs when you request it in Gamepad > Setup.
+5. Key Tester opens on a new installation. Use the left rail to open
+   the controller, settings and help. Returning users keep their launch
+   page. Desktop and web profiles are stored separately.
+6. For USB sensor input or live editing, connect by cable. Click Connect
    Keyboard and choose the keyboard in the browser prompt.
    Connecting reads the current settings. It does not apply a preset.
+
+To remove the installed app, use Windows Settings > Apps > Opentility >
+Uninstall. This leaves your browser profiles and saved settings in place.
+The portable Opentility.exe remains available in GitHub Releases.
 
 OPTIONAL ACCOUNTS
 
@@ -44,8 +53,10 @@ OPTIONAL ACCOUNTS
   public Community name (3–20 characters). You can use the suggested
   Community name. No email address is required.
 • Save your login in a password manager. A lost password cannot be
-  recovered. Sign in directly on each device. The session ends when
-  you close the tab or app window or choose Account > Sign out.
+  recovered. Sign in once in the updated app. Your sign-in is remembered
+  for 30 days, including reloads and restarts. Web and Windows remember
+  it separately. Account > Sign out removes the remembered sign-in.
+  Private browsing, cleared site data or blocked storage can prevent this.
 • Account > Back up now encrypts and replaces the single saved copy.
   It includes keyboard profiles, macros, software remaps, gamepad maps
   and preferences. Limits are 1.5 MB and 150 profiles. Changes stay
@@ -158,17 +169,23 @@ UPDATES
   former repository. Download the new EXE once using the link below.
   Opentility checks the latest public release in the background. Use
   Settings > App updates to turn this off or check manually.
-• Version 6.4.1 gives separate messages for a missing release, rate limit,
+• App updates gives separate messages for a missing release, rate limit,
   blocked request, timeout or connection failure. Check now retries;
   Download manually opens the release page.
 • The prompt shows the current version, new version and release notes.
   Choose Later to keep working. Update now asks you to confirm the
   installation in Windows. Keep the app open until the check finishes.
-• On success, close Opentility and reopen the EXE. A backup ending in
-  .bak remains beside it. If needed, close Opentility, move the newer EXE
-  aside and rename the backup to Opentility.exe.
-• If the folder cannot be updated, download Opentility.exe from
-  https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe
+• The first update from 6.4.1 uses the older updater. Close and reopen
+  Opentility after it finishes. Future updates handled by 6.5.0 restart
+  the app after verification and reload
+  the existing window when the new app is ready. Your settings remain.
+  If restarting fails, choose Restart now or close and reopen Opentility.
+  Controller and software-action output stops during the restart.
+• A backup ending in .bak remains beside the app EXE. To roll back,
+  close Opentility, move the newer EXE aside and rename the backup to
+  Opentility.exe.
+• If an update cannot finish, download and run the Windows installer:
+  https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe
 • Keyboard editing works offline. GitHub provides app updates.
   The Community preset service handles public posts and reactions.
 
@@ -389,6 +406,12 @@ MORE CONTROLS
   stop to commit the sequence. Drag a populated slot onto a key to bind
   it. Use only test inputs while recording. Unknown macro formats remain
   protected. Some existing vendor macros may be outside these eight slots.
+• If a macro save fails, click Sync paused to open the recovery dialog.
+  The sequence stays in a local draft.
+  Use Try Compatibility, or Read keyboard if Compatibility is active.
+  Inspect the reloaded slot and choose Restore draft to retry saving it.
+• X68 HE V504 uses Compatibility by default. A successful choice under
+  Macros > Read format is remembered for that keyboard/firmware revision.
 • RGB Settings has 18 built-in effects, Off, and per-key colour painting.
   The animation is a preview. Brightness, speed and direction depend on
   the effect. The colour map and other global settings may affect all slots.
