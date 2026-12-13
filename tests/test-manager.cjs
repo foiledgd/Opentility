@@ -52,6 +52,7 @@ test('reported or banned presets remain visibly hidden until their own restricti
 test('support delivery labels match the backend queue states',()=>{
  assert.equal(V.delivery('emailed'),'Email sent');
  assert.equal(V.delivery('queued'),'Email pending');
+ assert.equal(V.delivery('forwarded'),'Email queued');
  assert.equal(V.delivery('failed'),'Email failed');
  assert.equal(V.delivery('unconfigured'),'Email not configured');
  assert.equal(V.delivery('unknown'),'In support inbox');

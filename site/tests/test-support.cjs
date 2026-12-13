@@ -54,6 +54,16 @@ test('receipts separate saved messages, pending forwarding and provider acceptan
   assert.match(support.deliveryMessage({delivery:'queued',deliveryState:'unconfigured'}),/not configured/);
   assert.equal(support.deliveryState({delivery:'queued'}),'unknown');
 });
+
+test('queued webhooks retain the legacy receipt contract without claiming email delivery',()=>{
+  const id='ab'.repeat(16),receipt={ticket:id,delivery:'queued',deliveryState:'unknown',notificationState:'forwarded',duplicate:true};
+  assert.equal(support.checkReceipt(receipt,id),receipt);
+  assert.equal(support.deliveryState(receipt),'unknown');
+  assert.equal(support.deliveryMessage(receipt),'Saved to the support inbox. Email notification queued. Delivery is not confirmed.');
+  assert.doesNotMatch(support.deliveryMessage(receipt),/provider accepted|Email sent|Email delivered/);
+  for(const change of [{notificationState:'delivered'},{delivery:'emailed'},{deliveryState:'accepted'}])
+    assert.throws(()=>support.checkReceipt({...receipt,...change},id));
+});
 function trackerSetup(){
   let now=1000,id=0;const timers=new Map();
   const scope=vm.createContext({crypto:require('node:crypto').webcrypto,Uint8Array,paths:{},Date:class extends Date{static now(){return now;}},
@@ -68,6 +78,14 @@ test('saved receipt returns immediately while checks reuse the exact packet and 
   poller.start(body,serverReceipt(body.requestId));assert.deepEqual(updates,[['pending',true]]);assert.equal(calls.length,0);
   await t.next();await t.next();assert.equal(calls.length,2);assert.equal(calls[0][0],body);assert.equal(calls[1][0],body);assert.equal(calls[0][1],8000);
   assert.deepEqual(updates.at(-1),['accepted',false]);assert.equal(t.timers.size,0);
+});
+
+test('checking stops when the webhook is queued without waiting for an email-delivery claim',async()=>{
+  const t=trackerSetup(),ticket='ab'.repeat(16),updates=[];let calls=0;
+  const queued={ticket,delivery:'queued',deliveryState:'unknown',notificationState:'forwarded',duplicate:true};
+  const poller=t.api.createReceiptTracker({check:async()=>{calls++;return queued;},update:(value,active)=>updates.push([value.notificationState,active])});
+  poller.start({requestId:ticket},serverReceipt(ticket));await t.next();
+  assert.equal(calls,1);assert.deepEqual(updates.at(-1),['forwarded',false]);assert.equal(t.timers.size,0);
 });
 test('background check failures retain the saved receipt and stop within the time budget',async()=>{
   const t=trackerSetup(),ticket='ab'.repeat(16),updates=[],timeouts=[];

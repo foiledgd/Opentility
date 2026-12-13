@@ -63,6 +63,35 @@ test('concurrent duplicate requests share one durable claim and one notification
   assert.equal(sends,1);
 });
 
+test('webhook acceptance is queued for legacy clients and never sends the ticket twice',async t=>{
+  const {db,sql}=fixture(t),value=body();let sends=0;
+  const jobs=background(async()=>{sends++;return {delivery:'queued',deliveryState:'forwarded'}});
+  const response=await serveSupport(request(value),db,jobs.options);
+  assert.equal(response.status,201);
+  assert.equal((await response.json()).deliveryState,'pending');
+  await jobs.drain();
+  assert.equal(sql.prepare('SELECT delivery FROM support_tickets WHERE id=?').get(value.requestId).delivery,'forwarded');
+  const replies=await Promise.all(Array.from({length:3},()=>serveSupport(request(value),db,jobs.options)));
+  for(const reply of replies){
+    assert.equal(reply.status,200);
+    assert.deepEqual(await reply.json(),{ticket:value.requestId,delivery:'queued',deliveryState:'unknown',notificationState:'forwarded',duplicate:true});
+  }
+  await jobs.drain();assert.equal(sends,1);
+});
+
+test('only the explicit queued webhook result adds forwarded receipt detail',async t=>{
+  const {db,sql}=fixture(t),value=body();
+  await serveSupport(request(value),db);
+  for(const result of [{delivery:'forwarded'},{delivery:'queued'},{delivery:'unknown',deliveryState:'forwarded'}]){
+    sql.prepare("UPDATE support_tickets SET delivery='pending' WHERE id=?").run(value.requestId);
+    const jobs=background(async()=>result);
+    await serveSupport(request(value),db,jobs.options);await jobs.drain();
+    const receipt=await (await serveSupport(request(value),db)).json();
+    assert.equal(receipt.notificationState,undefined);
+    assert.notEqual(sql.prepare('SELECT delivery FROM support_tickets WHERE id=?').get(value.requestId).delivery,'forwarded');
+  }
+});
+
 test('an unchanged retry recovers only a pending ticket after missed scheduling',async t=>{
   const {db,sql}=fixture(t),value=body();let sends=0;
   const jobs=background(async()=>{sends++;return {delivery:'emailed'}});
@@ -76,11 +105,11 @@ test('an unchanged retry recovers only a pending ticket after missed scheduling'
   assert.equal(sql.prepare('SELECT SUM(hits) AS n FROM account_limits').get().n,before);
 });
 
-test('old queued, failed, unknown and accepted tickets are never replayed',async t=>{
+test('old queued, forwarded, failed, unknown and accepted tickets are never replayed',async t=>{
   const {db,sql}=fixture(t),value=body();let sends=0;
   const jobs=background(async()=>{sends++;return {delivery:'emailed'}});
   await serveSupport(request(value),db);
-  for(const [delivery,state,legacy]of [['queued','unconfigured','queued'],['failed','failed','failed'],['unknown','unknown','failed'],['emailed','accepted','emailed']]){
+  for(const [delivery,state,legacy]of [['queued','unconfigured','queued'],['forwarded','unknown','queued'],['failed','failed','failed'],['unknown','unknown','failed'],['emailed','accepted','emailed']]){
     sql.prepare('UPDATE support_tickets SET delivery=? WHERE id=?').run(delivery,value.requestId);
     const result=await (await serveSupport(request(value),db,jobs.options)).json();
     assert.equal(result.deliveryState,state);assert.equal(result.delivery,legacy);assert.equal(result.duplicate,true);

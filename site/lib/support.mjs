@@ -36,6 +36,9 @@ async function limited(db,scope,max,now) {
   return !await db.prepare('INSERT INTO account_limits(id,hits,until) VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits').bind(id,(period+1)*600000,max).first();
 }
 function receipt(ticket,delivery,duplicate) {
+  // Webhook acceptance queues an automation, not a confirmed email. Keep the
+  // known deliveryState for installed clients and add optional detail for new UI.
+  if(delivery==='forwarded')return {ticket,delivery:'queued',deliveryState:'unknown',notificationState:'forwarded',duplicate};
   const deliveryState=delivery==='emailed'?'accepted':delivery==='failed'?'failed':delivery==='unknown'?'unknown':
     ['pending','sending'].includes(delivery)?'pending':'unconfigured';
   // Keep old installed clients working while newer clients show the precise
@@ -55,7 +58,8 @@ async function dispatch(db,ticket,notify) {
   try {
     claimed.diagnostics=claimed.diagnostics?JSON.parse(claimed.diagnostics):null;
     const result=await notify(claimed);
-    if(['emailed','failed','unknown','queued'].includes(result?.delivery))delivery=result.delivery;
+    if(result?.delivery==='queued'&&result.deliveryState==='forwarded')delivery='forwarded';
+    else if(['emailed','failed','unknown','queued'].includes(result?.delivery))delivery=result.delivery;
   } catch {
     // The provider may already have accepted the request. Never send again.
     delivery='unknown';

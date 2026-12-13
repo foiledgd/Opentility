@@ -2,8 +2,16 @@
 // public request. Configure them in hosting secrets, never in frontend files.
 const email=value=>typeof value==='string'&&value.length<=254&&/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/.test(value);
 const site='https://opentility.kamiliscool.com/';
+const uuid='[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}';
+const wixWebhook=new RegExp('^https://manage\\.wix\\.com/_api/webhook-trigger/report/'+uuid+'/'+uuid+'$');
 function config(env) {
   if (!email(env?.SUPPORT_EMAIL_TO)) return null;
+  if (env.SUPPORT_EMAIL_PROVIDER==='wix-webhook') {
+    // Treat the webhook address as a server secret. An exact URL allowlist also
+    // rejects credentials, redirects, query strings and normalization tricks.
+    const url=env.SUPPORT_EMAIL_WEBHOOK_URL;
+    return typeof url==='string'&&wixWebhook.exec(url)?.[0]===url?{provider:'wix-webhook',to:env.SUPPORT_EMAIL_TO,url}:null;
+  }
   if (env.SUPPORT_EMAIL_PROVIDER==='formsubmit') return {provider:'formsubmit',to:env.SUPPORT_EMAIL_TO,verified:env.SUPPORT_EMAIL_FORM_VERIFIED==='true'};
   if (env.SUPPORT_EMAIL_PROVIDER!=='resend' || !email(env.SUPPORT_EMAIL_FROM) ||
       typeof env.SUPPORT_EMAIL_API_KEY!=='string' || !/^[A-Za-z0-9_-]{12,256}$/.test(env.SUPPORT_EMAIL_API_KEY)) return null;
@@ -11,7 +19,7 @@ function config(env) {
 }
 export function supportEmailEnabled(env) {
   const settings=config(env);
-  return !!settings && (settings.provider==='resend' || settings.verified);
+  return !!settings && (settings.provider!=='formsubmit' || settings.verified);
 }
 const line=value=>String(value).replace(/[\u0000-\u001f\u007f]/g,' ');
 function formFailure(value) {
@@ -43,6 +51,27 @@ async function formSubmit(settings,fields,timeoutMs=25000) {
     return formFailure({reason:timedOut?'timeout':'network',...(!timedOut&&code?{code}:{})});
   } finally {clearTimeout(timeout);}
 }
+async function forwardToWix(settings,fields) {
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+  try {
+    const response=await fetch(settings.url,{
+      method:'POST',redirect:'manual',signal:controller.signal,
+      headers:{'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify(fields),
+    });
+    if (!response.ok) {
+      console.error('Opentility support Wix webhook failed',{reason:'http',status:response.status});
+      return {delivery:'failed'};
+    }
+    // Wix acknowledges receipt of the automation event, not email acceptance
+    // or inbox delivery. The caller persists this distinct state without retry.
+    return {delivery:'queued',deliveryState:'forwarded'};
+  } catch(error) {
+    const timedOut=controller.signal.aborted||['AbortError','TimeoutError'].includes(error?.name);
+    console.error('Opentility support Wix webhook failed',{reason:timedOut?'timeout':'network'});
+    return {delivery:'unknown'};
+  } finally {clearTimeout(timeout);}
+}
 // Setup-only action. This export is intentionally not mounted on a public route.
 // Run once, have the owner click the activation email, then set VERIFIED=true.
 // Ordinary support submissions NEVER trigger activation emails while unverified.
@@ -71,6 +100,15 @@ export async function sendSupportEmail(ticket,env) {
   const details=[];
   for (const field of ['appVersion','platform','keyboard','firmware']) {
     if (typeof ticket.diagnostics?.[field]==='string') details.push(field+': '+line(ticket.diagnostics[field]).slice(0,field==='keyboard'?100:64));
+  }
+  if (settings.provider==='wix-webhook') {
+    // Recipient selection is pinned to the configured contact inside Wix, not
+    // supplied by this payload. Do not send arbitrary ticket fields or secrets.
+    return forwardToWix(settings,{
+      ticket:ticket.ticket,category:ticket.category,subject:line(ticket.subject),
+      message:ticket.message,replyEmail:ticket.replyEmail||'',
+      diagnosticsText:details.join('\n'),managerUrl:site,
+    });
   }
   const text=['Opentility support request '+ticket.ticket,'Category: '+ticket.category,
     'Reply email: '+(ticket.replyEmail||'Not provided'),'',ticket.message,

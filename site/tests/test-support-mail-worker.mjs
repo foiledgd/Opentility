@@ -9,16 +9,18 @@ const testTicket={ticket:'ab'.repeat(16),category:'bug',subject:'Worker test mes
 const providers={
   formsubmit:{SUPPORT_EMAIL_PROVIDER:'formsubmit',SUPPORT_EMAIL_TO:'owner@example.com',SUPPORT_EMAIL_FORM_VERIFIED:'true'},
   resend:{SUPPORT_EMAIL_PROVIDER:'resend',SUPPORT_EMAIL_TO:'owner@example.com',SUPPORT_EMAIL_FROM:'support@example.com',SUPPORT_EMAIL_API_KEY:'re_test_for_local_unit_tests_only'},
+  'wix-webhook':{SUPPORT_EMAIL_PROVIDER:'wix-webhook',SUPPORT_EMAIL_TO:'owner@example.com',SUPPORT_EMAIL_WEBHOOK_URL:'https://manage.wix.com/_api/webhook-trigger/report/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'},
 };
 const script=moduleSource+'\nconst testTicket='+JSON.stringify(testTicket)+';\nconst providers='+JSON.stringify(providers)+`;\nexport default {async fetch(request) {
   const query=new URL(request.url).searchParams;
   const env={...providers[query.get('provider')||'formsubmit']};
   if (query.has('unverified')) env.SUPPORT_EMAIL_FORM_VERIFIED='false';
+  if (query.has('badWebhook')) env.SUPPORT_EMAIL_WEBHOOK_URL='https://untrusted.example/';
   const value=await sendSupportEmail(testTicket,env);
   return Response.json(value);
 }};`;
 
-test('Support mail runs in Workerd for both providers with bounded, fixed requests',async()=>{
+test('Support mail runs in Workerd for every provider with bounded, fixed requests',async()=>{
   const calls=[];
   const worker=new Miniflare({modules:true,compatibilityDate:'2026-05-15',compatibilityFlags:['nodejs_compat'],script,log:new Log(LogLevel.NONE),
     outboundService:async request=>{
@@ -28,11 +30,11 @@ test('Support mail runs in Workerd for both providers with bounded, fixed reques
     },
   });
   try {
-    for (const provider of ['formsubmit','resend']) {
+    for (const provider of ['formsubmit','resend','wix-webhook']) {
       const result=await worker.dispatchFetch('http://localhost/support-test?provider='+provider);
-      assert.deepEqual(await result.json(),{delivery:'emailed'});
+      assert.deepEqual(await result.json(),provider==='wix-webhook'?{delivery:'queued',deliveryState:'forwarded'}:{delivery:'emailed'});
     }
-    assert.equal(calls.length,2);
+    assert.equal(calls.length,3);
     assert.equal(calls[0].url,'https://formsubmit.co/ajax/owner%40example.com');
     assert.equal(calls[0].method,'POST');
     assert.equal(calls[0].headers['content-type'],'application/json');
@@ -45,9 +47,16 @@ test('Support mail runs in Workerd for both providers with bounded, fixed reques
     assert.equal(calls[1].url,'https://api.resend.com/emails');
     assert.deepEqual(calls[1].body.to,['owner@example.com']);
     assert.equal(calls[1].headers['idempotency-key'],'opentility-support/'+testTicket.ticket);
+    assert.equal(calls[2].url,providers['wix-webhook'].SUPPORT_EMAIL_WEBHOOK_URL);
+    assert.deepEqual(calls[2].body,{ticket:testTicket.ticket,category:'bug',subject:testTicket.subject,message:testTicket.message,
+      replyEmail:'reply@example.net',diagnosticsText:'appVersion: 6.6.0',managerUrl:'https://opentility.kamiliscool.com/'});
+    assert.equal(calls[2].headers.authorization,undefined);
+    assert.doesNotMatch(JSON.stringify(calls[2].body),/owner@example|excluded|webhook-trigger/);
     const queued=await worker.dispatchFetch('http://localhost/support-test?provider=formsubmit&unverified=1');
     assert.deepEqual(await queued.json(),{delivery:'queued'});
-    assert.equal(calls.length,2);
+    const invalid=await worker.dispatchFetch('http://localhost/support-test?provider=wix-webhook&badWebhook=1');
+    assert.deepEqual(await invalid.json(),{delivery:'queued'});
+    assert.equal(calls.length,3);
   } finally {await worker.dispose();}
 });
 
@@ -61,13 +70,13 @@ test('Workerd mail adapters reject redirects and malformed responses without ret
     },
   });
   try {
-    for (const provider of ['formsubmit','resend']) {
+    for (const provider of ['formsubmit','resend','wix-webhook']) {
       responseStatus=302;responseBody='';
       const before=calls;
       assert.deepEqual(await (await worker.dispatchFetch('http://localhost/support-test?provider='+provider)).json(),{delivery:'failed'});
       assert.equal(calls,before+1);
       responseStatus=200;responseBody='<html>unexpected provider response</html>';
-      assert.deepEqual(await (await worker.dispatchFetch('http://localhost/support-test?provider='+provider)).json(),{delivery:'unknown'});
+      assert.deepEqual(await (await worker.dispatchFetch('http://localhost/support-test?provider='+provider)).json(),provider==='wix-webhook'?{delivery:'queued',deliveryState:'forwarded'}:{delivery:'unknown'});
       assert.equal(calls,before+2);
     }
   } finally {await worker.dispose();}
