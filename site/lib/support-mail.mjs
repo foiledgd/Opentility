@@ -22,7 +22,7 @@ function formFailure(value) {
   console.error('Opentility support FormSubmit failed',diagnostic);
   return {accepted:false,...diagnostic};
 }
-async function formSubmit(settings,fields,timeoutMs=12000) {
+async function formSubmit(settings,fields,timeoutMs=25000) {
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),timeoutMs);
   try {
     const response=await fetch('https://formsubmit.co/ajax/'+encodeURIComponent(settings.to),{
@@ -81,7 +81,9 @@ export async function sendSupportEmail(ticket,env) {
     // each ticket before invoking this once, and never retries unknown delivery.
     const result=await formSubmit(settings,{name:'Opentility Support',ticket:ticket.ticket,
       _subject:'[Opentility] '+line(ticket.subject),message:text,...(ticket.replyEmail?{email:ticket.replyEmail}:{})});
-    return {delivery:!result.accepted?'failed':result.activation?'queued':'emailed'};
+    // A lost/late response does not prove rejection: the provider may already
+    // have accepted the email. Keep that outcome distinct and never resend it.
+    return {delivery:!result.accepted?(['timeout','network','unexpected-response'].includes(result.reason)?'unknown':'failed'):result.activation?'queued':'emailed'};
   }
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
   try {
@@ -93,11 +95,11 @@ export async function sendSupportEmail(ticket,env) {
     });
     if (!response.ok) return {delivery:'failed'};
     const result=await response.json();
-    if (typeof result?.id!=='string' || !/^[a-zA-Z0-9-]{10,128}$/.test(result.id)) return {delivery:'failed'};
+    if (typeof result?.id!=='string' || !/^[a-zA-Z0-9-]{10,128}$/.test(result.id)) return {delivery:'unknown'};
     return {delivery:'emailed'};
   } catch {
     // A timeout may follow provider acceptance. Persist the unknown outcome;
     // the manager inbox retains the ticket and no automatic resend occurs.
-    return {delivery:'failed'};
+    return {delivery:'unknown'};
   } finally {clearTimeout(timeout);}
 }

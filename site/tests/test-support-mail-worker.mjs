@@ -67,7 +67,7 @@ test('Workerd mail adapters reject redirects and malformed responses without ret
       assert.deepEqual(await (await worker.dispatchFetch('http://localhost/support-test?provider='+provider)).json(),{delivery:'failed'});
       assert.equal(calls,before+1);
       responseStatus=200;responseBody='<html>unexpected provider response</html>';
-      assert.deepEqual(await (await worker.dispatchFetch('http://localhost/support-test?provider='+provider)).json(),{delivery:'failed'});
+      assert.deepEqual(await (await worker.dispatchFetch('http://localhost/support-test?provider='+provider)).json(),{delivery:'unknown'});
       assert.equal(calls,before+2);
     }
   } finally {await worker.dispose();}
