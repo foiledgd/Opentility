@@ -45,7 +45,8 @@ const support = (() => {
   function checkReceipt(value,requestId) {
     if (!value || value.ticket!==requestId || !/^[a-f0-9]{32}$/.test(value.ticket) ||
         !['emailed','queued','failed'].includes(value.delivery) || typeof value.duplicate!=='boolean' ||
-        (value.deliveryState!==undefined&&!['pending','accepted','failed','unconfigured','unknown'].includes(value.deliveryState)))
+        (value.deliveryState!==undefined&&!['pending','accepted','failed','unconfigured','unknown'].includes(value.deliveryState)) ||
+        (value.notificationState!==undefined&&(value.notificationState!=='forwarded'||value.delivery!=='queued'||value.deliveryState!=='unknown')))
       throw Error('Could not confirm your request. Retry to check this message.');
     return value;
   }
@@ -94,6 +95,8 @@ const support = (() => {
   }
   function deliveryMessage(result) {
     const state=deliveryState(result);
+    if(result.notificationState==='forwarded'&&result.delivery==='queued'&&state==='unknown')
+      return 'Saved to the support inbox. Email notification queued. Delivery is not confirmed.';
     if(state==='accepted')return 'Saved to the support inbox. The email provider accepted the notification.';
     if(state==='pending')return 'Saved to the support inbox. Email forwarding is pending; you can leave this page.';
     if(state==='failed')return 'Saved to the support inbox. The email notification could not be confirmed.';

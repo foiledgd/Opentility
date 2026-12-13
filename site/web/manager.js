@@ -25,7 +25,7 @@ const managerView=(()=>{
   function members(items){
     return items.map((p,i)=>'<article class="mg-row"><div class="mg-row-main"><div class="mg-row-title"><strong>'+escape(by(p))+'</strong>'+(p.protected?chip('Manager'):'')+(p.banned?chip('Banned','warning'):chip('Active'))+'</div><p>'+escape(p.presets||0)+' shared presets · Joined '+escape(date(p.created))+'</p>'+(p.reason?'<p class="mg-reason">'+escape(p.reason)+'</p>':'')+'</div><div class="mg-row-actions">'+button(p.banned?'Unban':'Ban',p.banned?'unban':'ban','data-index="'+i+'"'+(p.protected?' disabled title="Manager account"':''),p.banned?'':'mg-danger')+'</div></article>').join('');
   }
-  const delivery=value=>({emailed:'Email sent',queued:'Email pending',sent:'Email sent',pending:'Email pending',failed:'Email failed',unconfigured:'Email not configured',disabled:'Email not configured'})[value]||'In support inbox';
+  const delivery=value=>({emailed:'Email sent',queued:'Email pending',forwarded:'Email queued',sent:'Email sent',pending:'Email pending',failed:'Email failed',unconfigured:'Email not configured',disabled:'Email not configured'})[value]||'In support inbox';
   function tickets(items){
     return items.map((p,i)=>'<article class="mg-row"><div class="mg-row-main"><div class="mg-row-title"><strong>'+escape(p.subject)+'</strong>'+chip(p.status==='closed'?'Closed':'Open')+'</div><p>'+escape(p.category)+' · '+escape(date(p.created))+' · '+escape(delivery(p.delivery))+'</p></div><div class="mg-row-actions">'+button('Read request','ticket','data-index="'+i+'"')+'</div></article>').join('');
   }
