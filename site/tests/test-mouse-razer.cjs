@@ -125,3 +125,13 @@ test('abort stops connection and rejected open eventually closes without leaking
 test('closing cancels waiting work, is idempotent, and reconnect can acquire released ownership',async()=>{
   const {api}=setup(),d=fake(),s=await api.connect(d);await assert.rejects(api.connect(d),/already open/);await s.close();await s.close();const second=await api.connect(d);assert.equal(second.connected,true);await second.close();
 });
+
+test('Razer exposes exact static zones and never advertises host effects for persistent commands',async()=>{
+  const {api}=setup(),d=fake(),s=await api.connect(d);
+  assert.deepEqual(plain(s.capabilities.lighting.zones),[{id:1,name:'Wheel'},{id:4,name:'Logo'}]);assert.equal(s.capabilities.lighting.hostEffects,false);
+  const before=d.brightness.get(1);await s.write({lighting:{color:'#123456',brightness:40,zones:[4]}});
+  assert.ok(d.writes.every(packet=>packet[9]===4));assert.equal(d.brightness.get(1),before);
+  assert.equal(s.state.lighting.zones.find(zone=>zone.id===4).color,'#123456');assert.equal(s.state.lighting.zones.find(zone=>zone.id===1).color,null);
+  for(const zones of [[],[2],[4,4],['4']])await assert.rejects(s.write({lighting:{color:'#123456',brightness:50,zones}}));
+  await s.close();
+});

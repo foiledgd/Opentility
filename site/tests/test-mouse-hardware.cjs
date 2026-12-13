@@ -118,3 +118,23 @@ test('Razer routing uses verified descriptors and never falls back after a devic
   await assert.rejects(api.connect({verifiedRazer:true}),/checksum/);
   assert.equal(calls.length,before);
 });
+
+test('LampArray exposes programmable lamp IDs and writes only selected lamps with snapshotted IDs',async()=>{
+  const {api,raw,calls}=setup();raw.lights=[{id:0,rgb:true},{id:1,rgb:false},{id:2,rgb:true}];raw.minimumUpdateInterval=320;
+  const s=await api.connect({lamp:true});assert.deepEqual(plain(s.capabilities.lighting.zones),[{id:0,name:'Lamp 1'},{id:2,name:'Lamp 3'}]);assert.equal(s.capabilities.lighting.minFrameIntervalMs,320);
+  for(const zones of [[],[1],[2,2],['2']])await assert.rejects(s.write({lighting:{color:'#abcdef',brightness:50,zones}}));
+  const desired={lighting:{color:'#123456',brightness:40,zones:[2]}},job=s.write(desired);desired.lighting.zones[0]=0;await job;
+  assert.deepEqual(plain(calls.at(-1)),[18,52,86,40,[2]]);
+  await s.write({lighting:{color:'#aabbcc',brightness:80,zones:[0]}});assert.equal(s.state.lighting.zones.find(zone=>zone.id===2).color,'#123456');
+  const snapshot=s.state;snapshot.lighting.zones[0].color='#ffffff';assert.equal(s.state.lighting.zones[0].color,'#aabbcc');await s.close();
+});
+test('LampArray checkpoints restore previously sent frames or autonomous mode without claiming readback',async()=>{
+  const {api,raw,calls}=setup();raw.lights=[{id:0,rgb:true},{id:1,rgb:true}];
+  raw.reset=async()=>{calls.push('reset');raw.active=false;};raw.setFrame=async frame=>{calls.push(['frame',plain([...frame])]);raw.active=true;};
+  const s=await api.connect({lamp:true}),original=await s.captureLighting();assert.equal(s.capabilities.lighting.checkpoint,true);
+  await s.write({lighting:{color:'#123456',brightness:100,zones:[0]}});const previous=await s.captureLighting();
+  await s.write({lighting:{color:'#ffffff',brightness:100,zones:[1]}});await s.restoreLighting(previous);
+  assert.deepEqual(calls.at(-1),['frame',[[0,[18,52,86]]]]);assert.equal(s.state.lighting.verified,false);
+  await s.restoreLighting(original);assert.equal(calls.at(-1),'reset');assert.equal(s.state.lighting,null);
+  await assert.rejects(s.restoreLighting({}),/another connection/);await s.close();
+});

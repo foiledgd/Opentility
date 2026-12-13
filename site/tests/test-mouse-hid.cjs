@@ -491,3 +491,27 @@ test('malformed unified battery level masks remain unknown instead of being labe
   const {api}=setup(),d=fakeReceiver({slots:[{slot:1,wpid:0x4082,unified:true,batteryCaps:[15,1],batteryData:[80,15,255,0]}]}),s=await api.connect(d);
   assert.equal(s.state.battery,null);assert.equal(s.state.batteryLevel,null);assert.equal(s.state.batteryStatus,'unknown');await s.close();
 });
+
+test('verified lighting zones can be edited independently with strict snapshot validation',async()=>{
+  const {api}=setup(),d=fake({rgb:true}),s=await api.connect(d),original=structuredClone(d.colors);
+  assert.deepEqual(plain(s.capabilities.lighting.zones),[{id:0,name:'Zone 1'},{id:1,name:'Zone 2'}]);assert.equal(s.capabilities.lighting.hostEffects,true);
+  for(const ids of [[],[2],[0,0],['0']])await assert.rejects(s.write({dpi:1200,lighting:{color:'#123456',brightness:50,zones:ids}}));
+  assert.deepEqual(d.writes,[]);
+  const changes={lighting:{color:'#123456',brightness:50,zones:[1]}},job=s.write(changes);changes.lighting.zones[0]=0;
+  await job;assert.deepEqual(d.colors[0],original[0]);assert.deepEqual(d.colors[1].slice(0,5),[1,9,26,43,0]);
+  assert.equal(s.state.lighting.zones[1].color,'#123456');assert.equal(s.state.lighting.zones[0].mode,'device-effect');
+  const state=s.state;state.lighting.zones[1].color='#ffffff';assert.equal(s.state.lighting.zones[1].color,'#123456');await s.close();
+});
+test('lighting checkpoints capture real effects without writes and restore exact zones plus ownership',async()=>{
+  const {api}=setup(),d=fake({rgb:true}),s=await api.connect(d),original=structuredClone(d.colors),checkpoint=await s.captureLighting();
+  assert.equal(s.capabilities.lighting.checkpoint,true);assert.deepEqual(d.writes,[]);
+  await s.write({lighting:{color:'#abcdef',brightness:64,zones:[0]}});await s.restoreLighting(checkpoint);
+  assert.deepEqual(d.colors,original);assert.equal(d.control,0);assert.equal(s.state.lighting.zones[0].mode,'device-effect');await s.close();
+});
+test('a checkpoint cannot be used for another session or replacement receiver child',async()=>{
+  const {api}=setup(),d=fake({rgb:true}),a=await api.connect(d),token=await a.captureLighting();
+  const other=fake({rgb:true}),b=await api.connect(other);await assert.rejects(b.restoreLighting(token),/another connection/);assert.deepEqual(other.writes,[]);await a.close();
+  const receiver=fakeReceiver({slots:[{slot:1,wpid:0x4082,rgb:true}]}),s=await api.connect(receiver),checkpoint=await s.captureLighting();
+  await s.write({lighting:{color:'#ffffff',brightness:30}});const before=receiver.routedWrites.length;receiver.slots.get(1).unit=[1,3,5,7];
+  await assert.rejects(s.restoreLighting(checkpoint),/changed/);await assert.rejects(s.close());assert.equal(receiver.routedWrites.length,before);
+});
