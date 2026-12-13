@@ -23,7 +23,7 @@ const css = 'ui studio advanced macros lighting universal attackting presets lab
   .split(' ').map(name=> src(name+'.css')).join('\n');
 const stylePath = emit('styles','css',transformSync(css,{loader:'css',minify:true}).code);
 const assets = {
-  APP_VERSION:'7.1.0',
+  APP_VERSION:'7.1.1',
   MARK:read('public/favicon.svg').replace('#FFD45C','currentColor'),
   LICENSES:[src('credits.txt'),read('public/OFL.txt'),src('vendor/THREE-LICENSE.txt')].join('\n'),
 };
