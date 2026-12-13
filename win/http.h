@@ -75,6 +75,16 @@ static int route(X68Client *c, const char *page, int bytes) {
             session_ok(r)) return update_dispatch(c->fd,r);
         if (!strncmp(r,"POST /pad HTTP/1.1\r\n",sizeof("POST /pad HTTP/1.1\r\n")-1) &&
             session_ok(r)) return pad_dispatch(c->fd,r);
+        if (!strncmp(r,"GET /update-ready HTTP/1.1\r\n",sizeof("GET /update-ready HTTP/1.1\r\n")-1) &&
+            exact_header(r,"Sec-Fetch-Site","same-origin")) {
+            char body[80],head[800];
+            int n=snprintf(body,sizeof body,"{\"version\":\"%u.%u.%u\"}",
+                update_version[0],update_version[1],update_version[2]);
+            int len=snprintf(head,sizeof head,"HTTP/1.1 200 OK\r\n" EXTRA_HEADERS
+                "Content-Type: application/json\r\nContent-Length: %d\r\n\r\n%s",n,body);
+            if(n>0 && n<(int)sizeof body && len>0 && len<(int)sizeof head)send_bytes(c->fd,head,len);
+            return 0;
+        }
         if (!strncmp(r, "GET / HTTP/1.1\r\n", sizeof("GET / HTTP/1.1\r\n")-1)) {
             char head[768];
             int len = snprintf(head, sizeof head,
@@ -185,6 +195,7 @@ static int serve(SOCKET server, const char *page, int bytes) {
         }
         if (!live && seen && gp_mode()) gp_stop();
         if (!live && ha_count) ha_stop("off");
+        if (update_restart_pending) break;
         if (!live && now>=deadline) break;
         if (FD_ISSET(server,&reads)) accept_client(server,now);
     }

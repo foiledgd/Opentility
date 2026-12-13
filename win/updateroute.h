@@ -18,6 +18,7 @@ static int update_dispatch(SOCKET fd,const char *r){
     const char *status="invalid";
     UpdateRequest target;
     if(value && !strncmp(value,"status\r\n",8))status=update_action(NULL,&ok);
+    else if(value && !strncmp(value,"restart\r\n",9))status=update_restart(&ok);
     else if(value && update_proposal(value,update_version,&target))status=update_action(&target,&ok);
     char body[120],head[800];
     int n=snprintf(body,sizeof body,"{\"ok\":%s,\"status\":\"%s\"}",ok?"true":"false",status);
