@@ -11,6 +11,15 @@ const keyboardCapabilities = (() => {
     options: 'Keyboard options', switches: 'Switch type', rate: 'Polling rate',
   };
   function inspect(source, verified, snapshot, preview) {
+    if (source?.aula) {
+      const ready = !!source.aula.snapshot, caps = source.aula.capabilities || {};
+      const available = Object.fromEntries(Object.keys(titles).map(key => [key, ready && caps[key] === true]));
+      Object.assign(available, {travel: source.travelAvailable === true, quick: ready,
+        profiles: true, performance: ready && caps.rate === true, test: false,
+        universal: true, lab: true, gamepad: true});
+      return {available, mode: ready ? 'Onboard' : 'Digital', local: false, editing: ready,
+        reason: key => available[key] ? '' : 'This AULA controller did not verify support for ' + (titles[key] || 'this setting').toLowerCase() + '.'};
+    }
     const local = !source && !!preview;
     const editing = local || !!(source && verified && snapshot);
     const s = editing && snapshot ? snapshot : {};
@@ -106,7 +115,7 @@ const keyboardCapabilities = (() => {
   return { inspect, currentReport, button, show };
 })();
 action.capabilities = keyboardCapabilities.show;
-action['cap-home'] = () => navigate(supportedEditor() ? 'quick' : 'universal');
+action['cap-home'] = () => navigate(supportedEditor() || padSource()?.aula?.snapshot ? 'quick' : 'universal');
 function runDigital() {
   if (padSource()) return deviceDialog();
   chooseModel(catalogItems.findIndex(m => m.name === 'Other keyboard'));

@@ -1,3 +1,28 @@
+# Opentility 7.1.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Repo.zip)
+
+## AULA WIN keyboards
+
+WIN60 HE and WIN68 HE now have dedicated controls in both the web and Windows apps. Standard and Pro/Max controllers use separate drivers. Connect the keyboard to check its identity, protocol and readable settings before editing.
+
+| AULA WIN controller | Controls after a successful check |
+| --- | --- |
+| WIN60 / WIN68 Standard | Per-key actuation, Rapid Trigger, firmware RGB effects, colour, brightness and speed. |
+| WIN60 / WIN68 Pro and Max; WIN68 Ultra with the supported KB2 controller | Per-key actuation, Rapid Trigger, top and bottom dead zones, base/Fn standard-key remapping, and RGB effects, colour, brightness and speed. |
+
+Edits save live and are read back. KB2 also acknowledges its memory-save command. On KB2 1.0.7/1.0.8, custom colour is available in Static mode; animated colours follow the firmware. AULA polling changes, macros, Snap Tap, firmware flashing and calibration are not included; unsupported controls stay disabled. Physical keyboard writes and power-cycle persistence have not been tested here.
+
+The model picker includes WIN60 HE and WIN68 HE Standard, Pro and Max editions, plus WIN68 HE Ultra. Standard, Pro and Max have model-specific 2D tester layouts. The Ultra offline tester is approximate until its physical map is verified; a connected device's verified map takes precedence. Picking a model alone does not enable USB writes.
+
+The Standard adapter requires USB `2e3c:c365` and a recognized WIN60/WIN68 controller identity. The Pro/Max/Ultra adapter requires a supported `1ca2:1901–190b` interface, a recognized model, a valid 61/68-key matrix and KB2 protocol 1.0.7–1.0.9. Other controllers sold under the same model name, including Sayo-based editions, are not enabled by this adapter. See [AULA WIN support and limits](docs/aula-win.md).
+
+## Existing setup
+
+Install over the existing Windows app to keep local settings, profiles and accounts. Gamepad and software shortcuts remain Windows-app features. Mouse support, DPI stages, RGB studio, profile history, Windows game profiles, overlay and tray tools remain available. The Windows app and installer remain unsigned.
+
+---
+
 # Opentility 7.0.0
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Repo.zip)

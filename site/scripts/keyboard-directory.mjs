@@ -6,14 +6,15 @@ const src = name => readFileSync(new URL('../web/'+name+'.js',import.meta.url),'
 const ctx = { action:{}, document:{addEventListener(){}}, localStorage:{getItem:()=>null} };
 ctx.window=ctx;
 const data=runInNewContext([
-  ...['boards','attack-rgb','via-definitions','wooting','catalog'].map(src),
+  ...['aula-layouts','aula-standard','aula-pro','aula','boards','attack-rgb','via-definitions','wooting','catalog'].map(src),
   src('shell').split('function modelRows()')[0],
   ...['mainstream','budget','enthusiast','brands'].map(src),
   `catalogItems.filter(m=>m.name!=='Other keyboard').map(m=>{
     const boards=m.brand?[]:boardsFor(m.name);
     return {
       name:displayModel(m), brand:brandOf(m), layout:m.size, tier:modelTier(m),
-      onboardLight:boards.some(b=>AttackRGB.supports(b.id)),
+      onboardLight:boards.some(b=>AttackRGB.supports(b.id)) || !!window.AulaHID?.supportsName(m.name),
+      aula:!!window.AulaHID?.supportsName(m.name),
       edit:boards.filter(b=>b.writable).map(b=>b.id)
     }
   })`

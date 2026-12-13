@@ -1,10 +1,11 @@
-# Opentility 7.0.0
+# Opentility 7.1.0
 
 Multi-brand keyboard configurator and Windows virtual controller. Read [START-HERE.txt](START-HERE.txt) for operation, setup, keyboard backup, and recovery. The Windows app uses Chromium's WebHID implementation. All UI assets are local.
 
 ## Support
 
-- The general picker includes 405 models across 65 brands and a custom layout editor. Digital testing and software remapping work with ordinary key presses.
+- The general picker includes 412 models across 65 brands and a custom layout editor. Digital testing and software remapping work with ordinary key presses.
+- [AULA WIN keyboards](docs/aula-win.md) use separate Standard and Pro/Max adapters with checked USB descriptors, model identity and settings reads. Selecting a layout never authorizes hardware changes.
 - [VIA editing](VIA-HID.md) uses exact USB identifiers, a readable keymap and a verified protocol. The [index](VIA-DEFINITIONS.md) has 1,770 USB definitions, including 896 candidates for [RGB checks](VIA-LIGHTS.md). A user can also load a matching VIA JSON.
 - [Wooting analog](WOOTING.md) supports 11 families. [Wooting HE lighting](WOOTING-RGB.md) and [USB LampArray](LAMP-ARRAY.md) apply temporary colours when the lighting interface passes its own checks.
 - [Attack Shark lighting](ATTACK-RGB.md) and key travel are checked independently on 50 registered revisions. Five X68 HE and X68 Pro HE revisions can use the full editor. The three wired X68 HE variants also verify zero slot and rate values, repeated sensor precision reports and blank thresholds on inactive actions.
@@ -46,7 +47,7 @@ The browser and desktop builds each have a complete source tree. Shared feature 
 ## Publishing a Windows update
 
 1. Set FILEVERSION, PRODUCTVERSION, FileVersion and ProductVersion in `win/app.rc` to the new version. Use a zero fourth component for the numeric Windows fields. Rebuild the offline page, native app and installer.
-2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V7.0.0` or `v7.0.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
+2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V7.1.0` or `v7.1.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
 3. The startup check uses the fixed GitHub repository ID, with a repository-name fallback for a missing or moved endpoint. The update prompt checks only the latest stable release. Installation requires an exact asset name, matching download location, a GitHub SHA-256 digest and a matching Opentility x64 GUI executable. For other cases the prompt links to the release.
 4. Test the release on Windows from a previous updater-enabled installation. Verify the prompt and its cancellation path, then check replacement, the backup, restart, retained preferences and the displayed version after the window reloads. Exercise Restart now and manual-reopen recovery if the first restart fails. The v5.0 launcher has no updater.
 
@@ -93,7 +94,7 @@ The Windows update worker runs on request after the startup check. It uses WinHT
 - app/gear.js manages the 430 ms hold, settings preview and drop interaction. app/clonekey.js checks compatibility and stale state before sending one reversible edit through the normal queue. Dynamic Keystroke thresholds, macros, remaps, switch type and paired actions are protected.
 - app/presets.js imports selectable keyboard and controller presets from optional JSON files. It migrates previously edited presets and removes untouched v4 factory copies. An import does not write hardware.
 - app/padmath.js maps input into normalized controller reports. app/gamepad.js handles preview, presets and the controller session. app/pad3d.js draws the interactive controller.
-- win/launcher.c and win/http.h serve the embedded page on 127.0.0.1 port 56868. win/padroute.h accepts a limited set of local numeric controller commands with a per-launch token. Only the Chromium page uses WebHID. The launcher never takes arbitrary HID commands.
+- win/launcher.c and win/http.h serve the embedded page on 127.1.0.1 port 56868. win/padroute.h accepts a limited set of local numeric controller commands with a per-launch token. Only the Chromium page uses WebHID. The launcher never takes arbitrary HID commands.
 - win/gamepad.h creates the selected Xbox 360 or DualShock 4 target only on request. It converts the internal XInput-shaped report to the SDK's 10-byte DS4 report with neutral HAT 8, centred sticks and inverted Y axes. Digital mode samples assigned Windows virtual keys and F12. Analog mode sends normalized travel reports from the page. Stale analog reports return to neutral after 300 ms. A five-second watchdog, window closure and F12 stop controller output. Digital inputs can come from multiple keyboards. The app leaves ordinary keyboard input enabled.
 - Profiles and gamepad settings stay local unless the user exports or backs them up. Hardware restore points stay local.
 - app/changelog.js reads up to 30 public GitHub releases, escapes their notes and offers search and channel filters. Included notes remain available offline. It cannot supply executable download endpoints; installation stays in the native verified updater.

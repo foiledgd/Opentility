@@ -192,7 +192,7 @@ SOFTWARE.
   }
   const compatible = (device) => configurationUsage(device) !== 0;
   // Additional input-only adapters never enter the X68 feature transport.
-  const connectable = device => compatible(device) || !!window.WootingHID?.matches(device);
+  const connectable = device => compatible(device) || !!window.WootingHID?.matches(device) || !!window.AulaHID?.matches(device);
   function packet(header, data = [], sumAt = 7) {
     const b = new Uint8Array(64);
     b.set(header);
@@ -668,6 +668,7 @@ SOFTWARE.
       return '';
     }
     static async #open(device) {
+      if (window.AulaHID?.matches(device)) return window.AulaHID.open(device);
       if (window.WootingHID?.matches(device)) return window.WootingHID.open(device);
       const d = new X68Device(device);
       if (!device.opened) {
@@ -684,7 +685,7 @@ SOFTWARE.
     }
     static accepts(device) { return connectable(device); }
     static filters(extension = null) {
-      return [...registry.chooserFilters, ...(window.WootingHID?.filters || []), ...(extension?.filters || [])];
+      return [...registry.chooserFilters, ...(window.WootingHID?.filters || []), ...(window.AulaHID?.filters || []), ...(extension?.filters || [])];
     }
     static async choose(prepare = null, waitForChoice = null, extension = null, requested = null) {
       const issue = X68Device.usbIssue();

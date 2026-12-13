@@ -190,7 +190,7 @@ function sidebar() {
           'macros',
           'dead',
           'performance',
-          'test',
+          padSource()?.aula ? 'universal' : 'test',
           'lab',
         ]
           .map(item)
@@ -221,7 +221,7 @@ function top(s) {
     return;
   }
   const profile = active();
-  if (['gamepad', 'universal', 'lab'].includes(view) || (!supportedEditor() && !['remap','profiles'].includes(view))) {
+  if (padSource()?.aula || ['gamepad', 'universal', 'lab'].includes(view) || (!supportedEditor() && !['remap','profiles'].includes(view))) {
     $('#top').innerHTML =
       '<button id="profile" data-do="device"><span class="avatar">' +
       icon(view === 'gamepad' ? 'game' : 'keyboard', 25) +
@@ -594,6 +594,15 @@ function helpPage() {
 }
 function panels(s) {
   if (view === 'mouse') { mouseWorkspace.renderPanel(); return; }
+  if (padSource()?.aula && typeof aulaEditor !== 'undefined' && aulaEditor.handles(view, padSource())) {
+    $('#overview').hidden = true;
+    $('#hint').hidden = true;
+    $('#digital-bindings')?.remove();
+    $('#community-nav').replaceChildren();
+    $('#community-nav').hidden = true;
+    aulaEditor.mount(padSource(), view);
+    return;
+  }
   const selectable = ['quick', 'act', 'rapid', 'dead', 'performance'].includes(view);
   if (view==='rgb' && !supportedEditor() && hardwareTools.hasLighting(padSource())) {
     $('#overview').hidden=true;
