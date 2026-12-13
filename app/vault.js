@@ -1,5 +1,6 @@
-// Browser/desktop account cryptography. Nothing here performs I/O. Drop the
-// keys object on sign-out. No local or session storage is used for secrets.
+// Browser/desktop account cryptography. Passwords and access proofs never
+// enter browser storage. A remembered sign-in stores its encrypted vault and
+// a non-extractable Web Crypto key in origin-scoped IndexedDB for 30 days.
 const accountVault = (() => {
   const utf8 = new TextEncoder();
   const text = s => utf8.encode(s);
@@ -200,5 +201,75 @@ const accountVault = (() => {
     } catch {throw damaged();}
     finally {bytes?.fill(0);}
   }
-  return Object.freeze({lookup,create,derive,open,sign,seal,unseal});
+  const rememberedDays=30*24*60*60*1000;
+  const storageError=()=>Error('Could not remember this sign-in. Allow site storage to stay signed in after closing Opentility.');
+  let storageQueue=Promise.resolve();
+  function stored(operation,value) {
+    // Serialize writes and removal so a slower earlier save cannot undo logout.
+    const work=storageQueue.then(()=>new Promise((resolve,reject)=>{
+      let db,settled=false;
+      const finish=(error,result)=>{
+        if(settled)return;
+        settled=true;clearTimeout(timer);db?.close();
+        error?reject(storageError()):resolve(result);
+      };
+      const timer=setTimeout(()=>finish(true),4000);
+      try {
+        const opening=indexedDB.open('opentility-account',1);
+        opening.onupgradeneeded=()=>opening.result.createObjectStore('session');
+        opening.onerror=()=>finish(true);
+        opening.onblocked=()=>finish(true);
+        opening.onsuccess=()=>{
+          db=opening.result;
+          if(settled){db.close();return;}
+          db.onversionchange=()=>db.close();
+          try {
+            const transaction=db.transaction('session',operation==='get'?'readonly':'readwrite');
+            const store=transaction.objectStore('session');
+            const request=operation==='get'||(operation==='delete'&&value)?store.get('current'):
+              operation==='put'?store.put(value,'current'):store.delete('current');
+            if(operation==='delete'&&value)request.onsuccess=()=>{
+              const current=request.result;
+              if(current?.id===value.id && current?.key===value.key && current?.expires===value.expires)
+                store.delete('current');
+            };
+            transaction.oncomplete=()=>finish(false,request.result);
+            transaction.onerror=transaction.onabort=()=>finish(true);
+          } catch {finish(true);}
+        };
+      } catch {finish(true);}
+    }));
+    storageQueue=work.catch(()=>{});
+    return work;
+  }
+  async function remember(keys,handle) {
+    const previous=backups.get(keys);
+    if(!previous || typeof handle!=='string' || !/^@[a-z0-9_]{3,20}$/i.test(handle))throw invalid();
+    const expires=Date.now()+rememberedDays;
+    // The password, PBKDF proof and raw private/backup key bytes are absent.
+    // CryptoKey structured cloning preserves its non-extractable attribute.
+    await stored('put',{v:1,id:hex(random(16)),expires,handle,login:keys.login,key:keys.key,
+      salt:previous.salt,box:previous.box,wrap:previous.wrap});
+    return expires;
+  }
+  const forget=()=>stored('delete');
+  async function restore() {
+    const saved=await stored('get');
+    if(saved===undefined)return null;
+    try {
+      if(!saved || saved.v!==1 || !Number.isSafeInteger(saved.expires) ||
+          saved.expires<=Date.now() || saved.expires>Date.now()+rememberedDays+60000 ||
+          typeof saved.handle!=='string' || !/^@[a-z0-9_]{3,20}$/i.test(saved.handle) ||
+          saved.wrap?.type!=='secret' || saved.wrap.extractable!==false ||
+          saved.wrap.algorithm?.name!=='AES-GCM' || saved.wrap.algorithm.length!==256 ||
+          saved.wrap.usages?.length!==2 || !saved.wrap.usages.includes('decrypt') ||
+          !saved.wrap.usages.includes('encrypt'))throw invalid();
+      const keys=await open(saved,{login:saved.login,salt:saved.salt,wrap:saved.wrap});
+      return {keys,salt:saved.salt,handle:saved.handle,expires:saved.expires};
+    } catch {
+      await stored('delete',{id:saved?.id,key:saved?.key,expires:saved?.expires});
+      return null;
+    }
+  }
+  return Object.freeze({lookup,create,derive,open,sign,seal,unseal,remember,restore,forget});
 })();

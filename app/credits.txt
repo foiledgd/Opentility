@@ -1,4 +1,4 @@
-Opentility 6.4.1 • Independent keyboard and gamepad configurator
+Opentility 6.5.0 • Independent keyboard and gamepad configurator
 All keyboard names and marks belong to their owners. This independent app has no affiliation with the manufacturers.
 See WOOTING.md and docs/ for device protocols and keyboard sources.
 

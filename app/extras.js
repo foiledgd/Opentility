@@ -304,11 +304,12 @@
     }
     // Give the flash controller time to expose the new macro. Do not issue
     // any mapping that references it until the entire sequence is verified.
-    let lastError = null;
+    let lastError = null, observed = null;
     for (let attempt = 0; attempt < 6; attempt++) {
       await io.pause(400);
       try {
-        if (sameMacro(m, await readMacro(io, s, i))) return;
+        observed = await readMacro(io, s, i);
+        if (sameMacro(m, observed)) return;
       } catch (error) {
         if (error?.stale || ['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(error?.name))
           throw error;
@@ -317,8 +318,21 @@
         lastError = error;
       }
     }
-    throw new Error('Macro ' + (i + 1) + ' could not be verified. Assignment stopped.' +
+    const error = new Error('Macro ' + (i + 1) + ' could not be verified. Assignment stopped.' +
       (lastError ? ' ' + lastError.message : ''));
+    error.code = 'macro_verification_failed';
+    // Support details deliberately omit recorded keys, mouse actions and
+    // timings. They describe only the readback, never upload it anywhere.
+    error.macroVerification = {
+      slot: i, firmware: s.firmware,
+      format: readIndex(io, s, 1) === 1 ? 'block' : 'indexed',
+      readAddress: readIndex(io, s, i), writeAddress: 2 * i,
+      expectedEvents: m.events.length, expectedBytes: encodedLength(m),
+      observed: observed ? (observed.locked ? 'unsupported' : observed.events.length ? 'different' : 'empty') : 'unavailable',
+      observedEvents: observed && !observed.locked ? observed.events.length : null,
+      readError: lastError?.name || null,
+    };
+    throw error;
   }
   async function writeColors(io, s) {
     // Gen2 uses exactly 126 triples on the wire. Skip the last two unused

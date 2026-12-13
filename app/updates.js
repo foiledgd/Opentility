@@ -33,6 +33,7 @@ const updates = (() => {
     problem = false,
     updated = false;
   let installing = false,
+    restarting = false,
     timer = 0,
     pop = false,
     request = null,
@@ -53,7 +54,9 @@ const updates = (() => {
     return (
       '<button class="version" data-do="up-details" title="Opentility updates">Opentility ' +
       (updated
-        ? '· Reopen to finish'
+        ? restarting
+          ? '· Restarting…'
+          : '· Restart to finish'
         : release
           ? '· ' + pretty(release.tag) + ' available'
           : currentLabel) +
@@ -63,7 +66,9 @@ const updates = (() => {
   }
   function controls() {
     const text = updated
-      ? 'Reopen Opentility to use ' + pretty(release.tag) + '.'
+      ? restarting
+        ? 'Restarting Opentility…'
+        : 'Restart Opentility to use ' + pretty(release.tag) + '.'
       : checking
         ? 'Checking GitHub…'
         : installing
@@ -248,14 +253,14 @@ const updates = (() => {
       .join('');
   }
   function details() {
-    if (installing) return;
+    if (installing || restarting) return;
     if (!release) return check(true);
     pop = false;
     const native = desktopPad() && release.hash && !updated;
     const description = updated
-      ? 'Close Opentility and reopen the same EXE to start the new version.'
+      ? 'Restart Opentility to finish. Your profiles and settings are kept.'
       : native
-        ? 'Windows will ask for confirmation before downloading. Your settings stay on this PC.'
+        ? 'Windows will confirm the download. Opentility then restarts with your profiles and settings kept.'
         : 'Open the release on GitHub to download the update manually.';
     modal(
       updated ? 'Update installed' : 'New update available',
@@ -272,6 +277,7 @@ const updates = (() => {
         '</p><div class="dlgfoot">' +
         link(release.url, 'GitHub release', !native && !updated) +
         btn('cancel', updated ? 'Got it' : 'Later') +
+        (updated && desktopPad() ? btn('up-restart', 'Restart now', 'refresh', 'primary') : '') +
         (native ? btn('up-install', 'Update now', 'download', 'primary') : '') +
         '</div></section>',
     );
@@ -332,7 +338,58 @@ const updates = (() => {
     pending(false);
     repaint();
     details();
-    if (!updated) $('#up-status').textContent = problems[status] || problems.failed;
+    if (updated) await restart();
+    else $('#up-status').textContent = problems[status] || problems.failed;
+  }
+  async function restart() {
+    if (!updated || installing || restarting || !desktopPad()) return;
+    if (active()) {
+      $('#up-status').textContent = 'Finish pending edits and stop gamepad output before restarting.';
+      return;
+    }
+    restarting = true;
+    repaint();
+    pending(true, 'Restarting Opentility…');
+    let error = 'Update installed. Close this window and reopen Opentility to finish. Your settings are kept.';
+    try {
+      let status;
+      try { status = await bridge('restart'); } catch { status = 'unknown'; }
+      // The old server may close just after accepting restart but before its
+      // acknowledgement reaches the browser. Readiness can still prove success.
+      if (status !== 'restarting' && status !== 'unknown') {
+        error = status === 'busy'
+          ? 'Stop gamepad output and close other setup windows, then select Restart now.'
+          : 'Update installed, but restart could not start. Select Restart now or close and reopen Opentility.';
+      } else {
+        const target = parts(release.tag);
+        // The replacement launcher keeps this same browser window and origin.
+        // Its fresh native version is the readiness signal; never clear data or
+        // reload the old server while it is still shutting down.
+        const deadline = Date.now() + 25000;
+        while (Date.now() < deadline) {
+          try {
+            const response = await fetch('/update-ready', {
+              credentials: 'omit', cache: 'no-store', redirect: 'error',
+              signal: AbortSignal.timeout(1500),
+            });
+            const current = response.ok ? parts((await response.json()).version) : null;
+            if (current && current.every((n, i) => n === target[i])) {
+              // Release the UI busy guard before navigation; keyboard sync's
+              // beforeunload handler otherwise mistakes this for pending edits.
+              pending(false);
+              window.location.reload();
+              return;
+            }
+          } catch {}
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+      }
+    } catch {}
+    restarting = false;
+    pending(false);
+    repaint();
+    details();
+    $('#up-status').textContent = error;
   }
   window.addEventListener('beforeunload', (e) => {
     if (installing) {
@@ -355,6 +412,7 @@ const updates = (() => {
     if (enabled) check();
   };
   action['up-install'] = install;
+  action['up-restart'] = restart;
   action['up-details'] = details;
   action['up-check'] = () => check(true);
   function start() {

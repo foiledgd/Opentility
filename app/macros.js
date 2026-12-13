@@ -101,22 +101,92 @@ function macroChanges(a, b) {
 function macNamesKey() {
   return 'x68.macronames.' + (current === 'device' ? 'board-' + dev?.deviceId : current);
 }
-function macDraftsKey() {
+function macDraftsKey(profile = current) {
   return 'opentility.macro-drafts.v1.' +
-    (current === 'device' ? 'board-' + dev?.deviceId + '-' + base.firmware : current);
+    (profile === 'device' ? 'board-' + dev?.deviceId + '-' + base.firmware : profile);
 }
-function macDrafts() {
+function macDrafts(key = macDraftsKey()) {
   try {
-    const saved = JSON.parse(localStorage.getItem(macDraftsKey()) || '{}');
+    const saved = JSON.parse(localStorage.getItem(key) || '{}');
     return sanitizeMacros(saved);
   } catch { return {}; }
 }
-function macKeepDraft(slot, record) {
-  const saved = macDrafts();
+function macKeepDraft(slot, record, key = macDraftsKey()) {
+  const saved = macDrafts(key);
   saved[slot] = macNormal(record);
   // Save before entering the live USB queue. Reading the keyboard resets the
   // onboard patch, but must never discard a user's unconfirmed sequence.
-  localStorage.setItem(macDraftsKey(), JSON.stringify(saved));
+  localStorage.setItem(key, JSON.stringify(saved));
+}
+function macSyncFailure(error, target) {
+  const details = error?.macroVerification;
+  const match = /\bMacro ([1-8]) could not be verified\b/.exec(error?.message || '');
+  const slot = Number.isInteger(details?.slot) ? details.slot : match ? +match[1] - 1 : -1;
+  if (slot < 0 || slot > 7) return null;
+  let record;
+  try {
+    // Another edit can arrive while the first USB save is in flight. Preserve
+    // the latest local sequence, never replace it with the failed older send.
+    record = macNormal(active().patch.macros?.[slot] || target?.macros?.[slot]);
+  } catch { return null; }
+  const key = macDraftsKey();
+  try { macKeepDraft(slot, record, key); } catch { /* The dialog reports whether it was kept. */ }
+  return { slot, record, key, details: details ? clone(details) : null };
+}
+function macFailureRecovery() {
+  if (!failedMacro) return '';
+  const { slot, record, key, details } = failedMacro;
+  const kept = eq(macDrafts(key)[slot], record);
+  const compatible = dev?.macroReadFormat === 'indexed';
+  const currentFormat = dev?.macroReadFormat === 'block' ? 'Compatibility' : 'Standard';
+  let diagnostic = '';
+  if (details) {
+    const observed = { empty: 'An empty slot', different: details.observedEvents + ' events that did not match',
+      unsupported: 'An unsupported sequence', unavailable: 'No readable reply' }[details.observed] || 'No matching reply';
+    diagnostic = '<details><summary>Readback details</summary><p>Firmware: ' + esc(details.firmware) +
+      ' · Read format: ' + esc(details.format === 'block' ? 'Compatibility' : 'Standard') +
+      '</p><p>Expected: ' + esc(details.expectedEvents) + ' events · ' + esc(details.expectedBytes) +
+      ' bytes. Returned: ' + esc(observed) + '.</p><p>Write address: ' + esc(details.writeAddress) +
+      ' · Read address: ' + esc(details.readAddress) +
+      (details.readError ? ' · USB read error: ' + esc(details.readError) : '') + '</p></details>';
+  }
+  return '<p>' + (kept ? esc(macLabel(slot)) + ' is saved as a local draft. It has not been confirmed on the keyboard.' :
+    'The sequence is still in the editor, but a local draft could not be saved. Keep this window open and enable local storage before re-reading.') +
+    '</p><p>' + (compatible ? 'Try Compatibility readback. This only reads the keyboard; it does not resend or assign the macro.' :
+      'Check the USB cable and close other keyboard apps, then read the keyboard again.') +
+    (dev?.macroReadFormat ? ' Current read format: ' + currentFormat + '.' : '') +
+    '</p><p>' + (kept ? 'Macro drafts and local profiles are kept. ' : '') +
+    'Other pending onboard edits will be reloaded only after a safe local copy is available.</p>' +
+    diagnostic + '<div class="dlgfoot">' + btn('cancel', 'Keep editing draft') +
+    macBtn('recover-read', 'Read keyboard', 'refresh', compatible ? '' : 'primary') +
+    (compatible ? macBtn('recover-compat', 'Try Compatibility', '', 'primary') : '') + '</div>';
+}
+async function macRecover(kind) {
+  if (!failedMacro || !dev) return false;
+  const recovery = failedMacro;
+  try {
+    macKeepDraft(recovery.slot, recovery.record, recovery.key);
+    macKeepDraft(recovery.slot, recovery.record, macDraftsKey('device'));
+  } catch {
+    explain('Macro draft could not be saved', 'Enable local storage before re-reading. Your sequence is still in the editor and no keyboard read was started.');
+    return false;
+  }
+  macSlot = recovery.slot;
+  const ok = kind === 'compat' ? await macSetReadFormat('block') : await macReloadMacros(d => d.read());
+  if (!ok) return false;
+  view = 'macros';
+  page = 'keyboard';
+  macSlot = recovery.slot;
+  const actual = base.macros?.[macSlot];
+  const matchesDraft = eq(actual, recovery.record);
+  render();
+  modal(matchesDraft ? 'Macro read successfully' : 'Macro draft ready to restore',
+    '<p>' + (matchesDraft ? 'The keyboard returned the complete ' + esc(macLabel(macSlot)) +
+      ' sequence. Review it before assigning a trigger.' :
+      esc(macLabel(macSlot)) + ' is still saved locally. The keyboard returned a different sequence; restore the draft to retry saving.') +
+    '</p><div class="dlgfoot">' + macBtn('reviewmacro', 'Review macro', '', matchesDraft ? 'primary' : '') +
+    (!matchesDraft ? macBtn('retrydraft', 'Restore draft', 'undo', 'primary', !actual || actual.locked) : '') + '</div>');
+  return true;
 }
 function macForgetDraft(slot) {
   const saved = macDrafts();
@@ -137,19 +207,26 @@ function macDraftNotice(s, saved) {
 function macReadFormatControl() {
   return dev?.macroReadFormat
     ? '<div class="mac-options">' + macBtn('readformat',
-      'Read format: ' + (dev.macroReadFormat === 'block' ? 'X68 compatibility' : 'Standard')) + '</div>'
+      'Read format: ' + (dev.macroReadFormat === 'block' ? 'Compatibility' : 'Standard')) + '</div>'
     : '';
 }
 function macReadFormatDialog() {
   if (!dev?.macroReadFormat) return;
   modal('V504 macro read format',
     '<p>If a macro cannot be verified, try compatibility readback. This rereads the keyboard without writing.</p>' +
-    '<p>This only reads the keyboard. Local profiles and macro drafts are kept; pending onboard edits are discarded. Reconnecting starts with Standard again.</p>' +
+    '<p>This only reads the keyboard. Local profiles and macro drafts are kept; pending onboard edits are discarded. The choice is remembered for this keyboard model and firmware.</p>' +
     '<div class="dlgfoot">' + macBtn('format-indexed', 'Standard') +
-    macBtn('format-block', 'X68 compatibility', '', 'primary') + '</div>');
+    macBtn('format-block', 'Compatibility', '', 'primary') + '</div>');
 }
 async function macSetReadFormat(format) {
   if (!dev?.macroReadFormat || !['indexed', 'block'].includes(format)) return false;
+  const ok = await macReloadMacros(d => d.setMacroReadFormat(format));
+  if (ok && dev?.macroReadFormatRemembered === false && typeof toast === 'function')
+    toast('Read format changed', 'Local storage is unavailable, so this choice could not be remembered.');
+  return ok;
+}
+async function macReloadMacros(read) {
+  if (!dev) return false;
   if (busy || syncing()) {
     explain('Keyboard is busy', 'Wait for the current keyboard operation to finish before changing the read format.');
     return false;
@@ -163,8 +240,9 @@ async function macSetReadFormat(format) {
   const d = dev, slot = macSlot;
   pending(true, 'Reading every macro slot…');
   try {
-    const fresh = await d.setMacroReadFormat(format);
+    const fresh = await read(d);
     if (dev !== d) return false;
+    if (fresh.macros?.length !== 8) throw Error('The keyboard did not return all macro slots.');
     base = fresh;
     syncReset();
     current = 'device';
@@ -487,6 +565,7 @@ function macCommit(record, { end = false } = {}) {
   let clean;
   try {
     clean = macNormal(record);
+    state({ ...active().patch, macros: { ...active().patch.macros, [macSlot]: clean } });
   } catch (err) {
     explain('Check your sequence', err.message);
     render();
@@ -499,9 +578,18 @@ function macCommit(record, { end = false } = {}) {
     return false;
   }
   const previous = $('#mac-steps')?.scrollTop || 0;
-  edit((p) => {
-    (p.macros ??= {})[macSlot] = clean;
-  });
+  if (failedSync) {
+    // A paused USB queue must not prevent correction of the protected local
+    // draft. This stays local until the user reads the keyboard and retries.
+    const old = checkpoint();
+    (active().patch.macros ??= {})[macSlot] = clean;
+    if (failedMacro?.slot === macSlot && failedMacro.key === macDraftsKey())
+      failedMacro.record = clone(clean);
+    remember(old);
+    render();
+  } else edit((p) => {
+      (p.macros ??= {})[macSlot] = clean;
+    });
   const list = $('#mac-steps');
   if (list) list.scrollTop = end ? list.scrollHeight : previous;
   return eq(active().patch.macros?.[macSlot], clean);
@@ -691,6 +779,14 @@ function macInt(t) {
 }
 function macActionClick(op) {
   const [kind, n, id] = op.split('-');
+  if (kind === 'recover') return macRecover(n);
+  if (kind === 'reviewmacro') { dlg.close(); view = 'macros'; page = 'keyboard'; render(); return; }
+  if (kind === 'retrydraft') {
+    dlg.close();
+    const record = macDrafts()[macSlot];
+    if (record) macCommit(record, { end: true });
+    return;
+  }
   if (kind === 'readformat') return macReadFormatDialog();
   if (kind === 'format') return macSetReadFormat(n);
   const s = state();
@@ -811,7 +907,8 @@ function macActionClick(op) {
 }
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-macro]');
-  if (view !== 'macros' || busy || !target || target.disabled) return;
+  if (busy || !target || target.disabled) return;
+  if (view !== 'macros' && !['recover-read', 'recover-compat', 'reviewmacro', 'retrydraft'].includes(target.dataset.macro)) return;
   macActionClick(target.dataset.macro);
 });
 document.addEventListener('change', (e) => {
