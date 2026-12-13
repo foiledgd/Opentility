@@ -95,7 +95,7 @@ const { mountPad3D, updatePad3D } = (() => {
     canvas.className = 'pad-3d-canvas';
     canvas.setAttribute(
       'aria-label',
-      '3D Xbox controller. Drag to rotate or move a stick. Click a button to assign a key. Use the controls in Gamepad Mapping for keyboard access.',
+      '3D controller preview. Drag to rotate or move a stick. Click a button to assign a key. Use the controls in Gamepad Mapping for keyboard access.',
     );
     const tip = document.createElement('div');
     tip.className = 'pad-3d-tip';
@@ -314,7 +314,7 @@ const { mountPad3D, updatePad3D } = (() => {
       }
       const n = PadMath.codes.indexOf(k);
       const rect = canvas.getBoundingClientRect();
-      tip.textContent = PadMath.names[n] + ' · ' + (padKeyName(padCfg().binds[n]) || '—');
+      tip.textContent = PadMath.name(n,padCfg()) + ' · ' + (padKeyName(padCfg().binds[n]) || '—');
       tip.hidden = false;
       const side = tip.offsetWidth / 2 + 3;
       tip.style.left = Math.min(rect.width - side, Math.max(side, e.clientX - rect.left)) + 'px';

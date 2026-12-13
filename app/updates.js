@@ -1,5 +1,12 @@
 // Only the public release metadata is read on launch. Installation is an
 // explicit, separate action handled by the authenticated Windows bridge.
+// This module is desktop-only. The browser bundle contains no GitHub endpoint.
+function desktopReleaseHistoryEndpoints() {
+  return [
+    'https://opentility.kamiliscool.com/api/releases',
+    'https://api.github.com/repositories/1494181793/releases?per_page=30',
+  ];
+}
 const updates = (() => {
   // The repository ID survives a rename. Keep it aligned with the repository
   // pinned by the native download verifier; never accept an endpoint from data.
@@ -52,7 +59,7 @@ const updates = (() => {
     '</a>';
   function badge() {
     return (
-      '<button class="version" data-do="up-details" title="Opentility updates">Opentility ' +
+      '<button class="version" data-do="up-details" title="' + appDisplayName() + ' updates">' + appDisplayName() + ' ' +
       (updated
         ? restarting
           ? '· Restarting…'

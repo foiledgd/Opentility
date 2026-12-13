@@ -648,7 +648,8 @@ function advancedPanel(s) {
         ? advDks(s, advWorking(s))
         : advSingle(s);
   return `<article class="wide adv-card"><div class="adv-tabs" role="group" aria-label="Advanced actions">${tabs}</div>
- ${t.tab === 7 ? advPairList(s) : ''}${editor}<div id="adv-warning" role="status">${esc(t.warning || advProblem(s))}</div>${advAssignments(s)}</article>`;
+ ${t.tab === 7 ? advPairList(s) : ''}${editor}<div id="adv-warning" role="status">${esc(t.warning || advProblem(s))}</div>${advAssignments(s)}</article>` +
+    (typeof advancedPresets === 'undefined' ? '' : advancedPresets.card());
 }
 // The tester predicts last-input priority from normal keyboard events. Demo
 // and pointer inputs stay entirely within the app and cannot trigger writes.
