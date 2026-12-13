@@ -1,8 +1,8 @@
 # Opentility web app
 
-Keyboard and mouse testing, customizable profiles, compatible device settings, community presets and optional accounts. The same editor runs in the [web app](https://opentility.kamiliscool.com/) and the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
+Keyboard and mouse testing, customizable profiles, compatible device settings, community presets and optional accounts. The [web app](https://opentility.kamiliscool.com/) provides hardware editing and input testing. Gamepad and software shortcuts are exclusive to the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
 
-[Website](https://kamiliscool.com/) · [Windows 6.7.0](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Repo.zip)
+[Website](https://kamiliscool.com/) · [Windows 6.8.0](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Repo.zip)
 
 ## Run locally
 
@@ -18,13 +18,13 @@ Open the localhost URL printed by the server. The development server and build r
 
 The editor works without accounts or a database connection. Accounts and community presets require the local D1 schema described below. USB pairing needs desktop Chrome or Edge and a secure context such as localhost or HTTPS. **Use any keyboard** tests ordinary keys without USB pairing.
 
-**Mouse** provides button, wheel and movement testing, customizable local profiles and a sensitivity calculator for any brand. Windows adds reviewed middle/side-button software mappings. Direct DPI/polling writes require a recognized wired HID++ mouse and successful capability reads; RGB requires a standard USB LampArray mouse interface. Brand selection is profile metadata, not evidence of hardware support. See `MOUSE-PROTOCOLS.md`, `MOUSE-LIGHTING.md` and `desktop/MOUSE-REMAPPING.md` for protocol and software-output limits.
+**Mouse** provides button, wheel and movement testing, customizable local profiles and a sensitivity calculator for any brand. Windows adds reviewed middle/side-button software mappings. Open **Mouse → Customize → Device settings** for actual DPI, polling-rate and RGB controls. Each control requires a supported interface and successful capability reads; the separate sensitivity calculator does not program hardware. Selected wired Logitech HID++ and five exact wired Razer revisions expose DPI and polling controls; Logitech mice with verified HID++ `0x8070` zones, standard LampArray and those Razer revisions expose RGB controls. Logitech static RGB is read back, brightness scales the RGB values, and the app restores the prior lighting effect and control mode when disconnecting. Browser-protected interfaces remain inaccessible. Brand selection is profile metadata, not evidence of hardware support. See `MOUSE-PROTOCOLS.md`, `MOUSE-RAZER.md`, `MOUSE-LIGHTING.md` and `desktop/MOUSE-REMAPPING.md` for protocol and software-output limits.
 
 ## Source map
 
 | Path | Purpose |
 | --- | --- |
-| `web/` | Browser editor, verified hardware interfaces, layouts, lighting, Snap Tap pairs and gamepad preview. |
+| `web/` | Browser editor, verified hardware interfaces, layouts, lighting, input tests and Snap Tap pairs. |
 | `app/` | Page routes, account, preset and support endpoints, sitemap and robots rules. |
 | `lib/` | Accounts, presets, moderation, private support, email adapters, validation and public guides. |
 | `db/`, `drizzle/` | D1 schema and ordered SQL migrations. |
@@ -71,7 +71,7 @@ The project uses Vinext, a Cloudflare Worker and the `DB` D1 binding declared in
 
 Accounts use Opentility usernames and passwords; the editor remains available to guests. Sign-in is remembered for 30 days in each browser or Windows app profile using an encrypted vault and a non-extractable Web Crypto key in IndexedDB. Sign out removes the remembered sign-in. The client encrypts backups before upload. Public community posts exclude macros, key assignments and USB identifiers. Keep test accounts and fixture data separate from real accounts.
 
-For Windows game output from the web, **Gamepad → Open Windows helper** opens the local Windows app. Xbox 360 needs 6.4.0 or newer; PS4 (DualShock 4) needs 6.7.0 or newer. The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See `desktop/WEB-GAMEPAD.md` in this checkout, or [WEB-GAMEPAD.md](../WEB-GAMEPAD.md) in the complete source ZIP.
+Gamepad output and software shortcuts are Windows-app features. The web build has no gamepad page, helper connection or software-action editor. Existing controller maps and software bindings remain in portable backups so users can move them into the Windows app. Browser key testing, layout editing, supported onboard assignments and device settings remain available.
 
 
 ## Support and management
