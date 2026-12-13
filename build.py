@@ -18,7 +18,7 @@ for key,value in {
     'VIEWER':viewer,
     'ICON':b64('win/mark.svg'),
     'CSS':join('ui.css','studio.css','advanced.css','macros.css','lighting.css','universal.css','attackting.css','presets.css','pad3d.css','lab.css','gradient.css','transfer.css','gear.css','community.css','updates.css','motion.css','capabilities.css','remap.css','picker.css','brands.css','via-lights.css','via-editor.css','hardware.css','accounts.css','manager.css','support.css','advanced-presets.css','changelog.css','mouse.css').replace('@@FONT@@',b64('app/nunito.woff2')),
-    'DEVICE':join('boards.js','extras.js','wooting.js','attack-rgb.js','lamp-array.js','wooting-rgb.js','via-hid.js','device.js','mouse-core.js','mouse-hid.js','mouse-hardware.js'),
+    'DEVICE':join('boards.js','extras.js','wooting.js','attack-rgb.js','lamp-array.js','wooting-rgb.js','via-hid.js','device.js','mouse-core.js','mouse-hid.js','mouse-razer.js','mouse-hardware.js'),
     'ASSETS':assets+source('app/assets.js'),
     'MODEL':source('app/model.js'),
     'UI':source('app/views.js'),

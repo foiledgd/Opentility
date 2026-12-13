@@ -1,8 +1,8 @@
 # Opentility
 
-Test your keyboard and mouse, save custom profiles, edit supported device settings or turn key presses into gamepad input. Opentility works in desktop Chrome and Edge and as a Windows x64 app.
+Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.7.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.8.0](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
@@ -10,15 +10,19 @@ On Windows, run the installer and open **Opentility** from Start. Setup installs
 
 ## Mouse workspace
 
-Open **Mouse** in the left rail. Test ordinary mouse buttons, scrolling and movement without USB pairing. Create named profiles with a brand, model, button labels, shape and accent colour. The sensitivity calculator uses your entered DPI; its result does not change the mouse. Profile selection never grants hardware access.
+Open **Mouse** in the left rail. Test ordinary mouse buttons, scrolling and movement without USB pairing. Create named profiles with a brand, model, button labels, shape and accent colour. Open **Customize → Device settings** for actual DPI, polling-rate and RGB controls after connecting a supported mouse. The separate sensitivity calculator uses your entered DPI; its result does not change the mouse. Profile selection never grants hardware access.
 
 | Mouse feature | Availability |
 | --- | --- |
 | Button, wheel and movement tester | Any mouse whose events reach the app. Extra proprietary buttons may not appear as standard buttons. |
 | Local profiles and sensitivity calculator | Any brand, including custom and unlisted mice. Profiles can be exported, imported and included in encrypted backups. |
 | Middle and side-button remapping | Windows app, after reviewing and starting software mappings. Applies across connected mice; F12 stops output. |
-| DPI and polling settings | Selected wired Logitech HID++ interfaces after protocol and capability checks, with readback after each write. These are active settings; onboard flash persistence is not claimed. |
-| RGB colour and brightness | Mice exposing a verified standard USB LampArray interface. Lighting is host-controlled for the connected session. |
+| DPI and polling settings | Selected wired Logitech HID++ mice and five exact wired Razer revisions, after protocol and capability checks. Changes are read back. Logitech active settings do not promise onboard flash persistence; Razer settings may persist. |
+| RGB colour and brightness | Logitech mice exposing verified HID++ `0x8070` zones, standard USB LampArray interfaces and the five Razer revisions below. Logitech static RGB is read back; brightness scales RGB values. Razer brightness is read back, while colour has a protocol acknowledgement. LampArray lighting is host-controlled while connected. |
+
+Logitech lighting uses temporary app control. Disconnecting in the app restores the original zone effects and control mode; a failed restore is reported. These checks use simulated protocol fixtures and still require physical hardware testing.
+
+Razer candidates are DeathAdder Elite (`1532:005c`), Lancehead Tournament Edition (`0060`), Basilisk (`0064`), DeathAdder V2 (`0084`) and DeathAdder V2 Mini (`008c`). They require an accessible vendor configuration interface; browser-protected mouse/keyboard collections stay unavailable. Polling choices are 125, 500 and 1000 Hz, with model-specific DPI limits. See [Razer protocol limits](MOUSE-RAZER.md).
 
 The brand list is for organizing profiles. A mouse having RGB, a high polling rate or manufacturer software does not by itself make those settings accessible to Opentility. Unsupported hardware controls stay unavailable. The tester reports browser event frequency, **not measured USB polling rate**. Physical device testing is still required for each hardware revision.
 
@@ -29,7 +33,7 @@ The brand list is for organizing profiles. A mouse having RGB, a high polling ra
 3. Wait for the check. Pairing reads settings. Opentility enables controls that the connected device can verify and greys out unavailable ones. For Wooting analog input, press a key when prompted.
 4. Open **RGB Settings** for supported lighting. A matching VIA keyboard opens its own editor with a layer selector and a lighting check. Onboard edits save automatically. Wait for confirmation before unplugging.
 
-**No USB connection?** Choose **Use any keyboard** for digital key testing, Input Lab and software remaps. A keyboard can have RGB controlled by Fn shortcuts or manufacturer software even if the browser cannot access it.
+**No USB connection?** Choose **Use any keyboard** for digital key testing and Input Lab. Software remaps are available in the Windows app. A keyboard can have RGB controlled by Fn shortcuts or manufacturer software even if the browser cannot access it.
 
 ## Optional accounts
 
@@ -59,12 +63,12 @@ The Windows app keeps its own local settings. See [upgrading on Windows](win/UPG
 
 | Interface | Available after a successful check |
 | --- | --- |
-| Any keyboard | Digital key testing, Input Lab, editable layouts and local binding previews. These tools need no USB pairing. |
+| Any keyboard | Digital key testing, Input Lab and editable layouts without USB pairing. Local software binding previews are available in the Windows app. |
 | [VIA keyboard](VIA-HID.md) | Read layers, download the original keymap, change a standard assignment, undo or restore a key. [Lighting](VIA-LIGHTS.md) depends on the firmware and matching definition. |
 | [USB LampArray](LAMP-ARRAY.md) | Select programmable RGB lamps and apply solid colours or gradients. **Restore device lighting** or disconnect to resume the keyboard’s own effects. |
 | [Wooting](WOOTING.md) | Read-only analog depth on 11 families. Selected HE models expose separate [session lighting](WOOTING-RGB.md). |
 | [Attack Shark](ATTACK-RGB.md) | Main backlight checks on 50 revisions. Five X68 HE and X68 Pro HE revisions can also edit actuation, Rapid Trigger, Snappy Tappy, keymaps and per-key colours. Travel is checked separately. |
-| Windows app or [web gamepad helper](WEB-GAMEPAD.md) | Virtual Xbox 360 or PS4 (DualShock 4) output after explicit activation. The Windows app also supports reviewed system-wide software actions. |
+| Windows app only | Virtual Xbox 360 or PS4 (DualShock 4) output after explicit activation, plus reviewed system-wide keyboard and mouse shortcuts. Gamepad and software shortcut controls are absent from the web app. |
 
 The [VIA compatibility list](VIA-Compatibility.csv) includes 1,770 [USB definitions](VIA-DEFINITIONS.md). Of those, 896 describe standard RGB controls. These counts identify candidates for a device check. Firmware and USB mode determine what works on a particular keyboard.
 
@@ -78,7 +82,7 @@ The [VIA compatibility list](VIA-Compatibility.csv) includes 1,770 [USB definiti
 
 - **Add custom** creates a named keyboard. In **Key Tester → Edit layout**, change labels or key codes, hide keys and add missing keys.
 - **Import VIA** previews an unrotated VIA or QMK definition. Pair it with a matching keymap for labels and live highlighting. Use **Edit VIA** for changes to the keyboard itself.
-- **Remap** supports drag-and-drop bindings, recorded shortcuts, symbols and emoji. **Try in app** previews changes. **Global Remap** shares assignments between linked local profiles.
+- In the Windows app, **Remap** supports drag-and-drop bindings, recorded shortcuts, symbols and emoji. **Try in app** previews changes. **Global Remap** shares assignments between linked local profiles. The web app retains verified onboard key editing and layout editing.
 - On Windows, review bindings and choose **Start actions** to enable shortcuts, mouse movement, scrolling, Discord hotkeys or OBS controls. **F12** stops output. [Setup and limits](win/REMAPPING.md)
 
 Model references cover [mainstream brands](docs/mainstream.md), [enthusiast boards](docs/enthusiast.md), [budget brands](docs/budget.md) and [Attack Shark models](Catalog-sources.md). See the [compatibility table](Compatibility.csv) and [protocol notes](Protocol-notes.txt) for revision details.
@@ -95,9 +99,9 @@ Select a pair to tune it, choose **Update pair** after replacing its keys, or re
 
 Lighting controls follow the connected keyboard’s capabilities. Change supported effects, brightness and colours; paint individual keys when the firmware exposes them. A preview alone does not change the keyboard.
 
-Rotate the 3D controller and assign keyboard keys to buttons, sticks and triggers. Use the Windows app directly, or connect the web app to its local Windows helper for game output. A browser alone can preview inputs but cannot create a system controller. [Web gamepad setup](WEB-GAMEPAD.md)
+In the Windows app, rotate the 3D controller and assign keyboard keys to buttons, sticks and triggers. Gamepad controls and output are desktop-only from 6.8. The web app keeps existing gamepad data in backups so it can be transferred to Windows. [Windows gamepad setup](WEB-GAMEPAD.md)
 
-Choose **Controller output → Xbox 360** or **PS4 · DualShock 4**. PS4 output needs the 6.6 Windows helper and supports standard buttons, sticks and triggers. PS5/DualSense is disabled because the included driver cannot create one. The licensed Xbox-shaped model remains the control preview.
+Choose **Controller output → Xbox 360** or **PS4 · DualShock 4**. PS4 output supports standard buttons, sticks and triggers. PS5/DualSense is disabled because the included driver cannot create one. The licensed Xbox-shaped model remains the control preview.
 
 ![Interactive 3D controller with sticks, triggers and keyboard bindings](docs/screenshots/gamepad.png)
 

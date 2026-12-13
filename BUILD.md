@@ -1,4 +1,4 @@
-# Opentility 6.7.0
+# Opentility 6.8.0
 
 Multi-brand keyboard configurator and Windows virtual controller. Read [START-HERE.txt](START-HERE.txt) for operation, setup, keyboard backup, and recovery. The Windows app uses Chromium's WebHID implementation. All UI assets are local.
 
@@ -41,12 +41,12 @@ The public editor runs at [opentility.kamiliscool.com](https://opentility.kamili
 
 Use Node 22.13+ in `site/`: run `npm run install:ci`, `npm run build`, then `node --test tests/*.cjs tests/*.mjs`. See [web setup](site/README.md) for local development and database setup. The web source uses Vinext and a Cloudflare Worker with D1. It contains no production database or account credentials.
 
-The browser and desktop builds each have a complete source tree. Shared feature modules in `app/` and `site/web/` must stay in sync. The web build has separate browser boot, gallery routing, static asset loading and a local Windows gamepad connection. It omits the Windows launcher, OBS socket and update service. The offline page uses assets embedded by `build.py`. A new version needs both the Windows resource and the version constant in `site/scripts/build-browser.mjs` updated.
+The browser and desktop builds each have a complete source tree. Shared feature modules in `app/` and `site/web/` must stay in sync. The web build has separate browser boot, gallery routing and static asset loading. It omits gamepad and software-shortcut interfaces, the Windows launcher, OBS socket and update service. Existing gamepad and shortcut data remains portable in backups. Onboard hardware assignments remain available after device verification. The offline page uses assets embedded by `build.py`. A new version needs both the Windows resource and the version constant in `site/scripts/build-browser.mjs` updated.
 
 ## Publishing a Windows update
 
 1. Set FILEVERSION, PRODUCTVERSION, FileVersion and ProductVersion in `win/app.rc` to the new version. Use a zero fourth component for the numeric Windows fields. Rebuild the offline page, native app and installer.
-2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V6.7.0` or `v6.7.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
+2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V6.8.0` or `v6.8.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
 3. The startup check uses the fixed GitHub repository ID, with a repository-name fallback for a missing or moved endpoint. The update prompt checks only the latest stable release. Installation requires an exact asset name, matching download location, a GitHub SHA-256 digest and a matching Opentility x64 GUI executable. For other cases the prompt links to the release.
 4. Test the release on Windows from a previous updater-enabled installation. Verify the prompt and its cancellation path, then check replacement, the backup, restart, retained preferences and the displayed version after the window reloads. Exercise Restart now and manual-reopen recovery if the first restart fails. The v5.0 launcher has no updater.
 
@@ -110,13 +110,11 @@ Analog gamepad mode includes an optional deeper-key rule for opposing sticks and
 
 `app/advanced.js` manages symmetric, disjoint pairs in the existing per-key `advanced` profile field. Adding, updating or removing one pair preserves the others. Each key can have one partner; reserved keys and conflicting advanced actions remain protected. The active-pair preview evaluates each pair independently from focused keyboard events. Previewing never writes to a device. Native settings still pass through the normal compatibility check, live-save queue, readback verification and undo path.
 
-## Web gamepad connection
+## Desktop-only controller and software features
 
-The browser opens the existing loopback Windows app only on a user click. `site/web/web-pad-bridge.js` and `app/web-bridge.js` exchange a bounded digital mapping and session commands using exact origin, window and random session checks. The Windows helper requires session approval before output can start. The native session token stays in the local app, and controller status becomes active only after native confirmation. See [web gamepad setup](WEB-GAMEPAD.md).
+From 6.8, the published web editor excludes the gamepad page, helper connection and software-shortcut controls. Keep platform-specific navigation and action guards separate from the shared hardware editor. Restoring an old browser launch page must return to a supported web page. Existing gamepad maps and software bindings stay in backup formats for migration to the Windows app; importing them never starts output.
 
-The helper samples digital keys on Windows while the game has focus. It does not stream keyboard events to the website. Browser analog input remains a preview; analog game output uses the Windows app directly. Stop, F12, disconnection and connection expiry release output. The loopback API remains restricted to the local app.
-
-Protocol version 1 retains Xbox start commands 1 and 2. DS4 uses 9 and 10; reports keep the same internal format. The 6.6 helper advertises `x360` and `ds4`, and both clients check the confirmed controller before showing active output. Older helpers continue to support Xbox but cannot accept PS4 selection. Per-run ownership also protects DS4 starts, reports and stops. The controller choice passes through local import/export and encrypted backup validation.
+The Windows app retains its 3D gamepad, Xbox 360/DS4 output and reviewed keyboard/mouse software actions. Legacy bridge source remains for compatibility, but the current web build does not expose a helper session. The native token and controller commands remain restricted to the local app. See [Windows gamepad setup](WEB-GAMEPAD.md).
 
 ## Keyboard and gamepad rendering
 
