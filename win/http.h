@@ -66,14 +66,18 @@ static int exact_header(const char *data, const char *name, const char *value) {
 #include "updateroute.h"
 #include "hostactions.h"
 #include "mouseactions.h"
+#include "workspace-native.h"
 
 static int route(X68Client *c, const char *page, int bytes) {
     const char *r = c->buffer;
     if (exact_header(r, "Host", X68_HOST)) {
+        if (!strncmp(r,"POST /workspace HTTP/1.1\r\n",sizeof("POST /workspace HTTP/1.1\r\n")-1) &&
+            session_ok(r)) return workspace_dispatch(c->fd,r);
         if (!strncmp(r,"POST /mouse-actions HTTP/1.1\r\n",sizeof("POST /mouse-actions HTTP/1.1\r\n")-1) &&
-            session_ok(r)) return ma_dispatch(c->fd,r);
+            session_ok(r)) return workspace_start_blocked(r)?workspace_pause_response(c->fd):ma_dispatch(c->fd,r);
         if (!strncmp(r,"POST /actions HTTP/1.1\r\n",sizeof("POST /actions HTTP/1.1\r\n")-1) &&
             session_ok(r)) {
+            if(workspace_start_blocked(r))return workspace_pause_response(c->fd);
             if(ma_stop())return ha_dispatch(c->fd,r);
             /* Never start keyboard remaps while a failed mouse-thread stop
                could still have an input edge pending. Reopen the app. */
@@ -85,7 +89,7 @@ static int route(X68Client *c, const char *page, int bytes) {
         if (!strncmp(r,"POST /update HTTP/1.1\r\n",sizeof("POST /update HTTP/1.1\r\n")-1) &&
             session_ok(r)) { ma_stop(); return update_dispatch(c->fd,r); }
         if (!strncmp(r,"POST /pad HTTP/1.1\r\n",sizeof("POST /pad HTTP/1.1\r\n")-1) &&
-            session_ok(r)) return pad_dispatch(c->fd,r);
+            session_ok(r)) return workspace_start_blocked(r)?workspace_pause_response(c->fd):pad_dispatch(c->fd,r);
         if (!strncmp(r,"GET /update-ready HTTP/1.1\r\n",sizeof("GET /update-ready HTTP/1.1\r\n")-1) &&
             exact_header(r,"Sec-Fetch-Site","same-origin")) {
             char body[80],head[800];
@@ -164,7 +168,7 @@ static int serve(SOCKET server, const char *page, int bytes) {
         int active=gp_mode()!=0 || ha_count || ma_active();
         if(active && !timer) timer=timeBeginPeriod(1)==TIMERR_NOERROR;
         if(!active && timer){timeEndPeriod(1);timer=0;}
-        struct timeval timeout = {0,active ? 5000:400000};
+        struct timeval timeout = {0,active ? 5000:workspace_ui_active()?16000:400000};
         if (select((int)top+1,&reads,NULL,NULL,&timeout)==SOCKET_ERROR) break;
         uint64_t now=ticks();
         int live=0;
@@ -191,8 +195,8 @@ static int serve(SOCKET server, const char *page, int bytes) {
                     continue;
                 }
             }
-            if (now-c->last >= (c->stream && (gp_mode()==2 || ha_count || ma_active()) ? 1300u:5000u)) {
-                if (!c->stream || !send_text(c->fd,(gp_mode()==2 || ha_count || ma_active())?"event: padpulse\ndata: 1\n\n":": keep\n\n")) {
+            if (now-c->last >= (c->stream && (gp_mode()==2 || ha_count || ma_active() || workspace_pulse()) ? 1300u:5000u)) {
+                if (!c->stream || !send_text(c->fd,(gp_mode()==2 || ha_count || ma_active() || workspace_pulse())?"event: padpulse\ndata: 1\n\n":": keep\n\n")) {
                     finish_client(c);
                     continue;
                 }
@@ -207,11 +211,14 @@ static int serve(SOCKET server, const char *page, int bytes) {
         if (!live && seen && gp_mode()) gp_stop();
         if (!live && ha_count) ha_stop("off");
         if (!live) ma_stop();
+        workspace_tick(now,live || !seen);
+        if (workspace_quit) break;
         if (update_restart_pending) break;
         if (!live && now>=deadline) break;
         if (FD_ISSET(server,&reads)) accept_client(server,now);
     }
     ma_stop();
+    workspace_shutdown();
     for (int i=0;i<MAX_CLIENTS;i++) if (clients[i].fd!=INVALID_SOCKET) finish_client(&clients[i]);
     if (timer) timeEndPeriod(1);
     return seen;

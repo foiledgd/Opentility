@@ -25,7 +25,7 @@ function fixture(controller) {
   });
   const api=vm.runInContext(math+';'+source+';({startPad,stopPad,padSession})',context);
   if(controller)vm.runInContext("pcPads.maps[0].controller='ds4'",context);
-  return {api,sent,wrongController(){wrongController=true;},hold(){holdStart=true;},release(){holdStart=false;pendingStart();},failStop(){failStop=true;},allowStop(){failStop=false;}};
+  return {api,sent,context,wrongController(){wrongController=true;},hold(){holdStart=true;},release(){holdStart=false;pendingStart();},failStop(){failStop=true;},allowStop(){failStop=false;}};
 }
 test('PS4 uses a distinct native command and requires matching controller acknowledgement',async()=>{
   const f=fixture('ds4');await f.api.startPad();
@@ -51,4 +51,19 @@ test('a new run rotates owner even after an unconfirmed stop, isolating late sto
   const starts=f.sent.filter(x=>x.op.startsWith('2,'));assert.equal(starts.length,2);assert.notEqual(starts[1].owner,first);
   assert.equal(f.sent.find(x=>x.op==='0').owner,first);
   await f.api.stopPad();
+});
+
+test('resume gate cancels a pending controller start',async()=>{
+  const f=fixture();let finish;
+  f.context.window.DesktopWorkspace={resumeManualOutput:()=>new Promise(resolve=>finish=resolve)};
+  const start=f.api.startPad();await flush();assert.equal(f.sent.length,0);
+  const stop=f.api.stopPad();finish();await start;await stop;
+  assert.equal(f.api.padSession.active,0);
+  assert.equal(f.sent.some(x=>x.op.startsWith('2,')),false);
+});
+
+test('controller settings are rechecked after delayed manual resume',async()=>{
+  const f=fixture();let finish;f.context.window.DesktopWorkspace={resumeManualOutput:()=>new Promise(resolve=>finish=resolve)};
+  const start=f.api.startPad();await flush();vm.runInContext("pcPads.maps[0].controller='ds4'",f.context);finish();await start;await flush();
+  assert.equal(f.sent.some(x=>/^(2|10),/.test(x.op)),false);assert.match(f.api.padSession.error,/settings changed/);
 });

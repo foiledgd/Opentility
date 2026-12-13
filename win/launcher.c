@@ -139,6 +139,7 @@ static int run(HINSTANCE instance,int resume) {
     /* A verified update resumes the local server for the existing app window.
        Its readiness polling reloads that window with the new session. */
     int opened=resume || launch();
+    if(opened)workspace_initialize(instance);
     int ready=opened && serve(server,page,bytes);
     ha_stop("off");
     ma_shutdown();

@@ -124,7 +124,7 @@ leaves RGB unavailable. The adapter does not infer support from the mouse name.
 Discovery is read only. Applying RGB first captures all original zone effects and
 LED ownership, then claims software LED control only if necessary. It writes the
 reported fixed-effect index, RGB bytes, zero ramp and zero remaining parameters
-to every supported zone. The long report's persistence byte stays zero. This does
+to the selected reported zones (all zones by default). The long report's persistence byte stays zero. This does
 not change onboard-profile mode or write flash. Brightness scales the RGB channels;
 it is not a separate hardware brightness register. Every changed zone and LED
 ownership are read back before success is reported.
@@ -138,6 +138,12 @@ but a browser or operating system can stop USB work before it completes. Use
 Disconnect before closing; if lighting remains under software control, reconnect
 or power-cycle the mouse. These RGB edits are temporary and are not saved in
 onboard flash.
+
+Per-zone edits accept only unique zone IDs reported by discovery. Private
+connection-bound checkpoints capture actual effect payloads and ownership for
+reversible host effects; restoring a checkpoint repeats receiver identity checks
+and verifies every restored zone. RGB studio effects are described in
+[MOUSE-LIGHTING.md](MOUSE-LIGHTING.md).
 
 Protocol and ID sources:
 

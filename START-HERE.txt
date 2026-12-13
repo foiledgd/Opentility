@@ -1,4 +1,4 @@
-OPENTILITY 6.9.1
+OPENTILITY 7.0.0
 Keyboard editor for desktop browsers and Windows x64
 Virtual gamepad output for Windows x64
 
@@ -17,11 +17,11 @@ to manage past Community posts. Approve USB access on the new site.
 WINDOWS APP
 
 Download the Windows installer:
-https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Setup.exe
+https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe
 
 1. Close older Opentility windows and other keyboard configurators.
    Export a backup in Settings > Transfer settings if you want a copy.
-2. Run Opentility-6.9.1-Setup.exe. Setup installs for your Windows account
+2. Run Opentility-7.0.0-Setup.exe. Setup installs for your Windows account
    in %LOCALAPPDATA%\Programs\Opentility, adds a Start menu shortcut
    and an uninstaller, and offers a desktop shortcut.
 3. Open Opentility from Start. Use the same Windows account and browser
@@ -40,6 +40,25 @@ https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Setup.exe
 To remove the installed app, use Windows Settings > Apps > Opentility >
 Uninstall. This leaves your browser profiles and saved settings in place.
 The portable Opentility.exe remains available in GitHub Releases.
+
+NEW IN 7.0
+
+Windows: Settings > Windows tools opens Game profiles and the optional input
+  overlay. Review the exact game executable and mouse settings before enabling
+  automatic switching. Re-enable after restarting. The tray quick panel can
+  choose profiles and supported DPI stages, show the app, pause output or exit.
+  F12 stops software output and game-profile automation. Keep the app running.
+
+Web and Windows: Mouse > Customize saves 2–8 DPI stages per local profile.
+  Applying one requires a connected mouse that verifies the requested DPI.
+  Mouse Lab shows recent timing and re-press observations, not hardware faults.
+  RGB studio offers colours, reported zones and palettes. Breathe, Colour cycle
+  and keyboard sync appear only on compatible temporary lighting interfaces.
+  Start effects explicitly; use Stop and restore to return previous lighting.
+
+Settings > Profile history > Browse history compares local keyboard and mouse
+  versions. Restore copy adds an unselected profile without changing hardware.
+  History is bounded and local; keep exports or encrypted backups for recovery.
 
 OPTIONAL ACCOUNTS
 
@@ -206,7 +225,7 @@ UPDATES
   close Opentility, move the newer EXE aside and rename the backup to
   Opentility.exe.
 • If an update cannot finish, download and run the Windows installer:
-  https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Setup.exe
+  https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe
 • Keyboard editing works offline. GitHub provides app updates.
   The Community preset service handles public posts and reactions.
 

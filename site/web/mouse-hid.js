@@ -64,10 +64,10 @@
     check(!signal?.aborted,'Mouse check cancelled.');
     owned.add(device);
     let ended=false, pending=null, softwareId=0, queue=Promise.resolve(), notified=false, cleanup=false;
-    let lightingTouched=false, originalControl=null, originalZones=[], zones=[], desiredLighting=null;
+    let lightingTouched=false, originalControl=null, originalZones=[], zones=[], desiredLighting=new Map();
     const state = {dpi:null,polling:null,battery:null};
     const capabilities = {dpi:null,polling:null,battery:false,lighting:null,buttons:null};
-    const features = {};
+    const features = {}, lightingCheckpoints=new WeakMap();
     let opening, closing, lastSend=Promise.resolve();
     let deviceIndex=0xff, probing=false, selected=null, endpointInvalidated=false, cancelSelection=null;
     let deviceName=known[device.productId] || 'Logitech LIGHTSPEED mouse';
@@ -306,7 +306,7 @@
       check(p[0]<0xff,'The mouse returned an invalid feature index.');
       return p[0]||0;
     }
-    const snapshot = () => ({...state,...(state.lighting?{lighting:{...state.lighting}}:{})});
+    const snapshot = () => ({...state,...(state.lighting?{lighting:{...state.lighting,zones:state.lighting.zones.map(zone=>({...zone}))}}:{})});
     function supportedDpi(value) {
       const c=capabilities.dpi;
       return c && uint(value,c.min,c.max) && (c.values ? c.values.includes(value) : (value-c.min)%c.step===0);
@@ -418,13 +418,17 @@
       for(const zone of zones) values.push(await zoneState(zone));
       const control=await request(features.lighting,0x70);
       check(control[0]===0 || control[0]===1,'The mouse returned invalid lighting ownership.');
-      const staticAll=values.every((bytes,i)=>bytes[0]===zones[i].fixed && bytes[4]===0);
-      const rgb=values[0].slice(1,4),uniform=values.every(bytes=>bytes.slice(1,4).every((v,i)=>v===rgb[i]));
-      const desired=desiredLighting && staticAll && uniform && scaledRGB(desiredLighting).every((v,i)=>v===rgb[i]);
-      state.lighting={mode:staticAll?'static':'device-effect',
-        color:staticAll && uniform ? (desired?desiredLighting.color:rgbHex(rgb)):null,
-        brightness:desired?desiredLighting.brightness:100,verified:true,active:control[0]===1,
-        brightnessMethod:'rgb-scale',mixed:staticAll && !uniform};
+      const zoneStates=values.map((bytes,i)=>{
+        const fixed=bytes[0]===zones[i].fixed && bytes[4]===0,rgb=bytes.slice(1,4),desired=desiredLighting.get(zones[i].index);
+        const matches=desired && fixed && scaledRGB(desired).every((v,c)=>v===rgb[c]);
+        return {id:zones[i].index,mode:fixed?'static':'device-effect',color:fixed?(matches?desired.color:rgbHex(rgb)):null,
+          brightness:matches?desired.brightness:100,verified:true,active:control[0]===1};
+      });
+      const staticAll=zoneStates.every(zone=>zone.mode==='static'),first=zoneStates[0];
+      const uniform=staticAll && zoneStates.every(zone=>zone.color===first.color && zone.brightness===first.brightness);
+      state.lighting={mode:staticAll?'static':'device-effect',color:uniform?first.color:null,
+        brightness:uniform?first.brightness:100,verified:true,active:control[0]===1,
+        brightnessMethod:'rgb-scale',mixed:!uniform,zones:zoneStates};
       return values;
     }
     async function inspectLighting() {
@@ -455,7 +459,9 @@
       zones=found;
       await readLighting();
       capabilities.lighting=Object.freeze({modes:Object.freeze(['static']),color:true,brightness:true,
-        brightnessMethod:'rgb-scale',zoneCount:zones.length,persistence:'while-connected',readback:true});
+        brightnessMethod:'rgb-scale',zoneCount:zones.length,persistence:'while-connected',readback:true,
+        zones:Object.freeze(zones.map(zone=>Object.freeze({id:zone.index,name:'Zone '+(zone.index+1)}))),
+        hostEffects:true,minFrameIntervalMs:250,checkpoint:true});
     }
     async function writeLighting(value) {
       // Save the current effects immediately before the first mutation, so a
@@ -478,7 +484,8 @@
       }
       check(ownedControl[0]===1,'The mouse did not grant lighting control.');
       const rgb=scaledRGB(value);
-      for(const zone of zones) {
+      const selectedZones=zones.filter(zone=>!value.zones || value.zones.includes(zone.index));
+      for(const zone of selectedZones) {
         await verifyEndpoint();
         // [zone,effect-index,RGB,ramp=0,padding]. All persistence bytes remain 0.
         const bytes=[zone.index,zone.fixed,...rgb,...Array(7).fill(0)];
@@ -487,11 +494,42 @@
         check(actual[0]===zone.fixed && actual[4]===0 && rgb.every((v,i)=>actual[i+1]===v),
           'Mouse RGB did not verify.');
       }
-      desiredLighting={...value};
+      for(const zone of selectedZones) desiredLighting.set(zone.index,{color:value.color,brightness:value.brightness});
       await readLighting();
-      check(state.lighting.active && state.lighting.mode==='static' && !state.lighting.mixed &&
-        state.lighting.color===value.color && state.lighting.brightness===value.brightness,
+      check(state.lighting.active && selectedZones.every(zone=>state.lighting.zones.some(current=>
+        current.id===zone.index && current.mode==='static' && current.color===value.color && current.brightness===value.brightness)),
         'Mouse RGB changed before verification completed.');
+    }
+    async function captureLighting() {
+      check(capabilities.lighting,'Mouse lighting is unavailable.');
+      await verifyEndpoint();
+      const saved=[];
+      for(const zone of zones) saved.push({index:zone.index,bytes:await zoneState(zone)});
+      const ownership=await request(features.lighting,0x70);
+      check(ownership[0]===0 || ownership[0]===1,'Invalid lighting ownership.');
+      const token=Object.freeze({});
+      lightingCheckpoints.set(token,{saved,control:ownership[0],desired:new Map([...desiredLighting].map(([id,value])=>[id,{...value}]))});
+      return token;
+    }
+    async function restoreLighting(token) {
+      const checkpoint=lightingCheckpoints.get(token);
+      check(checkpoint,'This lighting checkpoint belongs to another connection.');
+      await verifyEndpoint();
+      if(!lightingTouched) return snapshot();
+      for(const saved of checkpoint.saved) {
+        await verifyEndpoint();
+        await request(features.lighting,0x30,[saved.index,...saved.bytes]);
+        const actual=await zoneState(zones[saved.index]);
+        check(actual.every((v,i)=>v===saved.bytes[i]),'Previous lighting effect did not restore.');
+      }
+      await verifyEndpoint();
+      const control=await request(features.lighting,0x70);
+      if(control[0]!==checkpoint.control) await request(features.lighting,0x80,[checkpoint.control]);
+      const verified=await request(features.lighting,0x70);
+      check(verified[0]===checkpoint.control,'Previous lighting ownership did not restore.');
+      desiredLighting=new Map(checkpoint.desired);
+      await readLighting();
+      return snapshot();
     }
     async function optional(inspect,key) {
       try { await inspect(); }
@@ -526,6 +564,8 @@
           slot:selected.slot,wirelessProductId:selected.wpid.toString(16).padStart(4,'0').toUpperCase()}):null,
         get state(){return snapshot();},get closed(){return ended;},get connected(){return !ended && device.opened;},
         read:()=>serial(async()=>{try{return await readNow();}catch(error){fail(error);throw error;}}),
+        captureLighting:()=>serial(async()=>{try{return await captureLighting();}catch(error){fail(error);throw error;}}),
+        restoreLighting:token=>serial(async()=>{try{return await restoreLighting(token);}catch(error){fail(error);throw error;}}),
         write:changes=>{
           // Snapshot own data properties at call time, before waiting in the queue.
           // Editing an object after scheduling must not change what gets written.
@@ -544,7 +584,7 @@
               check(capabilities.lighting && value && typeof value==='object' && !Array.isArray(value),
                 'This mouse does not expose supported RGB settings.');
               const fields=Reflect.ownKeys(value);
-              check(fields.length===2 && fields.includes('color') && fields.includes('brightness'),
+              check(fields.length>=2 && fields.length<=3 && fields.includes('color') && fields.includes('brightness') && fields.every(key=>['color','brightness','zones'].includes(key)),
                 'Provide a static RGB colour and brightness.');
               const color=Object.getOwnPropertyDescriptor(value,'color'),brightness=Object.getOwnPropertyDescriptor(value,'brightness');
               check(color && brightness && 'value' in color && 'value' in brightness,
@@ -552,6 +592,20 @@
               check(typeof color.value==='string' && /^#[a-fA-F0-9]{6}$/.test(color.value) && uint(brightness.value,0,100),
                 'Choose an RGB colour and brightness from 0 to 100%.');
               desired.lighting={color:color.value.toLowerCase(),brightness:brightness.value};
+              if(fields.includes('zones')) {
+                const property=Object.getOwnPropertyDescriptor(value,'zones');
+                check(property && 'value' in property && Array.isArray(property.value),'Choose reported RGB zones.');
+                const ids=property.value;
+                check(ids.length>0 && ids.length<=zones.length,'Choose at least one reported RGB zone.');
+                const copied=[];
+                for(let i=0;i<ids.length;i++) {
+                  const item=Object.getOwnPropertyDescriptor(ids,String(i));
+                  check(item && 'value' in item && zones.some(zone=>zone.index===item.value) && !copied.includes(item.value),
+                    'Choose unique reported RGB zones.');
+                  copied.push(item.value);
+                }
+                desired.lighting.zones=copied;
+              }
             }
             // Validate every field before sending any setting command.
             if (keys.includes('dpi')) check(supportedDpi(desired.dpi),'Choose a DPI reported by this mouse.');

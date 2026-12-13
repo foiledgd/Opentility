@@ -1,3 +1,45 @@
+# Opentility 7.0.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Repo.zip)
+
+## Game profiles — Windows
+
+Match an exact foreground executable to a saved mouse profile. Review and enable the settings to apply: DPI, polling rate, a static colour and optional mouse-button bindings. Hardware options require a supported connected mouse. Switching away restores the previous profile and captured device settings when the original connection is still available. Errors pause automation; changed bindings require another review. Enable game profiles again after restarting.
+
+The detector reads the active executable name locally. It does not save input history, full process paths or a process list, or send them to a server.
+
+## Input overlay — Windows
+
+Show a click-through display of movement keys, modifiers, Space and five mouse buttons. Choose size, opacity and one of four screen corners. The overlay starts off. Capture the desktop or overlay window in your recorder; exclusive-fullscreen games may hide ordinary topmost windows.
+
+## Tray and quick panel — Windows
+
+Open the app, switch mouse profiles, choose a supported DPI stage, toggle the overlay, pause output or exit from the tray. Keep the app open or minimized. **F12** stops software output and game-profile automation. These tools are not included in the web app.
+
+## DPI stages
+
+Save two to eight DPI stages per mouse profile and select or cycle between them. A connected mouse must advertise the requested DPI range, step or choices before a stage can be applied. Without a supported connection, stages remain local profile values; they do not program a hardware DPI button or onboard stage memory.
+
+## Mouse Lab
+
+Inspect fast re-presses, unmatched releases, held-state clears, scroll reversals, hold durations and inter-click timing. Set a fast re-press threshold from 20 to 500 ms and inspect recent observations. These are browser-delivered events, not a switch-fault diagnosis or a USB polling-rate measurement.
+
+## RGB studio
+
+Choose reported lighting zones, solid colours, brightness and saved palettes. Breathe and Colour cycle add speed controls on temporary interfaces that can restore lighting: verified Logitech HID++ `0x8070` zones and standard mouse LampArray. Effects require an explicit start and stop when the page hides, the connection changes or a write fails. Stop and restore returns the captured lighting state when possible; shutdown or unplug can interrupt cleanup.
+
+Optional keyboard sync uses a connected keyboard LampArray for animated effects or Wooting's temporary RGB interface for solid colour. Unsupported interfaces remain disabled. Razer keeps static colour and brightness only; its commands may persist and colour has no readback. Generic onboard lighting is not repeatedly written for animation. Palettes stay local and never start output just by loading.
+
+## Profile history
+
+Open **Settings → Profile history → Browse history** to compare saved keyboard and mouse versions. Local history retains up to 80 recent versions within a 1.5 MB limit. **Restore copy** creates a new, unselected profile without changing the active profile or connected hardware. This is local profile recovery, not a device rollback or an account backup.
+
+## Updating and validation
+
+Install over the existing Windows app to retain settings, profiles and account storage. Gamepad and software shortcuts remain Windows-app features. Hardware support still depends on the exact interface and verified capabilities, not the selected brand. The app and installer remain unsigned. Automated protocol, browser and native simulations do not replace physical-device or Windows overlay, tray and game testing.
+
+---
+
 # Opentility 6.9.1
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Repo.zip)

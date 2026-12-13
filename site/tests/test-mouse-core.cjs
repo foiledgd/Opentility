@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-function core(storage) {
-  const context = {module: {exports: {}}, localStorage: storage, performance: {now: () => 1000}, TextEncoder};
+function core(storage, history) {
+  const context = {module: {exports: {}}, ProfileHistory: history, localStorage: storage, performance: {now: () => 1000}, TextEncoder};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../web/mouse-core.js'), 'utf8'), context);
   return context.module.exports;
 }
@@ -153,4 +153,47 @@ test('tracker handles out-of-order timestamps monotonically and bounded event bu
   assert.equal(t.snapshot(1001).eventRate, 20000);
   assert.equal(t.snapshot(2001).eventRate, 0);
   assert.equal(t.snapshot(2001).moveEvents, 25002);
+});
+
+
+test('DPI stages upgrade old profiles and preserve bounded stages through export', () => {
+  const m=core(),p=m.defaultProfile();delete p.dpiStages;delete p.dpiStage;delete p.labThresholdMs;
+  const upgraded=m.sanitizeProfile(p);assert.deepEqual(plain(upgraded.dpiStages),[400,800,1600,3200]);assert.equal(upgraded.dpiStage,1);assert.equal(upgraded.labThresholdMs,80);
+  const custom=m.defaultProfile({dpiStages:[400,1200,2400],dpiStage:2,labThresholdMs:100});
+  assert.deepEqual(plain(m.parseImport(m.exportProfile(custom))),plain(custom));
+  for(const dpiStages of [[400],[400,400],[NaN,800],[49,800],[400,60001],Array.from({length:9},(_,i)=>(i+1)*400)])assert.throws(()=>m.sanitizeProfile({...p,dpiStages}),/DPI|stages/);
+  assert.throws(()=>m.sanitizeProfile({...p,dpiStages:[400,800],dpiStage:2}),/Selected DPI/);
+  assert.throws(()=>m.sanitizeProfile({...p,labThresholdMs:0}),/threshold/);
+});
+
+test('Mouse Lab marks fast re-press observations and measures completed click timings', () => {
+  const d=core().createDiagnostics({now:()=>0,thresholdMs:80});
+  d.press(0,0);d.release(0,20);d.press(0,45);d.release(0,70);d.press(2,100);d.release(2,170);
+  const s=d.snapshot();assert.equal(s.suspectClicks,1);assert.equal(s.presses,3);assert.equal(s.holdTiming.count,3);
+  assert.equal(s.holdTiming.min,20);assert.equal(s.holdTiming.max,70);assert.equal(s.clickTiming.mean,45);
+  assert.equal(s.events[0].gapMs,25);assert.equal(s.events[0].type,'suspect');
+  d.setThreshold(20);d.press(0,200);d.release(0,220);d.press(0,250);assert.equal(d.snapshot().suspectClicks,1);
+  assert.throws(()=>d.setThreshold(501),/threshold/);
+});
+
+test('Mouse Lab separates unmatched releases, held clear and intentional scroll reversals', () => {
+  const d=core().createDiagnostics({now:()=>0});
+  d.release(1,0);d.press(0,1);d.press(3,2);assert.equal(d.press(3,3),false);d.clearHeld('window lost focus',4);
+  let s=d.snapshot();assert.equal(s.unmatchedReleases,1);assert.equal(s.repeatedPresses,1);assert.equal(s.heldClears,1);assert.equal(s.clearedButtons,2);assert.deepEqual(plain(s.held),[]);
+  d.press(0,5);assert.equal(d.snapshot().suspectClicks,0);
+  d.wheel(0,-10,6);d.wheel(0,10,7);d.wheel(20,0,8);d.wheel(0,-10,9);assert.equal(d.snapshot().scrollReversals,2);
+  assert.equal(d.wheel(0,Infinity,10),false);assert.equal(d.press(5,10),false);assert.equal(d.release(0,-1),false);
+  for(let i=0;i<100;i++)d.release(2,20+i);
+  s=d.snapshot();assert.equal(s.events.length,40);s.events[0].type='tampered';assert.notEqual(d.snapshot().events[0].type,'tampered');
+  d.reset();assert.equal(d.snapshot().presses,0);assert.equal(d.snapshot().holdTiming.mean,null);assert.equal(d.snapshot().events.length,0);
+});
+
+
+test('mouse history observes persisted default storage without creating phantom defaults', () => {
+  const store=memory(),observed=[],m=core(store,{observeMouse:value=>observed.push(value.activeId)});
+  const first=m.load();m.load();assert.equal(observed.length,0);
+  m.save(first);assert.deepEqual(observed,[first.activeId]);m.load();assert.equal(observed.length,2);
+  m.save(first,memory());m.load(memory());assert.equal(observed.length,2);
+  const failing=core(memory(),{observeMouse(){throw Error('history unavailable');}});
+  assert.doesNotThrow(()=>failing.save(failing.defaultState()));assert.equal(failing.storageStatus().ok,true);
 });

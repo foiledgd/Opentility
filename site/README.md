@@ -2,7 +2,21 @@
 
 Keyboard and mouse testing, customizable profiles, compatible device settings, community presets and optional accounts. The [web app](https://opentility.kamiliscool.com/) provides hardware editing and input testing. Gamepad and software shortcuts are exclusive to the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
 
-[Website](https://kamiliscool.com/) · [Windows 6.9.1](https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Repo.zip)
+[Website](https://kamiliscool.com/) · [Windows 7.0.0](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Repo.zip)
+
+## New in 7.0
+
+| Feature | Where it works |
+| --- | --- |
+| Game profiles | Windows: reviewed mouse settings follow an exact foreground executable. Re-enable after restart. |
+| Input overlay | Windows: optional click-through movement-key and mouse-button display, with size, opacity and corner controls. |
+| Tray and quick panel | Windows: select profiles or supported DPI stages, show the app, toggle the overlay, pause or exit. F12 stops software output. |
+| DPI stages | Web and Windows: two to eight local stages per profile; device application requires a verified DPI capability. |
+| Mouse Lab | Web and Windows: recent input timing, fast re-press and scroll observations; not a switch-fault or USB polling test. |
+| RGB studio | Web and Windows: reported zones, colours, brightness and palettes. Temporary supported interfaces add Breathe, Colour cycle and optional keyboard sync. |
+| Profile history | Web and Windows: compare bounded local versions and restore an unselected copy without programming hardware. |
+
+Animated mouse lighting requires restorable Logitech HID++ `0x8070` or LampArray control. Keyboard animation sync requires keyboard LampArray; Wooting supports solid-colour sync. Razer lighting remains static because its commands may persist and colour cannot be read back. Effects require an explicit start. Unsupported controls stay disabled.
 
 ## Run locally
 

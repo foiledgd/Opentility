@@ -2,11 +2,25 @@
 
 Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.9.1-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.9.1](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.0.0](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
+
+## New in 7.0
+
+| Feature | Where it works |
+| --- | --- |
+| Game profiles | Windows: reviewed mouse settings follow an exact foreground executable. Re-enable after restart. |
+| Input overlay | Windows: optional click-through movement-key and mouse-button display, with size, opacity and corner controls. |
+| Tray and quick panel | Windows: select profiles or supported DPI stages, show the app, toggle the overlay, pause or exit. F12 stops software output. |
+| DPI stages | Web and Windows: two to eight local stages per profile; device application requires a verified DPI capability. |
+| Mouse Lab | Web and Windows: recent input timing, fast re-press and scroll observations; not a switch-fault or USB polling test. |
+| RGB studio | Web and Windows: reported zones, colours, brightness and palettes. Temporary supported interfaces add Breathe, Colour cycle and optional keyboard sync. |
+| Profile history | Web and Windows: compare bounded local versions and restore an unselected copy without programming hardware. |
+
+Animated mouse lighting requires restorable Logitech HID++ `0x8070` or LampArray control. Keyboard animation sync requires keyboard LampArray; Wooting supports solid-colour sync. Razer lighting remains static because its commands may persist and colour cannot be read back. Effects require an explicit start. Unsupported controls stay disabled.
 
 ## Mouse workspace
 

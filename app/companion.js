@@ -8,7 +8,7 @@ const windowsRemap = (() => {
     expired:'Opentility lost contact with the local action service.',
     f12:'Emergency stop pressed.'
   };
-  let token=0, armed=null, heartbeat=null, pendingPing=false, chain=Promise.resolve();
+  let token=0, armed=null, pendingReview=null, heartbeat=null, pendingPing=false, chain=Promise.resolve();
   const obsReady=()=>typeof opOBS!=='undefined' && opOBS.connected();
   const obsCode=v=>v.type==='integration' && obsReady() && opOBS.code(v.name);
   function encode(v) {
@@ -34,8 +34,8 @@ const windowsRemap = (() => {
     return task;
   }
   function stop() {
-    if (!armed) return;
-    ++token; armed=null; clearInterval(heartbeat);
+    ++token;pendingReview=null;if (!armed) return;
+    armed=null; clearInterval(heartbeat);
     if(typeof opOBS!=='undefined') opOBS.arm(false);
     send('stop').catch(()=>{});
   }
@@ -49,8 +49,7 @@ const windowsRemap = (() => {
     send('ping').catch(err=>error(err,id)).finally(()=>{pendingPing=false;});
   }
   function validate(rows) {
-    if (armed && (armed.profile!==active() || armed.session!==syncSession ||
-      !eq(rows,armed.rows) || armed.keyboard!==prefs.keyboard || armed.obs!==obsReady())) stop();
+    const record=armed||pendingReview;if(record&&(record.profile!==active()||record.session!==syncSession||!eq(rows,record.rows)||record.keyboard!==prefs.keyboard||record.obs!==obsReady()))stop();
   }
   function review(rows) {
     if (!rows.length || armed || !desktopPad()) return;
@@ -67,12 +66,14 @@ const windowsRemap = (() => {
           (v.type==='integration' ? ' · '+(obsCode(v)?'OBS WebSocket':esc(chordName(v.combo))) : '')+'</dd>');
       }
     } catch(e){ return explain('Change a binding',e.message); }
-    const record={profile:active(),rows:clone(rows),session:syncSession,keyboard:prefs.keyboard,obs:obsReady(),active:false};
+    const record={profile:active(),rows:clone(rows),session:syncSession,keyboard:prefs.keyboard,obs:obsReady(),active:false},id=++token;pendingReview=record;
     modal('Start Windows actions?', '<p>These keys will replace ordinary key presses across all keyboards while Opentility is running. Review every output. App shortcuts go to Windows and can affect the foreground app.</p><dl>'+
       display.join('')+'</dl><p>Press F12 to stop. Changing a binding or profile stops output.</p>','Start actions',async()=>{
-        if (armed || mapTrial || active()!==record.profile || record.session!==syncSession || record.obs!==obsReady()) return;
-        const id=++token; armed=record;
+        const current=()=>token===id&&!armed&&!mapTrial&&active()===record.profile&&record.session===syncSession&&record.keyboard===prefs.keyboard&&record.obs===obsReady()&&eq(rows,record.rows);
+        if(!current())return;
         try {
+          await window.DesktopWorkspace?.resumeManualOutput();if(!current())return;
+          armed=record;pendingReview=null;
           await send(command); if (token!==id) return;
           armed.active=true;
           if (typeof opOBS!=='undefined') opOBS.arm(record.obs);
@@ -83,6 +84,7 @@ const windowsRemap = (() => {
   }
   window.addEventListener('attackting-pulse',ping);
   window.addEventListener('pagehide',stop);
+  window.addEventListener('keydown',event=>{if(event.code==='F12')stop();});
   window.addEventListener('op-obs-change',()=>{stop(); if(view==='remap'&&!dlg.open) render();});
   return {validate,review,stop,running:()=>!!armed,encode};
 })();

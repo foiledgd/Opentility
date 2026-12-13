@@ -37,7 +37,7 @@ fi
 run_check node node --test tests/test-*.cjs || status=1
 tail -n 9 "$report/node"
 run_check installer python3 tests/test-installer.py || status=1
-for src in gamepad pad-owner driver native-update; do
+for src in gamepad pad-owner driver native-update workspace; do
   run_check "$src" native_check "$src" || status=1
 done
 if [[ -f tests/test-hostactions.c ]]; then

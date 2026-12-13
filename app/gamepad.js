@@ -189,7 +189,7 @@ function startPad() {
       'Connect a magnetic keyboard',
       'Use Connect Keyboard to read supported USB travel sensors, or select Digital for any keyboard.',
     );
-  const cfg = padCfg();
+  const cfg = padCfg(), configKey=JSON.stringify(cfg), sourceDevice=padSource();
   if (!cfg.binds.some(Boolean))
     return explain('No assignments', 'Choose a gamepad control and assign a key.');
   if (analog && !cfg.binds.some((c) => c && Object.hasOwn(padSource().board.codes, c)))
@@ -209,6 +209,9 @@ function startPad() {
   refreshPad();
   const run = (async () => {
   try {
+    await window.DesktopWorkspace?.resumeManualOutput();
+    if(epoch!==padSession.epoch)return;
+    if(view!=='gamepad'||!desktopPad()||padCfg()!==cfg||JSON.stringify(cfg)!==configKey||(analog&&padSource()!==sourceDevice))throw Error('Gamepad settings changed. Start output again.');
     await padStopPending;
     if (epoch !== padSession.epoch) return;
     if (analog) {
@@ -216,6 +219,7 @@ function startPad() {
       if (epoch !== padSession.epoch) return;
       if (!Object.keys(probe).length) throw Error('No analog travel available.');
     }
+    if(view!=='gamepad'||padCfg()!==cfg||JSON.stringify(cfg)!==configKey||(analog&&padSource()!==sourceDevice))throw Error('Gamepad settings changed. Start output again.');
     const controller = PadMath.controller(cfg);
     const start = analog ? await padRequest(controller === 'ds4' ? 9 : 1)
       : await padRequest(controller === 'ds4' ? 10 : 2, ...PadMath.digital(cfg));

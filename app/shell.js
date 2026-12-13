@@ -330,6 +330,8 @@ function settingCards(backups) {
     changelogButton() +
     '</div></article>' +
     accounts.card() +
+    (window.ProfileHistory?.card() || '') +
+    (window.DesktopWorkspace?.card() || '') +
     updates.card() +
     '<article><h2>Startup &amp; input</h2>' +
     prefsRow('home', 'Launch page', 'Choose where ' + appDisplayName() + ' opens.') +
@@ -374,6 +376,7 @@ function boot() {
   page = ['gamepad','mouse'].includes(view) ? view : 'keyboard';
   render();
   accounts.start();
+  window.DesktopWorkspace?.start();
   updates.start();
   if (prefs.autoConnect && navigator.hid) connect(false, true);
 }

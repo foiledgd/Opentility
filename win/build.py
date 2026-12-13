@@ -48,7 +48,7 @@ output=args.output.resolve()
 output.parent.mkdir(parents=True,exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='x68-build-') as folder:
     tmp = Path(folder)
-    for item in ('app.rc','icon.ico','launcher.c','http.h','hostactions.h','mouseactions.h','padroute.h','gamepad.h','bundle.h','driver.h',
+    for item in ('app.rc','icon.ico','launcher.c','http.h','hostactions.h','mouseactions.h','workspace-core.h','workspace-native.h','padroute.h','gamepad.h','bundle.h','driver.h',
                  'update.h','updatecheck.h','updateroute.h'):
         shutil.copyfile(base/item, tmp/item)
     resources=[
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory(prefix='x68-build-') as folder:
     subprocess.run([zig,'rc','app.rc','app.res'],check=True,cwd=tmp)
     subprocess.run([zig,'cc','-target','x86_64-windows-gnu','-Oz','-s',
                     '-Wall','-Wextra','-Wl,--subsystem,windows','launcher.c','app.res',
-                    '-o','Opentility.exe','-lws2_32','-lshell32','-luser32','-lbcrypt','-lwinmm','-lole32','-lwinhttp','-ladvapi32'],check=True,cwd=tmp)
+                    '-o','Opentility.exe','-lws2_32','-lshell32','-luser32','-lgdi32','-lbcrypt','-lwinmm','-lole32','-lwinhttp','-ladvapi32'],check=True,cwd=tmp)
     data=(tmp/'Opentility.exe').read_bytes()
     if not data.startswith(b'MZ') or page not in data:
         raise ValueError('Failed to embed the page')
