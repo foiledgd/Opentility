@@ -165,12 +165,12 @@ const { pickerItems, pickerTools, editPickerItem, pickerChordLabel, pickerSource
       category, name, value: clone(value), glyph, custom,
       keywords: glyph || pickerChordLabel(value.combo || value),
     }));
-    return mine.concat(stock(), defaults, chars, emojis);
+    return mine.concat(stock()).filter(item => item.category === 'Shortcuts' && Array.isArray(item.value));
   }
   const titles = { Shortcuts: 'shortcut', Integrations: 'app hotkey', Symbols: 'symbol', Emoji: 'emoji' };
   let started = false;
   function pickerTools(category) {
-    if (!Object.hasOwn(titles, category)) return '';
+    if (category !== 'Shortcuts') return '';
     let controls = btn('picker-new-' + category.toLowerCase(), 'Add new', 'plus');
     if (category === 'Shortcuts' || category === 'Integrations') {
       if (!started) { started = true; detectLayout(); }
@@ -194,28 +194,17 @@ const { pickerItems, pickerTools, editPickerItem, pickerChordLabel, pickerSource
     save();
     render();
   });
-  action['picker-setup'] = () => {
-    const rows = pickerItems().filter(it => it.category === 'Integrations').map(it =>
-      '<div><span>' + esc(it.name) + '</span><kbd>' + esc(pickerChordLabel(it.value.combo)) + '</kbd></div>');
-    modal('Set up app hotkeys',
-      '<p>These actions send keyboard shortcuts through the Windows app. Set the same shortcut in the target app and keep it running.</p>' +
-      '<p><strong>Discord</strong> · In User Settings → Keybinds, add Toggle Mute and Toggle Deafen.</p>' +
-      '<p><strong>OBS Studio</strong> · For direct control, connect OBS in the Windows app before starting the companion. Keep the original action names for direct commands. For hotkeys, disconnect OBS and restart the companion.</p>' +
-      '<p>In Settings → Hotkeys, bind a scene’s Switch to scene action. To make a toggle, use the same shortcut for start and stop. Next and previous scene need an OBS plugin or script that exposes those hotkeys.</p>' +
-      '<div class="picker-facts">' + rows.join('') + '</div>' +
-      '<p>Use the pencil to match an existing shortcut, then assign the edited tile to a key. Test recording and streaming controls before going live.</p>' +
-      '<div class="dlgfoot">' + btn('cancel', 'Done', '', 'primary') + '</div>');
-  };
   function editPickerItem(customId) {
     const item = pickerItems().find(it => it.custom === customId && it.custom);
     if (item) editor(item.category, item);
   }
-  for (const category of Object.keys(titles))
+  for (const category of ['Shortcuts'])
     action['picker-new-' + category.toLowerCase()] = () => editor(category);
 
   // A recorder exists only while this dialog is open and Record is active.
   // Combinations are stored as HID usages so they also work in an offline export.
   function editor(category, original) {
+    if (category !== 'Shortcuts' || !keyboardCapabilities.currentReport().editing) return;
     const pickText = category === 'Symbols' || category === 'Emoji', app = category === 'Integrations';
     const title = titles[category], basis = app ? original?.value.combo : original?.value;
     const itemId = original?.custom || 'item-' + newId();

@@ -22,12 +22,12 @@ const keyboardCapabilities = (() => {
       travel, quick: editing, profiles: true,
       act: !!(s.act && s.rel), rapid: !!(s.press && s.lift && s.mode),
       snap: !!s.snap, rgb: !!s.light || direct, colors: !!(s.light && s.colors) || !!(lamps && source.lamp.rgbCount>1),
-      remap: !editing || !!s.map, fn: !!s.fn,
+      remap: editing && !!s.map, fn: !!s.fn,
       dks: !!(s.dks && s.actions && s.layers), mt: !!(s.mt && s.layers),
       advanced: !!s.mode, macros: !!s.macros,
       dead: !!s.dead, top: !!s.top, options: !!s.options, switches: !!s.switches,
       performance: !!(s.switches || s.options), rate: !!s.rate,
-      test: editing, universal: true, lab: true, gamepad: true,
+      test: editing, universal: true, lab: true, gamepad: false,
     };
     const mode = local ? 'Preview' : editing ? 'Onboard' : direct ? (travel ? 'Analog + RGB' : 'RGB') : travel ? 'Analog' : 'Digital';
     const reason = key => {
@@ -65,7 +65,7 @@ const keyboardCapabilities = (() => {
           (window.AttackRGB?.supports(source.deviceId) ? 'If you use a custom picture or music preset, select Static in GearHub and check again.' : 'Check USB mode and close other configuration tools.')
       : report.local
         ? 'You are editing a local preview. Connect your keyboard to check which features its firmware reports.'
-        : 'Key Tester, Input Lab and gamepad mapping work with ordinary key presses. Connect to read the USB interfaces and check for RGB, VIA keymaps and analog input. Some keyboards only offer lighting shortcuts on the keyboard.';
+        : 'Key Tester and Input Lab work with ordinary key presses. Connect to read the USB interfaces and check for RGB, VIA keymaps and analog input. Some keyboards only offer lighting shortcuts on the keyboard.';
     const summary = (source ? esc(source.firmware) + ' · ID ' + esc(source.deviceId) : 'Local workspace');
     const device = source?.device;
     const usbID = value => Number(value || 0).toString(16).toUpperCase().padStart(4,'0');

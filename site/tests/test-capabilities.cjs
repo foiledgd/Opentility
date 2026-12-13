@@ -43,7 +43,8 @@ assert.equal(run('displayModel(modelInfo())'), 'Custom connected device');
 assert.equal(report().editing, false);
 run("travelDevice=null; restorePrefs({keyboard:'X68 HE',home:'gamepad'})");
 assert.equal(run('prefs.keyboard'), 'X68 HE');
-assert.equal(run('prefs.home'), 'gamepad');
+assert.equal(run('prefs.home'), 'universal');
+assert.equal(run("canMenu('gamepad')"), false);
 assert.equal(run('displayModel(modelInfo())'), 'Attack Shark X68 HE');
 assert.equal(run('brandOf(modelInfo())'), 'Attack Shark');
 
@@ -80,8 +81,12 @@ for (const id of ['quick','act','rapid','snap','advanced','rgb','macros','dead',
   assert.equal(run("canMenu('" + id + "')"),false,id);
   assert.match(digital,new RegExp('data-do="nav-' + id + '" disabled aria-disabled="true" title="[^"]+"'));
 }
-for (const id of ['universal','lab','gamepad','profiles','remap'])
+for (const id of ['universal','lab','profiles'])
   assert.equal(run("canMenu('" + id + "')"),true,id);
+
+assert.equal(run("canMenu('remap')"), false);
+assert.equal(report().available.gamepad, false);
+assert.doesNotMatch(digital, /nav-gamepad/);
 
 for (const layout of run('digitalLayouts')) {
   context.choice = layout.id;

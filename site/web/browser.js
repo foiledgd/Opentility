@@ -2,7 +2,7 @@
 // belong to the editor, and the gallery never requests access to a USB device.
 const GALLERY_ONLY = document.documentElement.hasAttribute('data-gallery') || location.hostname.split('.')[0] === 'presets';
 const EDITOR_URL = 'https://opentility.kamiliscool.com/';
-const windowsLink = () => '<a class="btn" href="/downloads/Opentility-6.7.0-Setup.exe" download>' +
+const windowsLink = () => '<a class="btn" href="/downloads/Opentility-6.8.0-Setup.exe" download>' +
   icon('download', 16) + 'Windows app</a>';
 function browserBadge() {
   return '<button class="version" data-do="nav-settings" title="Browser settings">' + appDisplayName() + ' Web · v' +
@@ -17,23 +17,6 @@ function browserCard() {
     '</p><p>Profiles and guest identity stay in this browser. Use Export all and Import to move settings between the browser and the Windows app.</p>' +
     '<p>Moving from Attackting? <a href="https://attackting.kamiliscool.com/?legacy=1" target="_blank" rel="noreferrer">Open the previous workspace</a> to export your profiles.</p>' +
     '<div class="buttons">' + windowsLink() + btn('licenses', 'Credits and licences', 'info') + '</div></article>';
-}
-
-// Gamepad assets are fetched only on the first visit to Gamepad.
-async function loadController() {
-  const script = new Promise((resolve, reject) => {
-    const viewer = document.createElement('script');
-    viewer.onload = resolve;
-    viewer.onerror = () => reject(new Error('Controller renderer unavailable'));
-    viewer.src = VIEWER_URL;
-    document.head.append(viewer);
-  });
-  const model = fetch(MODEL_URL, {credentials:'omit'}).then(r => {
-    if (!r.ok) throw Error('Controller model unavailable');
-    return r.arrayBuffer();
-  });
-  const [, data] = await Promise.all([script,model]);
-  return window.A3D.loadGLB(data);
 }
 
 function renderGallery() {

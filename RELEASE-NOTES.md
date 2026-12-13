@@ -1,3 +1,27 @@
+# Opentility 6.8.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Repo.zip)
+
+## Focused web editor
+
+Gamepad and software-shortcut controls are now available only in the Windows app. The website keeps keyboard and mouse input testing, profiles, layout editing and verified onboard settings. Existing controller maps and software bindings remain in backups for transfer to the Windows app; imports never enable output automatically.
+
+## Mouse device settings
+
+Actual DPI, polling-rate and RGB controls are separated from the sensitivity calculator. Connect a supported mouse to check which settings it exposes. Hardware writes use the connected protocol and reported limits; selecting a brand or editing a calculator value does not program a mouse.
+
+Selected wired Logitech HID++ mice expose DPI and polling settings after capability checks. Mice that also verify HID++ `0x8070` lighting zones now expose static RGB with readback. Brightness scales the RGB values. App disconnect restores the prior effects and control mode; a failed restore is reported. Five wired Razer revisions—DeathAdder Elite, Lancehead Tournament Edition, Basilisk, DeathAdder V2 and DeathAdder V2 Mini—add model-bounded DPI, 125/500/1000 Hz polling and static RGB/brightness. Exact USB IDs and an accessible vendor configuration interface are required; protected browser interfaces remain unavailable.
+
+DPI and polling changes are read back. Razer brightness is read back, while RGB colour receives a protocol acknowledgement without a colour readback. Razer changes may persist on the device. Standard USB mouse LampArray lighting remains host-controlled for the active connection. Selecting or importing profiles never applies hardware changes. See [Razer interface limits](MOUSE-RAZER.md); support for every model or hardware revision is not claimed.
+
+## Windows features remain
+
+The Windows app keeps Xbox 360/PS4 gamepad output, reviewed keyboard shortcuts and middle/side-button mouse actions. F12 stops software output. Installer upgrades retain local settings and account storage.
+
+The app and installer are unsigned. Automated protocol and Windows API tests do not replace physical mouse, driver and game testing.
+
+---
+
 # Opentility 6.7.0
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Repo.zip)

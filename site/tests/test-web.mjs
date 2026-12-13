@@ -22,7 +22,7 @@ for (const [domain, isGallery] of [['opentility.kamiliscool.com',false],['preset
     }
   });
 }
-test('Only the local keyboard editor loads initially. Gamepad assets load separately.', ()=>{
+test('The web bundle omits gamepad rendering and Windows helper output.', ()=>{
   const dir='public/attackting/';
   const files=readdirSync(dir);
   const entry=readFileSync(dir+files.find(f=>f.startsWith('app-')),'utf8');
@@ -30,10 +30,8 @@ test('Only the local keyboard editor loads initially. Gamepad assets load separa
   assert.ok(entry.includes('/api/presets'));
   assert.ok(entry.includes('requestDevice'));
   assert.ok(entry.includes('home:"universal"'));
-  for(const prefix of ['viewer-','controller-']) {
-    const asset=files.find(f=>f.startsWith(prefix));
-    assert.ok(asset && entry.includes(asset));
-  }
+  assert.doesNotMatch(entry, /opentility-gamepad|127\.0\.0\.1:56868|Open Windows helper|nav-gamepad/);
+  for (const prefix of ['viewer-', 'controller-']) assert.equal(files.some(f => f.startsWith(prefix)), false);
 });
 
 test('Old bookmarks redirect, with an explicit opt-out for profile exports', async () => {

@@ -42,7 +42,8 @@ const displayModel = (m) => m.custom ? m.label : m.name === 'Other keyboard' ? '
 const supportedEditor = () =>
   !!dev || (!travelDevice && !modelInfo().brand && boardsFor(modelInfo().name).some((b) => b.writable));
 const canMenu = (target) => {
-  if (['help', 'support', 'settings', 'universal', 'lab', 'gamepad', 'mouse', 'models', 'keyboard'].includes(target)) return true;
+  if (target === 'gamepad') return false;
+  if (['help', 'support', 'settings', 'universal', 'lab', 'mouse', 'models', 'keyboard'].includes(target)) return true;
   const report = keyboardCapabilities.currentReport();
   return Object.hasOwn(report.available, target) ? report.available[target] : report.editing;
 };
@@ -137,7 +138,6 @@ const prefsOptions = {
   ],
   home: [
     ['mouse', 'Mouse'],
-    ['gamepad', 'Gamepad'],
     ['lab', 'Input Lab'],
     ['quick', 'Quick Settings'],
     ['universal', 'Key Tester'],
@@ -173,13 +173,16 @@ function restorePrefs(data = {}) {
 function prefsRow(key, title, desc) {
   const disabled = (key === 'meter' && (!supportedEditor() || dev?.travelAvailable === false))
     || (key === 'autoConnect' && !navigator.hid);
+  // Legacy desktop launch pages stay in backups, but the web chooser must
+  // display the page this browser actually opens instead of its first option.
+  const selected = key === 'home' && !canMenu(prefs.home) ? 'universal' : prefs[key];
   const field = prefsOptions[key]
     ? '<select data-pref="' +
       key +
       '" aria-label="' +
       esc(title) +
       '">' +
-      prefsOptions[key].map(([id, label]) => option(id, label, prefs[key])).join('') +
+      prefsOptions[key].map(([id, label]) => option(id, label, selected)).join('') +
       '</select>'
     : toggle('pref-' + key, prefs[key], title, disabled);
   return (
@@ -379,7 +382,7 @@ function boot() {
   boardInit();
   view = prefs.home;
   if (!canMenu(view)) view = 'universal';
-  page = ['gamepad','mouse'].includes(view) ? view : 'keyboard';
+  page = view === 'mouse' ? view : 'keyboard';
   render();
   accounts.start();
   if (location.hash.startsWith('#preset/')) {

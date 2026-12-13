@@ -1,4 +1,4 @@
-OPENTILITY 6.7.0
+OPENTILITY 6.8.0
 Keyboard editor for desktop browsers and Windows x64
 Virtual gamepad output for Windows x64
 
@@ -17,11 +17,11 @@ to manage past Community posts. Approve USB access on the new site.
 WINDOWS APP
 
 Download the Windows installer:
-https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe
+https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe
 
 1. Close older Opentility windows and other keyboard configurators.
    Export a backup in Settings > Transfer settings if you want a copy.
-2. Run Opentility-6.7.0-Setup.exe. Setup installs for your Windows account
+2. Run Opentility-6.8.0-Setup.exe. Setup installs for your Windows account
    in %LOCALAPPDATA%\Programs\Opentility, adds a Start menu shortcut
    and an uninstaller, and offers a desktop shortcut.
 3. Open Opentility from Start. Use the same Windows account and browser
@@ -123,6 +123,20 @@ RGB SETTINGS
   device lighting or disconnect in the app to resume the keyboard's
   own effects. See WOOTING-RGB.md and LAMP-ARRAY.md.
 
+MOUSE DEVICE SETTINGS
+
+• Open Mouse > Customize and connect your mouse before editing hardware.
+  Device settings show actual DPI, polling rate and RGB controls only
+  when the connected interface verifies the required capability.
+• Change DPI or polling rate and wait for readback confirmation. RGB
+  availability and persistence depend on the interface. A sent colour
+  is not the same as a verified hardware readback.
+• The separate sensitivity calculator only computes DPI × sensitivity;
+  it never programs your mouse or game. Brand selection only labels a
+  saved profile. See MOUSE-PROTOCOLS.md for exact hardware support.
+• Mouse button software actions are available only in the Windows app.
+  Review mappings before starting; F12 stops output.
+
 REMAP
 
 • Select a key, then assign or drag a tile. Choose Shortcuts > Add new
@@ -131,9 +145,10 @@ REMAP
   writing it. Apply accepts the changes. Discard clears them.
 • Global Remap shares bindings across linked local profiles. To keep a
   separate copy, unlink a profile. Onboard Profile cannot be linked.
-• Software actions stay in the profile. Export them before unplugging
-  if you are working in the temporary Onboard Profile. Use Export remap
-  in a browser and My Profiles > Import presets in the Windows app.
+• Software actions are available only in the Windows app. They stay in
+  the profile. Export them before unplugging if you are working in the
+  temporary Onboard Profile. Browser backups retain older mappings for
+  transfer to the Windows app without enabling them on the website.
 • On Windows, leave the source key at its normal keyboard output.
   Review Start actions before enabling up to 24 bindings. Press F12 to
   stop. These registrations affect all attached keyboards. Closing the
@@ -185,7 +200,7 @@ UPDATES
   close Opentility, move the newer EXE aside and rename the backup to
   Opentility.exe.
 • If an update cannot finish, download and run the Windows installer:
-  https://opentility.kamiliscool.com/downloads/Opentility-6.7.0-Setup.exe
+  https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe
 • Keyboard editing works offline. GitHub provides app updates.
   The Community preset service handles public posts and reactions.
 
@@ -289,21 +304,14 @@ WHAT WORKS ON YOUR KEYBOARD
   keyboard, the Windows driver and games still need hands-on verification.
   It is unaffiliated with keyboard manufacturers.
 
-WEB GAMEPAD OUTPUT
+WEB AND WINDOWS FEATURES
 
-1. Open Opentility 6.4 or later on this Windows PC and keep it running.
-2. In the web app, choose Gamepad > Open Windows helper.
-3. Review Allow web gamepad control? in the helper and select
-   Allow this session. This approval does not start output.
-4. Complete Gamepad > Setup in the helper if the driver is missing.
-   Return to the web app, choose Digital and select Start output.
-5. Keep both windows open and Gamepad selected. F12, Stop output,
-   Disconnect helper or closing either window stops output.
-
-The Windows helper reads mapped keys locally while your game has focus.
-The web page sends the mapping, not a stream of key presses. Browser-only
-use remains a preview. For analog output, use the Windows app directly.
-See WEB-GAMEPAD.md for setup and troubleshooting.
+The web app provides keyboard and mouse input tests, saved profiles and
+verified hardware editing. Gamepad and software shortcuts are available
+only in the Windows app from version 6.8. Existing controller maps and
+software bindings remain in exported backups. To move them, export all
+settings from the web app and import the file in the Windows app.
+See WEB-GAMEPAD.md for the Windows controller setup.
 
 GAMEPAD
 

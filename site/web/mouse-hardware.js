@@ -8,28 +8,29 @@
   const record = value => value!==null && typeof value==='object' && !Array.isArray(value);
   const exact = (value,keys) => record(value) && Object.keys(value).length===keys.length &&
     keys.every(key=>own(value,key));
-  const available = () => ({hid:window.MouseHID,lamp:window.LampArray});
+  const available = () => ({hid:window.MouseHID,razer:window.MouseRazer,lamp:window.LampArray});
   const match = device => {
-    const {hid,lamp}=available();
-    return !!(lamp?.match(device) || hid?.match(device));
+    const {hid,razer,lamp}=available();
+    return !!(lamp?.match(device) || hid?.match(device) || razer?.match(device));
   };
   const filters = () => {
-    const {hid,lamp}=available();
+    const {hid,razer,lamp}=available();
     const seen=new Set();
-    return [...(hid?.filters||[]),...(lamp?.filters||[])].filter(filter=>{
+    return [...(hid?.filters||[]),...(razer?.filters||[]),...(lamp?.filters||[])].filter(filter=>{
       const key=JSON.stringify(filter);
       if(seen.has(key)) return false;
       seen.add(key); return true;
     }).map(filter=>({...filter}));
   };
   async function connect(device,options={}) {
-    const {hid,lamp}=available();
+    const {hid,razer,lamp}=available();
     if(lamp?.match(device)) {
       const raw=await lamp.connect(device,{...options,expectedKind:2});
       return wrapLamp(raw);
     }
-    check(hid?.match(device),'This mouse has no supported configuration interface. You can still test it and use local profiles.');
-    return hid.connect(device,options);
+    if(hid?.match(device)) return hid.connect(device,options);
+    check(razer?.match(device),'This mouse has no supported configuration interface. You can still test it and use local profiles.');
+    return razer.connect(device,options);
   }
   function wrapLamp(raw) {
     let lighting=null, closed=false, queue=Promise.resolve(), closing;
