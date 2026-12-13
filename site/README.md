@@ -2,9 +2,13 @@
 
 Keyboard and mouse testing, customizable profiles, compatible device settings, community presets and optional accounts. The [web app](https://opentility.kamiliscool.com/) provides hardware editing and input testing. Gamepad and software shortcuts are exclusive to the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
 
-[Website](https://kamiliscool.com/) · [Windows 7.1.0](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Repo.zip)
+[Website](https://kamiliscool.com/) · [Windows 7.1.1](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Repo.zip)
 
-## New in 7.1: AULA WIN keyboards
+## New in 7.1.1: Faster support requests
+
+Support shows a receipt after the request is saved, without waiting for the email provider. The saved request stays in the manager inbox while email forwarding is checked separately. Provider acceptance is not proof of inbox delivery; unavailable or unconfirmed forwarding is shown separately from a saved request.
+
+## AULA WIN keyboards
 
 WIN60 HE and WIN68 HE now have dedicated controls in both the web and Windows apps. Standard and Pro/Max controllers use separate drivers. Connect the keyboard to check its identity, protocol and readable settings before editing.
 
