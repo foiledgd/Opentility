@@ -38,13 +38,13 @@ const mouseWorkspace = (() => {
   function sidebar() {
     const p=profile();
     return '<div class="sidehead"><strong class="wordmark">'+appWordmark()+'</strong>'+ib('collapse','collapse','Collapse menu')+'</div>'+
-      '<div class="mouse-side-device"><span class="mini generic">'+icon('mouse',28)+'</span><span><small>'+(session?'Connected mouse':'Local mouse profile')+'</small><strong>'+esc(session?.name || p.model || p.name)+'</strong></span></div>'+
+      '<div class="mouse-side-device"><span class="mini generic">'+icon('mouse',28)+'</span><span><small>'+(session?(session.receiver?'Connected via LIGHTSPEED':'Connected mouse'):'Local mouse profile')+'</small><strong>'+esc(session?.name || p.model || p.name)+'</strong></span></div>'+
       '<div class="group">Mouse tools</div>'+tabs.map(([id,ico,name])=>'<button class="menu '+(id===tab?'active':'')+'" data-mouse-tab="'+id+'">'+icon(ico,17)+name+'</button>').join('')+
       '<div class="mouse-side-note">'+(session?'Controls follow the connected device’s reported features.':'Test any mouse. Connect USB to check hardware settings.')+'</div>'+(typeof browserBadge==='function'?browserBadge():typeof updates!=='undefined'?updates.badge():'');
   }
   function top() {
     const p=profile();
-    return '<div class="mouse-top"><span class="avatar">'+icon('mouse',25)+'</span><span><strong>'+esc(session?.name || p.name)+'</strong><small>'+(session?'USB connected':'Mouse workspace')+'</small></span></div><div id="toolbar">'+
+    return '<div class="mouse-top"><span class="avatar">'+icon('mouse',25)+'</span><span><strong>'+esc(session?.name || p.name)+'</strong><small>'+(session?(session.receiver?'LIGHTSPEED · slot '+session.receiver.slot:'USB connected'):'Mouse workspace')+'</small></span></div><div id="toolbar">'+
       (session ? btn('mouse-disconnect','Disconnect','usb','',writing) : btn('mouse-connect',connecting?'Checking mouse…':'Connect Mouse','usb','primary',connecting))+'</div>';
   }
   function drawing(interactive=false) {
@@ -120,6 +120,12 @@ const mouseWorkspace = (() => {
     const note=lights.readback?'RGB settings are read back after writing.':lights.brightnessReadback?'Brightness is verified. RGB colour cannot be read back.':'Colour is sent to the mouse; hardware readback is unavailable.';
     return note+(lights.brightnessMethod==='rgb-scale'?' Brightness scales the RGB colour.':'');
   }
+  function batteryText(data) {
+    const value=typeof data.battery==='number'?data.battery:data.battery?.percent;
+    const level=Number.isFinite(value) && value>=0 && value<=100?String(value)+'%'+(data.batteryApproximate?' (approximate)':''):({critical:'Critical',low:'Low',good:'Good',full:'Full'})[data.batteryLevel]||'Unknown';
+    const status=({charging:'Charging','slow-charging':'Charging slowly',complete:'Charged',error:'Battery status error'})[data.batteryStatus];
+    return level+(status?' · '+status:'');
+  }
   function hardware() {
     const caps=session?.capabilities || {}, data=session?.state || {}, dpi=caps.dpi, polling=caps.polling, lights=caps.lighting;
     const color=lights?.color===true, brightness=lights?.brightness===true;
@@ -129,7 +135,7 @@ const mouseWorkspace = (() => {
     return '<article class="mouse-hardware"><div class="mouse-card-head"><div><h2>Device settings</h2><p>'+(session?esc(session.name)+' · changes apply directly to the mouse.':'Connect your mouse to edit DPI, polling and RGB.')+'</p></div>'+(session?btn('mouse-read','Read device','refresh','',writing):btn('mouse-connect',connecting?'Checking mouse…':'Connect Mouse','usb','primary',connecting))+'</div><div class="mouse-hardware-sections">'+
       '<section class="mouse-device-section"><h3>Performance</h3><div class="mouse-hardware-grid"><label>Mouse DPI'+dpiControl+'<small>'+(!dpi?unavailable:'Verified after each change.')+'</small></label><label>Polling rate<select id="mouse-device-polling" '+(!polling||writing?'disabled':'')+'>'+(!polling?'<option>Unavailable</option>':polling.values.map(v=>option(v,v+' Hz',data.polling)).join(''))+'</select><small>'+(!polling?unavailable:'Verified after each change.')+'</small></label></div></section>'+
       '<section class="mouse-device-section"><h3>RGB lighting</h3><div class="mouse-hardware-grid"><label>Colour<input id="mouse-device-color" type="color" value="'+esc(data.lighting?.color||lampColor)+'" '+(!color||writing?'disabled':'')+'><small>'+(!color?unavailable:'Solid colour')+'</small></label><label>Brightness<input id="mouse-device-brightness" type="range" min="0" max="100" value="'+(data.lighting?.brightness??lampBrightness)+'" '+(!brightness||writing?'disabled':'')+'><small>'+(!brightness?unavailable:(data.lighting?.brightness??lampBrightness)+'%')+'</small></label></div><p class="mouse-fine">'+lightingNote(lights)+(lights?.persistence==='while-connected'?' Disconnect to restore device lighting.':lights?.persistence==='device'?' Changes may remain after disconnect.':'')+(lights?.zoneCount>1?' Applies to all '+lights.zoneCount+' lighting zones.':'')+(data.lighting?.mixedBrightness?' Zones currently have different brightness.':'')+'</p></section></div>'+
-      (caps.battery&&data.battery!==undefined?'<p class="mouse-fine">Battery: '+esc(typeof data.battery==='object'?(data.battery.percent??'Unknown'):data.battery)+'%</p>':'')+'</article>';
+      (caps.battery?'<p class="mouse-fine">Battery: '+esc(batteryText(data))+'</p>':'')+'</article>';
   }
   function profilesPanel() {
     const p=profile();
@@ -141,7 +147,7 @@ const mouseWorkspace = (() => {
     return C().brands.filter(b=>b.toLowerCase().includes(term)).map(brand=>'<button class="mouse-brand-row" data-mouse-brand="'+esc(brand)+'"><span>'+icon('mouse',20)+'<strong>'+esc(brand)+'</strong></span><span>Tester & profiles</span>'+icon('plus',16)+'</button>').join('') || '<p class="mouse-empty">No match. Choose Custom and add your model.</p>';
   }
   function compatibility() {
-    return '<article class="mouse-compat-intro"><h2>One workspace. Your mouse.</h2><p>Button testing, movement tools and local profiles work with any mouse that sends pointer events.</p><div class="mouse-support-levels"><div><strong>Any brand</strong><span>Tester, calculator and profiles'+(native()?' · Windows button actions':'')+'</span></div><div><strong>Verified USB</strong><span>DPI, polling and RGB controls on supported USB interfaces</span></div><div><strong>Custom & budget mice</strong><span>Add your brand and model. Hardware support depends on its USB interface.</span></div></div><p class="mouse-fine">A brand match is not proof of hardware support. Connection checks do not apply settings.</p></article>'+
+    return '<article class="mouse-compat-intro"><h2>One workspace. Your mouse.</h2><p>Button testing, movement tools and local profiles work with any mouse that sends pointer events.</p><div class="mouse-support-levels"><div><strong>Any brand</strong><span>Tester, calculator and profiles'+(native()?' · Windows button actions':'')+'</span></div><div><strong>Verified USB</strong><span>Logitech wired / LIGHTSPEED, five wired Razer revisions and USB LampArray</span></div><div><strong>Custom & budget mice</strong><span>Add your brand and model. Hardware support depends on its USB interface.</span></div></div><p class="mouse-fine">A brand match is not proof of hardware support. Connection checks do not apply settings.</p></article>'+
       '<article><div class="mouse-card-head"><h2>Find your brand</h2><input id="mouse-brand-search" type="search" placeholder="Search brands" aria-label="Search mouse brands" value="'+esc(search)+'"></div><div id="mouse-brand-results">'+compatibilityRows()+'</div></article>'+hardware();
   }
   function renderPanel() {
@@ -202,17 +208,47 @@ const mouseWorkspace = (() => {
     on($('#mouse-file'),'change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>100000)throw Error('Mouse profile is too large.');const imported=C().parseImport(await file.text());const p=C().sanitizeProfile({...imported,id:crypto.randomUUID()});native()?.stop();if(commit({...workspace,activeId:p.id,profiles:[...workspace.profiles,p]},'Mouse profile imported.'))refresh();}catch(error){say(error.message,true);}});
     for(const el of $$('#mouse-custom-drawing [data-mouse-part]')){el.classList.toggle('selected',Number(el.dataset.mousePart)===picked);on(el,'click',()=>{picked=Number(el.dataset.mousePart);refresh();});}
   }
+  function chooseReceiverMouse(candidates, epoch, abort) {
+    const cancelled=()=>Object.assign(Error('Mouse selection cancelled.'),{name:'AbortError'});
+    if(epoch!==connectEpoch || abort.signal.aborted)return Promise.reject(cancelled());
+    if(!Array.isArray(candidates) || candidates.length<2 || candidates.length>6 ||
+      candidates.some(item=>!Number.isInteger(item.slot) || item.slot<1 || item.slot>6 || typeof item.name!=='string') ||
+      new Set(candidates.map(item=>item.slot)).size!==candidates.length)
+      return Promise.reject(Error('The receiver returned an invalid mouse list. Reconnect and try again.'));
+    if(dlg.open)return Promise.reject(Error('Close the open dialog, then connect the receiver again.'));
+    return new Promise((resolve,reject)=>{
+      let settled=false;
+      const controls=new AbortController();
+      const finish=(slot,error)=>{
+        if(settled)return;settled=true;controls.abort();abort.signal.removeEventListener('abort',onAbort);
+        if(dlg.open && dlg.querySelector('[data-mouse-receiver-picker]'))dlg.close();
+        if(error)reject(error);else resolve(slot);
+      };
+      const onAbort=()=>finish(null,cancelled());
+      modal('Choose a paired mouse','<div class="mouse-receiver-picker" data-mouse-receiver-picker><p>Choose the mouse to configure through this receiver.</p><div class="mouse-receiver-list">'+candidates.map(item=>'<button type="button" data-mouse-receiver-slot="'+item.slot+'">'+icon('mouse',24)+'<span><strong>'+esc(item.name)+'</strong><small>LIGHTSPEED · slot '+item.slot+'</small></span>'+icon('right',18)+'</button>').join('')+'</div><p class="mouse-fine">Only awake, verified mice appear. Pairing stays unchanged.</p><div class="dlgfoot"><button type="button" class="btn" data-mouse-receiver-cancel>Cancel</button></div></div>');
+      dlg.addEventListener('click',event=>{
+        const target=event.target.closest('[data-mouse-receiver-slot],[data-mouse-receiver-cancel]');if(!target)return;
+        if(target.hasAttribute('data-mouse-receiver-cancel'))return finish(null,cancelled());
+        const slot=Number(target.dataset.mouseReceiverSlot);
+        if(candidates.some(item=>item.slot===slot))finish(slot);
+      },{signal:controls.signal});
+      dlg.addEventListener('close',onAbort,{signal:controls.signal});
+      abort.signal.addEventListener('abort',onAbort,{once:true});
+      if(abort.signal.aborted)return onAbort();
+      dlg.querySelector('[data-mouse-receiver-slot]')?.focus({preventScroll:true});
+    });
+  }
   async function accepted(request) {
-    const epoch=++connectEpoch, abort=new AbortController();connectAbort=abort;
-    connecting=true;say('Checking the selected mouse…');refresh();
+    const epoch=++connectEpoch, abort=new AbortController();let disconnectedError=null;connectAbort=abort;
+    connecting=true;say('Checking the device. If you selected a receiver, wake your mouse.');refresh();
     try {
       const devices=await request;if(epoch!==connectEpoch || abort.signal.aborted)return;if(!devices?.length){say('No device selected. The tester works without USB pairing.');return;}
       const selected=devices.find(d=>transport()?.match(d));if(!selected)throw Error('This device has no supported configuration interface. You can still use its tester and local profiles.');
       device=selected;
-      const connected=await transport().connect(selected,{signal:abort.signal,onDisconnect:error=>{if(device!==selected)return;session=null;device=null;say(error?.message||'Mouse connection closed. Reconnect to read its settings.',true);refresh();}});
+      const connected=await transport().connect(selected,{signal:abort.signal,selectReceiverMouse:candidates=>chooseReceiverMouse(candidates,epoch,abort),onDisconnect:error=>{if(device!==selected)return;disconnectedError=error||Error('Mouse connection closed. Reconnect to read its settings.');session=null;device=null;abort.abort();say(disconnectedError.message,true);refresh();}});
       if(epoch!==connectEpoch || abort.signal.aborted || connected.closed){await connected.close();return;}
       session=connected;await connected.read();if(epoch!==connectEpoch || abort.signal.aborted || session!==connected){await connected.close();return;}connectAbort=null;say('Connected. Available controls have been checked.');
-    } catch(error) { if(epoch!==connectEpoch)return;if(session){try{await session.close();}catch{}session=null;}device=null;say(error.name==='NotAllowedError'||error.name==='SecurityError'?'Allow HID devices for this site in browser settings, then try again.':error.message,true); }
+    } catch(error) { if(epoch!==connectEpoch)return;abort.abort();error=disconnectedError||error;if(session){try{await session.close();}catch{}session=null;}device=null;if(error.name==='AbortError')say('Mouse selection cancelled.');else say(error.name==='NotAllowedError'||error.name==='SecurityError'?'Allow HID devices for this site in browser settings, then try again.':error.message,true); }
     finally {if(epoch===connectEpoch){connecting=false;connectAbort=null;refresh();}}
   }
   function connect() {

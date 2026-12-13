@@ -1,10 +1,10 @@
 /* Mouse workspace: measured controls, a readable diagram and restrained motion. */
-#panel.mouse{display:flex;flex-direction:column;gap:20px;max-width:1440px;margin:0 auto;width:100%;padding-bottom:28px}
+#panel.mouse{display:flex;flex-direction:column;gap:20px;max-width:1440px;margin:0 auto;width:100%;padding-bottom:28px;container:mouse-workspace/inline-size}
 #panel.mouse article{min-width:0;margin:0;padding:24px;background:var(--panel);border:1px solid #ffffff08;border-radius:15px;box-shadow:none}
 #panel.mouse h2{font-size:1.13rem;letter-spacing:-.025em;margin:0 0 8px;line-height:1.35}
 #panel.mouse p{font-size:.94rem;line-height:1.55;margin:0;color:var(--muted)}
 .mouse-side-device{display:flex;align-items:center;gap:12px;margin:12px 14px 25px;min-width:0}.mouse-side-device>span:last-child{min-width:0}.mouse-side-device strong{display:block;white-space:normal;overflow-wrap:anywhere;font-size:.98rem}.mouse-side-device small{display:block;color:var(--muted);font-size:.78rem;margin-bottom:3px}
-.mouse-side-note{padding:22px;color:var(--muted);font-size:.88rem;line-height:1.6}.mouse-top{display:flex;gap:13px;align-items:center;min-width:0}.mouse-top>span:last-child{min-width:0}.mouse-top strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mouse-top small{display:block;font-size:.8rem;color:var(--muted)}.mouse-heading-label{font-size:.9rem;color:var(--muted);margin-left:auto}
+.mouse-side-note{padding:22px;color:var(--muted);font-size:.88rem;line-height:1.6}.mouse-top{display:flex;gap:13px;align-items:center;min-width:0;padding:10px 20px}.mouse-top>span:last-child{min-width:0}.mouse-top strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mouse-top small{display:block;font-size:.8rem;color:var(--muted)}.mouse-heading-label{font-size:.9rem;color:var(--muted);margin-left:auto}
 .mouse-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.85fr);gap:20px}.mouse-stack{display:flex;flex-direction:column;gap:20px;min-width:0}.mouse-stack>article{flex:1}
 .mouse-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:20px}.mouse-card-head>div:first-child{min-width:0}.mouse-card-head .btn{flex:none}.mouse-card-head h2:last-child{margin:0}
 .mouse-chip{font-size:.78rem;color:var(--body);background:#ffffff08;border:1px solid #ffffff0e;border-radius:6px;padding:5px 9px;white-space:nowrap}
@@ -28,3 +28,16 @@
 .mouse-record-button{font-size:.8rem;color:var(--muted);margin-top:9px;padding:4px 0;justify-content:flex-start}.mouse-record-button:hover{color:var(--hot)}.mouse-recorder{margin-top:22px;padding:16px;border:1px solid color-mix(in srgb,var(--hot) 40%,transparent);background:color-mix(in srgb,var(--hot) 5%,transparent);border-radius:9px;display:flex;align-items:center;gap:16px}.mouse-recorder label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;min-width:160px;flex:1}.mouse-recorder span{font-size:.8rem;line-height:1.5;color:var(--muted);flex:1}.mouse-recorder input{cursor:default}@media(max-width:700px){.mouse-recorder{flex-wrap:wrap}.mouse-recorder label,.mouse-recorder span{flex-basis:100%}.mouse-recorder .btn{margin-left:auto}}
 
 @media(max-width:700px){.mouse-hardware-sections{grid-template-columns:1fr;gap:24px}.mouse-device-section+section{border-left:0;padding-left:0;border-top:1px solid #ffffff12;padding-top:22px}.mouse-calculator .mouse-card-head{flex-wrap:wrap}}
+
+/* Keep narrow device controls and headings inside their rounded panels. */
+.mouse-card-head>h2{min-width:0;overflow-wrap:anywhere}.mouse-card-head .buttons{min-width:0}.mouse-top+#toolbar{flex-shrink:0}.mouse-device-section{overflow-wrap:anywhere}.mouse-hardware-sections,.mouse-hardware-grid,.mouse-binding-grid,.mouse-form{min-width:0}
+@media(max-width:700px){.mouse-top{padding:8px 12px}.mouse-card-head{flex-wrap:wrap}.mouse-card-head>.buttons{justify-content:flex-start}.mouse-hardware-sections .mouse-hardware-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.mouse-hardware-sections .mouse-hardware-grid{grid-template-columns:1fr}}
+
+@container mouse-workspace (max-width:680px){.mouse-grid{grid-template-columns:minmax(0,1fr)}.mouse-stack{display:flex}.mouse-hardware-sections{grid-template-columns:minmax(0,1fr);gap:24px}.mouse-device-section+section{border-left:0;padding-left:0;border-top:1px solid #ffffff12;padding-top:22px}.mouse-card-head{flex-wrap:wrap}.mouse-support-levels{grid-template-columns:minmax(0,1fr)}}
+
+#dialog:has(.mouse-receiver-picker){width:min(520px,calc(100vw - 28px))}
+.mouse-receiver-picker{min-width:0;margin-top:18px}.mouse-receiver-picker>p{font-size:.94rem;line-height:1.55;color:var(--muted)}
+.mouse-receiver-list{display:grid;gap:10px;max-height:min(48dvh,360px);overflow:auto;padding:3px;margin:18px -3px;overscroll-behavior:contain}
+.mouse-receiver-list>button{justify-content:flex-start;text-align:left;white-space:normal;min-width:0;padding:16px;gap:13px;border:1px solid #ffffff19;border-radius:10px;background:#ffffff04}
+.mouse-receiver-list>button:hover{background:#ffffff09;border-color:color-mix(in srgb,var(--hot) 50%,transparent)}.mouse-receiver-list>button>span{min-width:0;flex:1}.mouse-receiver-list strong{display:block;font-size:1rem;overflow-wrap:anywhere}.mouse-receiver-list small{display:block;color:var(--muted);font-size:.85rem;margin-top:4px}

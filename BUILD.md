@@ -1,4 +1,4 @@
-# Opentility 6.8.0
+# Opentility 6.9.0
 
 Multi-brand keyboard configurator and Windows virtual controller. Read [START-HERE.txt](START-HERE.txt) for operation, setup, keyboard backup, and recovery. The Windows app uses Chromium's WebHID implementation. All UI assets are local.
 
@@ -46,7 +46,7 @@ The browser and desktop builds each have a complete source tree. Shared feature 
 ## Publishing a Windows update
 
 1. Set FILEVERSION, PRODUCTVERSION, FileVersion and ProductVersion in `win/app.rc` to the new version. Use a zero fourth component for the numeric Windows fields. Rebuild the offline page, native app and installer.
-2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V6.8.0` or `v6.8.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
+2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V6.9.0` or `v6.9.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
 3. The startup check uses the fixed GitHub repository ID, with a repository-name fallback for a missing or moved endpoint. The update prompt checks only the latest stable release. Installation requires an exact asset name, matching download location, a GitHub SHA-256 digest and a matching Opentility x64 GUI executable. For other cases the prompt links to the release.
 4. Test the release on Windows from a previous updater-enabled installation. Verify the prompt and its cancellation path, then check replacement, the backup, restart, retained preferences and the displayed version after the window reloads. Exercise Restart now and manual-reopen recovery if the first restart fails. The v5.0 launcher has no updater.
 
@@ -109,6 +109,10 @@ Analog gamepad mode includes an optional deeper-key rule for opposing sticks and
 ## Multiple Snappy Tappy pairs
 
 `app/advanced.js` manages symmetric, disjoint pairs in the existing per-key `advanced` profile field. Adding, updating or removing one pair preserves the others. Each key can have one partner; reserved keys and conflicting advanced actions remain protected. The active-pair preview evaluates each pair independently from focused keyboard events. Previewing never writes to a device. Native settings still pass through the normal compatibility check, live-save queue, readback verification and undo path.
+
+## Mouse receiver routing
+
+Supported LIGHTSPEED receiver interfaces are read before a paired mouse is selected. Configuration requires a verified paired identity and device-reported HID++ features. Receiver reads and settings remain serialized; no pairing, firmware or receiver-memory commands are provided. Treat the receiver as transport, not as evidence that every paired model exposes DPI, polling or lighting. The eight eligible receiver PIDs are `c539/c53a/c53d/c53f/c541/c545/c547/c54d` under vendor `046d`. Discovery scans only the reported capacity, capped at six slots. Mouse identity is rechecked before edits, refreshes and lighting cleanup. UnifiedBattery `0x1004` uses its exact-percentage capability bit; otherwise only supported coarse levels are returned. The adapter does not implement extended DPI `0x2202`, high-rate polling `0x8061` or alternate lighting `0x8071`. Tests use simulated receiver reports; physical receiver/mouse testing is still required. See [mouse protocols](MOUSE-PROTOCOLS.md).
 
 ## Desktop-only controller and software features
 

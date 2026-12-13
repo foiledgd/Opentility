@@ -1,3 +1,27 @@
+# Opentility 6.9.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.9.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-6.9.0-Repo.zip)
+
+## Mouse connection and settings
+
+Supported Logitech LIGHTSPEED receivers can route configuration to an awake, verified paired mouse. Connect the receiver, then choose a mouse if more than one eligible device is found. The app checks the paired device identity and available HID++ features before enabling DPI, polling or RGB controls. A receiver name alone never enables settings, and the app does not pair devices, update firmware or program receiver memory.
+
+Eligible receiver IDs are Logitech `046d:c539`, `c53a`, `c53d`, `c53f`, `c541`, `c545`, `c547` and `c54d`. Sleeping or replaced mice end the session; wake the mouse and reconnect. Bluetooth, Unifying, Bolt and Nano receivers remain unsupported.
+
+Settings continue to follow the connected mouse's capabilities. DPI and polling edits use readback; static Logitech RGB requires a compatible lighting feature, with prior lighting restored when disconnecting in the app. Razer and standard LampArray support retain their existing protocol limits. See [mouse hardware protocols](MOUSE-PROTOCOLS.md) for exact eligible interfaces and validation limits.
+
+Battery status is read only. A supported device can show an exact percentage, including 0%, or a coarse level and charging status when that is all the firmware reports. Newer extended-DPI, high-rate-polling and alternate-lighting protocols remain unavailable unless separately supported.
+
+## Smaller windows and smoother navigation
+
+Support fields and buttons wrap in narrow windows, and its header icon stays inside the panel. Mouse controls adapt to available content width. Dialogs fit the viewport, and Mouse subtabs transition smoothly. Motion off and reduced-motion preferences are respected.
+
+## Existing setup preserved
+
+Gamepad and software shortcuts remain Windows-app features. Browser hardware editing, input tests, saved profiles, accounts and support stay available. Installer upgrades keep local settings and account storage. The app and installer remain unsigned; automated protocol checks do not replace physical receiver, mouse or Windows testing.
+
+---
+
 # Opentility 6.8.0
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-6.8.0-Repo.zip)
