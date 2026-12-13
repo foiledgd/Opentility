@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   // trusted identity. New registrations and logins use no hosted identity.
   const legacy = request.headers.get('X-Opentility-Legacy')==='upgrade' &&
     request.headers.get('origin')!=='http://127.0.0.1:56868' ? await getChatGPTUser() : null;
-  return serveAccount(request, env.DB, {userId:legacy?.userId ?? null});
+  return serveAccount(request, env.DB, {userId:legacy?.userId ?? null, managerOwner:env.OPENTILITY_MANAGER_OWNER});
 }
 export function OPTIONS(request: Request) {
   return serveAccount(request, env.DB);
