@@ -295,7 +295,10 @@ h1 {
 main {
   padding: var(--g) var(--padding) var(--padding);
   min-width: 0;
+  min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
   scrollbar-gutter: stable both-edges;
 }
 header {
@@ -1010,8 +1013,12 @@ input[type='color'] {
 dialog {
   color: var(--text);
   width: min(500px, 92vw);
-  max-height: 90vh;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  min-width: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
   border: 1px solid #393e42;
   background: var(--panel);
   border-radius: 12px;
@@ -1032,17 +1039,28 @@ dialog .note {
 }
 .dlghead {
   justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
 }
+.dlghead .ib { flex: none; }
 .dlgfoot {
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 9px;
   margin-top: 20px;
 }
 .dlgfoot .btn {
-  height: 37px;
+  height: auto;
+  min-height: 37px;
+  padding-block: 8px;
+  white-space: normal;
 }
 .dlghead h2 {
   font-size: 1.35rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 dialog input[type='text'] {
   margin-top: var(--g);
@@ -1533,3 +1551,9 @@ dialog pre {
     transform: none;
   }
 }
+
+/* Dialogs stay inside the current viewport, including mobile browser chrome. */
+dialog :is(input,select,textarea){max-width:100%}
+@media(prefers-reduced-motion:no-preference){body:not(.still) dialog[open]{animation:dialog-reveal .17s cubic-bezier(.2,.8,.2,1)}body:not(.still) dialog[open]::backdrop{animation:dialog-backdrop .17s ease-out}}
+@keyframes dialog-reveal{from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes dialog-backdrop{from{opacity:0}to{opacity:1}}

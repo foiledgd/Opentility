@@ -1,6 +1,6 @@
 // Bounded Logitech HID++ 2.0 mouse adapter. Protocol references: MOUSE-PROTOCOLS.md.
-// Only known wired mouse PIDs are eligible. Discovery never changes a setting.
-// No receiver routing, profile-memory writes, onboard-mode switches or firmware commands.
+// Exact wired mouse and LIGHTSPEED receiver PIDs are eligible. Discovery is read only.
+// Receiver routing requires a paired mouse identity. No pairing, profile-memory or firmware writes.
 // RGB control is claimed only after an explicit lighting write, then restored on close.
 (() => {
   'use strict';
@@ -12,7 +12,8 @@
     0xc08b:'Logitech G502 Hero', 0xc332:'Logitech G502 Proteus Spectrum',
     0xc08e:'Logitech MX518',
   });
-  const filters = Object.freeze(Object.keys(known).map(productId =>
+  const receivers = Object.freeze([0xc539,0xc53a,0xc53d,0xc53f,0xc541,0xc545,0xc547,0xc54d]);
+  const filters = Object.freeze([...Object.keys(known),...receivers].map(productId =>
     Object.freeze({vendorId:VID,productId:Number(productId)})));
   const owned = new WeakSet();
   const check = (ok, message) => { if (!ok) throw Error(message); };
@@ -23,8 +24,8 @@
 
   // Report lengths exclude the report-ID byte, just like WebHID sendReport/data.
   function describe(device) {
-    check(device?.vendorId===VID && known[device.productId],
-      'This mouse has no verified HID++ adapter. Receivers and unknown devices are not configured.');
+    check(device?.vendorId===VID && (known[device.productId] || receivers.includes(device.productId)),
+      'This mouse or receiver has no verified HID++ adapter.');
     const found = {input:new Set(),output:new Set()};
     for (const top of device.collections || []) {
       const vendor = uint(top.usagePage,0xff00,0xffff);
@@ -51,11 +52,13 @@
     check(found.input.has(0x11) && found.output.size>0,
       'This mouse does not expose the HID++ vendor input and output reports.');
     const reportId = found.output.has(0x10) ? 0x10 : 0x11;
-    return {reportId,input:found.input,output:found.output};
+    const receiver=receivers.includes(device.productId);
+    check(!receiver || found.input.has(0x10),'This receiver does not expose short HID++ error reports.');
+    return {reportId,input:found.input,output:found.output,receiver};
   }
   function match(device) { try { describe(device); return true; } catch { return false; } }
 
-  async function connect(device,{signal,onDisconnect}={}) {
+  async function connect(device,{signal,onDisconnect,selectReceiverMouse}={}) {
     const descriptor = describe(device);
     check(!device.opened && !owned.has(device),'This mouse interface is already open.');
     check(!signal?.aborted,'Mouse check cancelled.');
@@ -66,10 +69,13 @@
     const capabilities = {dpi:null,polling:null,battery:false,lighting:null,buttons:null};
     const features = {};
     let opening, closing, lastSend=Promise.resolve();
+    let deviceIndex=0xff, probing=false, selected=null, endpointInvalidated=false, cancelSelection=null;
+    let deviceName=known[device.productId] || 'Logitech LIGHTSPEED mouse';
 
     function stop(error) {
       if (ended) return;
       ended=true;
+      cancelSelection?.(error||Error('Mouse selection cancelled.')); cancelSelection=null;
       if (pending) { const p=pending; pending=null; clearTimeout(p.timer); p.reject(error||Error(unavailable)); }
       navigator.hid?.removeEventListener?.('disconnect',disconnected);
       signal?.removeEventListener('abort',aborted);
@@ -86,9 +92,13 @@
           let restorationError;
           if (lightingTouched && device.opened) {
             cleanup=true;
+            let restorationAllowed=false;
             try {
+              await verifyEndpoint();
+              restorationAllowed=true;
               // Restore only the effects read before our first change; never flash.
               for (const saved of originalZones) {
+                await verifyEndpoint();
                 await request(features.lighting,0x30,[saved.index,...saved.bytes]);
                 const actual=await zoneState(zones[saved.index]);
                 check(actual.every((v,i)=>v===saved.bytes[i]),'Original lighting effect did not restore.');
@@ -102,7 +112,9 @@
             } catch(error) {
               restorationError=Error('Could not restore the mouse lighting. Reconnect or power-cycle the mouse. '+error.message);
               // Even if an effect restore failed, still try to return ownership.
-              try { await request(features.lighting,0x80,[originalControl]); } catch {}
+              if(restorationAllowed && !endpointInvalidated) {
+                try { await verifyEndpoint(); await request(features.lighting,0x80,[originalControl]); } catch {}
+              }
             } finally { cleanup=false; }
           }
           device.removeEventListener?.('inputreport',input);
@@ -129,40 +141,57 @@
     // the page still runs; explicit Disconnect remains the reliable cleanup path.
     function pageHidden() { close().catch(error=>{try {onDisconnect?.(error);} catch {}}); }
     function input(event) {
-      const p = pending;
-      if (!p || (ended && !cleanup) || !descriptor.input.has(event.reportId) ||
+      if ((ended && !cleanup) || !descriptor.input.has(event.reportId) ||
           !event.data || event.data.byteLength!==bytesFor(event.reportId)) return;
       const b = new Uint8Array(event.data.buffer,event.data.byteOffset,event.data.byteLength);
-      if (b[0]!==0xff) return;
+      // No notification-enabling command is sent. If an already-enabled receiver
+      // reports a link/pairing change, invalidate the session before further writes.
+      const exactReply=pending && b[0]===pending.deviceIndex && b[1]===pending.feature && b[2]===pending.address;
+      if(!exactReply && selected && b[0]===deviceIndex && event.reportId===0x10 &&
+          (b[1]===0x40 || b[1]===0x41) && [1,2,3,4,0x10].includes(b[2])) {
+        endpointInvalidated=true;
+        const error=Error('The paired mouse connection changed. Wake the mouse and reconnect.');
+        if(pending) {const p=pending;pending=null;clearTimeout(p.timer);p.reject(error);}
+        fail(error);
+        return;
+      }
+      const p=pending;
+      if(!p || b[0]!==p.deviceIndex) return;
       let error;
       if ((b[1]===0xff || b[1]===0x8f) && b[2]===p.feature && b[3]===p.address) {
-        error=Error('The mouse rejected this command (HID++ '+b[4]+'). Its firmware or current mode may not support it.');
+        error=Error(descriptor.receiver && [4,8,9].includes(b[4]) ?
+          'The paired mouse is asleep or unavailable. Wake the mouse and reconnect.' :
+          'The mouse rejected this command (HID++ '+b[4]+'). Its firmware or current mode may not support it.');
         error.hidppCode=b[4];
-      } else if (b[1]!==p.feature || b[2]!==p.address) return;
+      } else if (b[1]!==p.feature || b[2]!==p.address ||
+          (p.subregister!==undefined && b[3]!==p.subregister)) return;
       pending=null; clearTimeout(p.timer);
       if (error) p.reject(error); else p.resolve(b.slice(3));
     }
-    function request(feature,fn,params=[]) {
+    function request(feature,fn,params=[],options={}) {
       check((!ended || cleanup) && device.opened,unavailable);
+      check(!descriptor.receiver || !endpointInvalidated,'The paired mouse connection changed. Reconnect before changing settings.');
       check(!pending,'A mouse command is already running.');
       check(params.length<=16,'Mouse command is too large.');
       const reportId=params.length>3 ? 0x11 : descriptor.reportId;
       check(descriptor.output.has(reportId),'This mouse has no long configuration report.');
-      softwareId=softwareId%15+1;
-      const address=fn|softwareId;
+      softwareId=(softwareId+1)%8;
+      const address=options.register ? fn : fn|(softwareId+8);
+      const target=options.target??deviceIndex;
       const data=new Uint8Array(bytesFor(reportId));
-      data.set([0xff,feature,address,...params]);
+      data.set([target,feature,address,...params]);
       return new Promise((resolve,reject)=>{
-        const p={feature,address,resolve,reject,timer:null};
+        const p={feature,address,deviceIndex:target,subregister:options.register?params[0]:undefined,resolve,reject,timer:null};
         pending=p;
         p.timer=setTimeout(()=>{
           if (pending!==p) return;
-          if (cleanup) {pending=null;p.reject(Error(timeoutMessage));}
-          else fail(Error(timeoutMessage));
-        },1500);
+          const error=Error(descriptor.receiver ? 'The paired mouse did not respond. Wake it and reconnect the receiver.' : timeoutMessage);
+          if (cleanup || probing) {pending=null;p.reject(error);}
+          else fail(error);
+        },descriptor.receiver && target!==0xff ? 2000 : 1500);
         lastSend=Promise.resolve().then(()=>{
           // A disconnect/abort may arrive before this send microtask executes.
-          if ((!ended || cleanup) && pending===p) return device.sendReport(reportId,data);
+          if ((!ended || cleanup) && pending===p && !endpointInvalidated) return device.sendReport(reportId,data);
         }).catch(error=>{
           if (pending!==p) return;
           const failure=Error('Could not communicate with the mouse: '+(error?.message||'USB write failed'));
@@ -170,6 +199,107 @@
           else fail(failure);
         });
       });
+    }
+    const receiverRead=subregister=>request(0x83,0xb5,[subregister],{target:0xff,register:true});
+    async function pairing(slot) {
+      const bytes=await receiverRead(0x20+slot-1);
+      check(bytes.length>=8 && bytes[0]===0x20+slot-1,'Invalid receiver pairing information.');
+      const wpid=bytes[3]*256+bytes[4];
+      check(wpid>0 && wpid<0xffff && (bytes[7]&15)===2,'The paired device is not a supported mouse.');
+      return wpid;
+    }
+    async function protocolCheck() {
+      const nonce=1+Math.floor(Math.random()*254);
+      const version=await request(0,0x10,[0,0,nonce]);
+      check(version[0]>=2 && version[0]<=4 && version[2]===nonce,'This mouse did not confirm HID++ 2.0.');
+      const typeIndex=await feature(0x0005);
+      check(typeIndex>0,'The mouse did not expose a verifiable device type.');
+      const type=await request(typeIndex,0x20);
+      check(type[0]===3,'This HID++ device does not identify itself as a mouse.');
+      return typeIndex;
+    }
+    const hex=bytes=>Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+    async function receiverIdentity(wpid) {
+      const index=await feature(0x0003);
+      check(index>0,'The paired mouse does not expose a stable device identity.');
+      const info=await request(index,0);
+      check(info.length>=13 && info.slice(1,5).some(v=>v!==0) && info.slice(1,5).some(v=>v!==255) && (info[6]&4) && !(info[6]&0xf0),
+        'The paired mouse returned an incomplete device identity.');
+      let offset=7,reported;
+      for(const bit of [1,2,4,8]) if(info[6]&bit) {
+        check(offset+1<13,'The paired mouse identity contains too many transports.');
+        if(bit===4) reported=info[offset]*256+info[offset+1];
+        offset+=2;
+      }
+      check(reported===wpid,'The mouse identity does not match the receiver pairing.');
+      return hex(info.slice(1,5))+':'+hex(info.slice(7,13))+':'+info[6];
+    }
+    async function receiverName(typeIndex,wpid) {
+      try {
+        const info=await request(typeIndex,0),length=info[0];
+        check(uint(length,1,80),'Invalid mouse name length.');
+        const bytes=[];
+        while(bytes.length<length) {
+          const fragment=await request(typeIndex,0x10,[bytes.length]);
+          check(fragment.length>0,'Incomplete mouse name.');
+          bytes.push(...fragment.slice(0,length-bytes.length));
+        }
+        const name=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bytes));
+        check(name.trim() && !/[\x00-\x1f\x7f]/.test(name),'Invalid mouse name.');
+        return name.trim();
+      } catch(error) {
+        if(ended) throw error;
+        return 'Logitech mouse ('+wpid.toString(16).padStart(4,'0').toUpperCase()+')';
+      }
+    }
+    async function discoverReceiver() {
+      probing=true;
+      try {
+        const info=await receiverRead(3);
+        check(info.length>=7 && info[0]===3 && uint(info[6],1,6),'The receiver did not report a valid paired-device capacity.');
+        const found=[];
+        for(let slot=1;slot<=info[6];slot++) {
+          check(!ended && !signal?.aborted,'Mouse check cancelled.');
+          try {
+            const wpid=await pairing(slot);
+            deviceIndex=slot;
+            const typeIndex=await protocolCheck();
+            const identity=await receiverIdentity(wpid);
+            const name=await receiverName(typeIndex,wpid);
+            found.push({slot,wpid,identity,name});
+          } catch(error) {if(ended || signal?.aborted) throw error;}
+        }
+        check(found.length>0,'No awake, verified mouse was found on this receiver. Turn on or move the mouse, then reconnect.');
+        let choice=found[0].slot;
+        if(found.length>1) {
+          check(typeof selectReceiverMouse==='function','Multiple paired mice were found. Choose a mouse before configuring this receiver.');
+          const candidates=Object.freeze(found.map(item=>Object.freeze({slot:item.slot,name:item.name,
+            wirelessProductId:item.wpid.toString(16).padStart(4,'0').toUpperCase()})));
+          // Closing/aborting must release the receiver even if a picker never resolves.
+          choice=await new Promise((resolve,reject)=>{
+            cancelSelection=reject;
+            Promise.resolve().then(()=>selectReceiverMouse(candidates)).then(resolve,reject).finally(()=>{
+              if(cancelSelection===reject) cancelSelection=null;
+            });
+          });
+        }
+        check(!ended && !signal?.aborted,'Mouse check cancelled.');
+        const picked=found.find(item=>item.slot===choice);
+        check(picked,'Mouse selection cancelled.');
+        deviceIndex=picked.slot;
+        selected=picked;
+        deviceName=picked.name;
+        await verifyEndpoint();
+      } finally {probing=false;}
+    }
+    async function verifyEndpoint() {
+      if(!descriptor.receiver) return;
+      check(selected && !endpointInvalidated,'The paired mouse connection changed. Reconnect before changing settings.');
+      const wpid=await pairing(selected.slot);
+      check(wpid===selected.wpid,'A different mouse is now paired to this receiver slot. Reconnect before changing settings.');
+      await protocolCheck();
+      check(await receiverIdentity(wpid)===selected.identity,
+        'The mouse in this receiver slot changed. Reconnect before changing settings.');
     }
     async function feature(id) {
       const p=await request(0,0,[id>>8,id&255]);
@@ -196,12 +326,39 @@
       state.polling=hz;
     }
     async function readBattery() {
-      const p=await request(features.battery,0);
-      check(uint(p[0],0,100),'The mouse returned an invalid battery level.');
-      state.battery=p[0];
+      const p=await request(features.battery,features.batteryUnified?0x10:0);
+      if(features.batteryUnified) {
+        check(p.length>=4,'The mouse returned incomplete battery status.');
+        if(features.batteryPercent) check(uint(p[0],0,100),'The mouse returned an invalid battery percentage.');
+        state.battery=features.batteryPercent?p[0]:null;
+        state.batteryApproximate=!features.batteryPercent;
+        const level=[1,2,4,8].includes(p[1]) && (p[1]&features.batteryLevels) ? p[1] : 0;
+        state.batteryLevel=level&8?'full':level&4?'good':level&2?'low':level&1?'critical':null;
+        state.batteryStatus=['discharging','charging','slow-charging','complete','error'][p[2]]||'unknown';
+      } else {
+        check(uint(p[0],0,100),'The mouse returned an invalid battery level.');
+        state.battery=p[0];
+      }
+    }
+    async function inspectBattery() {
+      features.battery=await feature(0x1000);
+      if(features.battery) {
+        try {await readBattery();capabilities.battery=true;return;}
+        catch(error) {if(ended) throw error;}
+      }
+      features.battery=await feature(0x1004);
+      if(!features.battery) return;
+      const info=await request(features.battery,0);
+      check(info.length>=2 && (info[0]&0xf || info[1]&2),'The mouse returned invalid battery capabilities.');
+      features.batteryUnified=true;
+      features.batteryPercent=!!(info[1]&2);
+      features.batteryLevels=info[0]&15;
+      await readBattery();
+      capabilities.battery=true;
     }
     async function readNow() {
       check(!ended && device.opened,unavailable);
+      await verifyEndpoint();
       if (capabilities.dpi) await readDpi();
       if (capabilities.polling) await readPolling();
       if (capabilities.battery) await readBattery();
@@ -311,6 +468,7 @@
         originalControl=current[0];
       }
       // Set before sending: a cancelled/failed reply may still have changed USB.
+      await verifyEndpoint();
       lightingTouched=true;
       let ownedControl=await request(features.lighting,0x70);
       check(ownedControl[0]===0 || ownedControl[0]===1,'The mouse returned invalid lighting ownership.');
@@ -321,6 +479,7 @@
       check(ownedControl[0]===1,'The mouse did not grant lighting control.');
       const rgb=scaledRGB(value);
       for(const zone of zones) {
+        await verifyEndpoint();
         // [zone,effect-index,RGB,ramp=0,padding]. All persistence bytes remain 0.
         const bytes=[zone.index,zone.fixed,...rgb,...Array(7).fill(0)];
         await request(features.lighting,0x30,bytes);
@@ -354,26 +513,19 @@
       navigator.hid?.addEventListener?.('disconnect',disconnected);
       signal?.addEventListener('abort',aborted,{once:true});
       window.addEventListener?.('pagehide',pageHidden);
-      // Root GetProtocolVersion echoes a nonce in its third parameter.
-      const nonce=1+Math.floor(Math.random()*254);
-      const version=await request(0,0x10,[0,0,nonce]);
-      check(version[0]>=2 && version[0]<=4 && version[2]===nonce,'This mouse did not confirm HID++ 2.0.');
-      const typeIndex=await feature(0x0005);
-      check(typeIndex>0,'The mouse did not expose a verifiable device type.');
-      const type=await request(typeIndex,0x20);
-      check(type[0]===3,'This HID++ device does not identify itself as a mouse.');
+      if(descriptor.receiver) await discoverReceiver();
+      else await protocolCheck();
       await optional(inspectDpi,'dpi');
       await optional(inspectPolling,'polling');
       await optional(inspectLighting,'lighting');
-      await optional(async()=>{
-        features.battery=await feature(0x1000);
-        if (features.battery) { await readBattery(); capabilities.battery=true; }
-      },'battery');
+      await optional(inspectBattery,'battery');
       Object.freeze(capabilities);
       return Object.freeze({
-        name:known[device.productId],kind:'hidpp',capabilities,
+        name:deviceName,kind:'hidpp',capabilities,transport:descriptor.receiver?'lightspeed':'usb',
+        receiver:selected?Object.freeze({name:'Logitech LIGHTSPEED receiver',productId:device.productId,
+          slot:selected.slot,wirelessProductId:selected.wpid.toString(16).padStart(4,'0').toUpperCase()}):null,
         get state(){return snapshot();},get closed(){return ended;},get connected(){return !ended && device.opened;},
-        read:()=>serial(readNow),
+        read:()=>serial(async()=>{try{return await readNow();}catch(error){fail(error);throw error;}}),
         write:changes=>{
           // Snapshot own data properties at call time, before waiting in the queue.
           // Editing an object after scheduling must not change what gets written.
@@ -407,6 +559,7 @@
           } catch (error) { return Promise.reject(error); }
           return serial(async()=>{
           try {
+            await verifyEndpoint();
             if (desired.dpi!==undefined) {
               const dpi=desired.dpi;
               await request(features.dpi,0x30,[0,dpi>>8,dpi&255]);
@@ -414,11 +567,13 @@
               check(state.dpi===dpi,'DPI did not verify. The mouse may require its onboard mode to be changed in the manufacturer app.');
             }
             if (desired.polling!==undefined) {
+              if(desired.dpi!==undefined) await verifyEndpoint();
               await request(features.polling,0x20,[1000/desired.polling]);
               await readPolling();
               check(state.polling===desired.polling,'Polling rate did not verify. The mouse may require its onboard mode to be changed in the manufacturer app.');
             }
-            if (desired.lighting) await writeLighting(desired.lighting);
+            if (desired.lighting) { await verifyEndpoint(); await writeLighting(desired.lighting); }
+            await verifyEndpoint();
             return snapshot();
           } catch (error) {
             fail(error);

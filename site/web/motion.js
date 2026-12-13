@@ -23,7 +23,7 @@
       menu: activeItem('#sidebar .menu'),
       board: !$('#overview').hidden,
       community: panel.dataset.communityView || '',
-      sub: sections[view] ? selectedTab(sections[view][0]) : -1,
+      sub: view === 'mouse' ? activeItem('#sidebar [data-mouse-tab]') : sections[view] ? selectedTab(sections[view][0]) : -1,
     };
   }
 
@@ -86,6 +86,10 @@
     glide('#rail .rail-item', old.rail, next.rail);
     glide('#sidebar .menu', old.menu, next.menu);
     if (!main && !galleryChanged) {
+      if (next.view === 'mouse') {
+        panel.querySelectorAll(':scope > article, :scope > .mouse-grid').forEach((el, i) => reveal(el, next.sub > old.sub ? 4 : -4, 0, Math.min(i, 3) * 12));
+        return;
+      }
       const [group, content] = sections[next.view];
       glide(group + ' > button', old.sub, next.sub);
       const dx = next.sub > old.sub ? 10 : -10;
