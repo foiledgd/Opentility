@@ -1,3 +1,17 @@
+# Opentility 7.1.1
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Repo.zip)
+
+## Faster support requests
+
+Support now returns its saved receipt without waiting for the email provider. The request is stored in the manager inbox before forwarding runs in the background, so a slow provider no longer delays the submission confirmation.
+
+The receipt distinguishes a saved request, provider acceptance and unavailable or unconfirmed forwarding. Provider acceptance does not confirm delivery to the destination inbox. A saved request remains available to the manager even if email forwarding cannot be confirmed.
+
+Install over the current Windows app to retain settings and accounts. Keyboard and mouse features are unchanged. Gamepad and software shortcuts remain Windows-app features.
+
+---
+
 # Opentility 7.1.0
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Repo.zip)

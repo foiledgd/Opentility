@@ -2,13 +2,17 @@
 
 Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.1.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.1.1](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
 
-## New in 7.1: AULA WIN keyboards
+## New in 7.1.1: Faster support requests
+
+Support shows a receipt after the request is saved, without waiting for the email provider. The saved request stays in the manager inbox while email forwarding is checked separately. Provider acceptance is not proof of inbox delivery; unavailable or unconfirmed forwarding is shown separately from a saved request.
+
+## AULA WIN keyboards
 
 WIN60 HE and WIN68 HE now have dedicated controls in both the web and Windows apps. Standard and Pro/Max controllers use separate drivers. Connect the keyboard to check its identity, protocol and readable settings before editing.
 
