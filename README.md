@@ -2,7 +2,7 @@
 
 Check what your keyboard supports, edit onboard keys and lighting, or turn key presses into gamepad input. Opentility works in desktop Chrome and Edge and as a Windows x64 app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.5.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.6.0](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
@@ -29,6 +29,12 @@ On the web or Windows, choose **Sign in → Create account**. Use a private user
 
 ![Opentility account and private backup controls](docs/screenshots/account.png)
 
+## Support and Community
+
+Open **Support** to report a problem or suggest a feature without signing in. A reply address and basic app/device details are optional. Requests go to a private support inbox; the receipt shows whether email forwarding was accepted, unavailable or failed.
+
+The designated manager uses **Account → Manager** to remove or restore shared presets, dismiss reports, ban or unban Community authors, and read or close support requests. These actions do not erase anyone’s private backup or local keyboard profiles.
+
 ## Moving from the old web address
 
 In the same browser profile, open the [previous web app](https://attackting.kamiliscool.com/?legacy=1) and choose **Settings → Transfer settings → Export all**. On [opentility.kamiliscool.com](https://opentility.kamiliscool.com/), use **Settings → Transfer settings → Import**. The new site needs its own USB permission. Keep the old site data to manage posts made with your original guest identity.
@@ -44,7 +50,7 @@ The Windows app keeps its own local settings. See [upgrading on Windows](win/UPG
 | [USB LampArray](LAMP-ARRAY.md) | Select programmable RGB lamps and apply solid colours or gradients. **Restore device lighting** or disconnect to resume the keyboard’s own effects. |
 | [Wooting](WOOTING.md) | Read-only analog depth on 11 families. Selected HE models expose separate [session lighting](WOOTING-RGB.md). |
 | [Attack Shark](ATTACK-RGB.md) | Main backlight checks on 50 revisions. Five X68 HE and X68 Pro HE revisions can also edit actuation, Rapid Trigger, Snappy Tappy, keymaps and per-key colours. Travel is checked separately. |
-| Windows app or [web gamepad helper](WEB-GAMEPAD.md) | Virtual Xbox controller output after explicit activation. The Windows app also supports reviewed system-wide software actions. |
+| Windows app or [web gamepad helper](WEB-GAMEPAD.md) | Virtual Xbox 360 or PS4 (DualShock 4) output after explicit activation. The Windows app also supports reviewed system-wide software actions. |
 
 The [VIA compatibility list](VIA-Compatibility.csv) includes 1,770 [USB definitions](VIA-DEFINITIONS.md). Of those, 896 describe standard RGB controls. These counts identify candidates for a device check. Firmware and USB mode determine what works on a particular keyboard.
 
@@ -69,13 +75,23 @@ Open **Snappy Tappy** on a supported keyboard. Enable a pair, choose **Add pair*
 
 Select a pair to tune it, choose **Update pair** after replacing its keys, or remove it without changing the others. Each key can belong to one pair. Onboard changes save automatically and support undo; the preview only displays events received by this window. The app enables onboard controls only after a compatible device check.
 
+**Advanced Keys → Quick setups** offers Mod Tap, staged walk/sprint, Toggle Shift and two movement pairs. Review the affected keys and destination before applying. Existing advanced actions, macros and remaps are protected, and each setup can be undone in one step. Availability follows the current profile and device check.
+
 ## Lighting and gamepad
 
 Lighting controls follow the connected keyboard’s capabilities. Change supported effects, brightness and colours; paint individual keys when the firmware exposes them. A preview alone does not change the keyboard.
 
 Rotate the 3D controller and assign keyboard keys to buttons, sticks and triggers. Use the Windows app directly, or connect the web app to its local Windows helper for game output. A browser alone can preview inputs but cannot create a system controller. [Web gamepad setup](WEB-GAMEPAD.md)
 
+Choose **Controller output → Xbox 360** or **PS4 · DualShock 4**. PS4 output needs the 6.6 Windows helper and supports standard buttons, sticks and triggers. PS5/DualSense is disabled because the included driver cannot create one. The licensed Xbox-shaped model remains the control preview.
+
 ![Interactive 3D controller with sticks, triggers and keyboard bindings](docs/screenshots/gamepad.png)
+
+## Appearance and release history
+
+**Settings → Appearance → App name** switches the displayed name between Opentility and Auratility. It keeps the same accounts, settings, website and installation.
+
+**Settings → Changelog** searches recent release notes and filters stable or pre-release versions. Notes for the installed version remain available when GitHub cannot be reached.
 
 ## Privacy, builds and tests
 

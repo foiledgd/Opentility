@@ -16,6 +16,7 @@ const labels = {
   test: 'Key Tester',
   settings: 'Settings',
   help: 'Help',
+  support: 'Support',
 };
 const descriptions = {
   act: 'A key activates once it reaches this depth. A smaller number makes it more sensitive. The release point follows when you adjust this setting.',
@@ -111,7 +112,7 @@ function profileIcon(id) {
 }
 function sidebar() {
   $('#rail').innerHTML =
-    '<button id="brand" aria-label="Opentility" data-do="cap-home">' +
+    '<button id="brand" aria-label="' + appDisplayName() + '" data-do="cap-home">' +
     MARK +
     '</button>' +
     [
@@ -119,6 +120,7 @@ function sidebar() {
       ['game', 'Gamepad'],
       ['gear', 'Settings'],
       ['help', 'Help'],
+      ['support', 'Support'],
     ]
       .map(
         ([i, name]) =>
@@ -155,7 +157,7 @@ function sidebar() {
     labels[k] +
     '</button>';
   $('#sidebar').innerHTML =
-    '<div class="sidehead"><strong class="wordmark">OPEN<span>TILITY</span></strong>' +
+    '<div class="sidehead"><strong class="wordmark">' + appWordmark() + '</strong>' +
     ib('collapse', 'collapse', 'Collapse menu') +
     '</div>' +
     '<button id="device" data-do="device">' +
@@ -210,6 +212,10 @@ function sidebar() {
     updates.badge();
 }
 function top(s) {
+  if (view === 'support') {
+    $('#top').innerHTML = '<div class="support-top">' + icon('support', 23) + '<span>' + appDisplayName() + ' Support</span></div>';
+    return;
+  }
   const profile = active();
   if (['gamepad', 'universal', 'lab'].includes(view) || (!supportedEditor() && !['remap','profiles'].includes(view))) {
     $('#top').innerHTML =
@@ -761,6 +767,7 @@ function panels(s) {
       '</div></article>';
   if (view === 'settings') content = settingsPage();
   if (view === 'help') content = helpPage();
+  if (view === 'support') content = support.page();
   const restoreOpen = panel.querySelector('.release-extra details')?.open;
   panel.innerHTML = content;
   if (view === 'advanced') {
@@ -773,6 +780,7 @@ function panels(s) {
   if (view === 'universal') mountUniversal();
   if (view === 'lab') mountLab();
   if (view === 'gamepad') mountPad3D();
+  if (view === 'support') support.mount();
   meterSeen = null;
   if (view === 'test' && dev?.travelAvailable) drawSample();
   if (view === 'act' && restoreOpen) panel.querySelector('.release-extra details').open = true;

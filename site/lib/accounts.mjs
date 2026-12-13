@@ -1,6 +1,7 @@
 // Native accounts. All privileged operations use a fresh signed envelope.
 import { verifyLink } from './link-key.mjs';
 import { accountAction } from './presets.mjs';
+import {isManager,isBanned,managerAction} from './moderation.mjs';
 
 const desktop = 'http://127.0.0.1:56868';
 const utf8 = new TextEncoder();
@@ -62,6 +63,7 @@ export async function serveAccount(request,db,identity={}) {
     const m=await row(db,owner);
     if(!m)return fail('login',401);
     return reply({authenticated:true,handle:'@'+m.handle,version:m.revision,devices:[],
+      role:isManager(owner,identity.managerOwner)?'manager':'member', communityBanned:await isBanned(db,owner),
       backup:m.updated?{version:m.revision,count:m.quantity,updated:m.updated,legacy:!m.prefix?.startsWith('{"v":1,')}:null});
   };
   try{
@@ -135,6 +137,12 @@ export async function serveAccount(request,db,identity={}) {
     if(op==='status')return await status(owner);
     const member=await row(db,owner);
     if(!member||'@'+member.handle!==handle)return fail('changed',403);
+    if(op==='manager'){
+      if(!isManager(owner,identity.managerOwner))return fail('forbidden',403);
+      if(!await allowed(db,'manager:'+owner,90,now))return limited();
+      try{return reply(await managerAction(db,owner,identity.managerOwner,body.action,body.fields));}
+      catch(e){return fail(e.code||'offline',e.status||503);}
+    }
     if(op==='community'){
       if(!object(body.fields))return fail('invalid');
       const res=await accountAction(db,owner,body.action,body.fields);

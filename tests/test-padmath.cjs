@@ -8,6 +8,19 @@ const m = vm.runInNewContext(
   {},
 );
 const c = m.defaults();
+test('controller selection round trips with stable legacy Xbox presets', () => {
+  assert.equal(m.controller(c), 'x360');
+  assert.deepEqual(m.clean({...c, controller:'x360'}), c);
+  const ps4=m.clean({...c,controller:'ds4'});
+  assert.equal(ps4.controller,'ds4');
+  assert.deepEqual(m.clean(JSON.parse(JSON.stringify(ps4))),ps4);
+  assert.deepEqual(m.digital(ps4),m.digital(c));
+  assert.equal(m.name(20,ps4),'Cross ×');
+  assert.equal(m.name(8,ps4),'L2');
+  assert.equal(m.name(20,c),'A');
+  for (const controller of ['dualsense','xboxone','',null,{},1])
+    assert.throws(()=>m.clean({...c,controller}));
+});
 test('Presets cover 24 controls with Windows assignments', () => {
   assert.equal(m.codes.length, 24);
   assert.equal(new Set(c.binds).size, 24);

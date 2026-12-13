@@ -1,5 +1,5 @@
 /*
- * Opentility's optional Xbox 360 output. All calls run on the loopback
+ * Opentility's optional Xbox 360 and DualShock 4 output. All calls run on the loopback
  * server thread. No work starts until gp_start(). There are no hooks,
  * key logs or input streams sent back to the application.
  *
@@ -15,6 +15,7 @@
 
 enum {
     GP_OFF = 0, GP_ANALOG = 1, GP_DIGITAL = 2,
+    GP_X360 = 0, GP_DS4 = 1,
     GP_KEY_COUNT = 24, GP_RELEASE_MS = 300, GP_TIMEOUT_MS = 5000,
     GP_SUCCESS = 0x20000000
 };
@@ -25,6 +26,41 @@ typedef struct {
     int16_t lx, ly, rx, ry;
 } GpReport;
 _Static_assert(sizeof(GpReport) == 12 && offsetof(GpReport, lx) == 4, "XUSB report layout");
+
+/* Public ViGEm Common.h DS4_REPORT ABI (natural two-byte alignment).
+   Basic buttons, sticks and triggers only: no fabricated touch/gyro data. */
+typedef struct {
+    uint8_t lx, ly, rx, ry;
+    uint16_t buttons;
+    uint8_t special, lt, rt;
+} GpDs4Report;
+_Static_assert(sizeof(GpDs4Report) == 10 && offsetof(GpDs4Report, buttons) == 4 &&
+    offsetof(GpDs4Report, rt) == 8, "DS4 report layout");
+static uint8_t gp_ds4_axis(int16_t input, int invert) {
+    int n = input;
+    if (!invert) return (uint8_t)(n >= 0 ? 128 + (n * 127 + 16383) / 32767
+        : 128 - (-n * 128 + 16384) / 32768);
+    return (uint8_t)(n >= 0 ? 128 - (n * 128 + 16383) / 32767
+        : 128 + (-n * 127 + 16384) / 32768);
+}
+static GpDs4Report gp_ds4_report(GpReport input) {
+    GpDs4Report out = {0};
+    out.lx = gp_ds4_axis(input.lx,0); out.ly = gp_ds4_axis(input.ly,1);
+    out.rx = gp_ds4_axis(input.rx,0); out.ry = gp_ds4_axis(input.ry,1);
+    /* Opposite D-pad directions cancel independently. Neutral is HAT 8,
+       not zero (north). The four cardinal and four diagonal states follow
+       DS4_DPAD_DIRECTIONS in the SDK. */
+    static const uint8_t hats[16] = {8,0,4,8,6,7,5,6,2,1,3,2,8,0,4,8};
+    out.buttons = hats[input.buttons & 15];
+    static const uint8_t source[10] = {4,5,6,7,8,9,12,13,14,15};
+    static const uint8_t target[10] = {13,12,14,15,8,9,5,6,4,7};
+    for (int i=0;i<10;i++) if (input.buttons & (1u << source[i]))
+        out.buttons |= (uint16_t)(1u << target[i]);
+    out.lt = input.lt; out.rt = input.rt;
+    if (out.lt) out.buttons |= 1u << 10;
+    if (out.rt) out.buttons |= 1u << 11;
+    return out;
+}
 
 typedef struct {
     void *library;
@@ -37,6 +73,8 @@ typedef struct {
     uint32_t (*add)(void *, void *);
     uint32_t (*remove)(void *, void *);
     uint32_t (*update)(void *, void *, GpReport);
+    void *(*ds4_alloc)(void);
+    uint32_t (*ds4_update)(void *, void *, GpDs4Report);
 } GpApi;
 
 #ifdef ATTACKTING_PAD_TEST
@@ -81,6 +119,8 @@ static const char *gp_load(GpApi *api) {
     GP_ENTRY(add, "vigem_target_add");
     GP_ENTRY(remove, "vigem_target_remove");
     GP_ENTRY(update, "vigem_target_x360_update");
+    GP_ENTRY(ds4_alloc, "vigem_target_ds4_alloc");
+    GP_ENTRY(ds4_update, "vigem_target_ds4_update");
 #undef GP_ENTRY
     return NULL;
 }
@@ -90,7 +130,7 @@ static void gp_unload(GpApi *api) {
 #endif
 
 typedef struct {
-    int mode, connected, attached;
+    int mode, connected, attached, controller;
     GpApi api;
     void *client, *target;
     uint64_t heartbeat, last_tick;
@@ -103,6 +143,11 @@ static GpSession gp;
 static const char *gp_message = "off";
 static int gp_mode(void) { return gp.mode; }
 static const char *gp_status(void) { return gp_message; }
+static int gp_controller(void) { return gp.controller; }
+static uint32_t gp_update(GpReport value) {
+    return gp.controller == GP_DS4 ? gp.api.ds4_update(gp.client,gp.target,gp_ds4_report(value))
+        : gp.api.update(gp.client,gp.target,value);
+}
 
 /* A zero key means unassigned. F12 is exclusively the emergency stop. */
 static int gp_valid_key(int vk) {
@@ -130,7 +175,7 @@ static int gp_invalid(void) { gp_message = "invalid"; return 0; }
 static int gp_close(const char *reason) {
     if (gp.attached) {
         GpReport neutral = {0};
-        gp.api.update(gp.client, gp.target, neutral);
+        gp_update(neutral);
         gp.api.remove(gp.client, gp.target);
     }
     if (gp.target) gp.api.target_free(gp.target);
@@ -145,7 +190,7 @@ static void gp_stop(void) { gp_close("off"); }
 static int gp_send(GpReport value) {
     if (!gp.attached) return 0;
     if (!gp.sent || memcmp(&value, &gp.previous, sizeof value) != 0) {
-        if (gp.api.update(gp.client, gp.target, value) != GP_SUCCESS) return gp_close("update");
+        if (gp_update(value) != GP_SUCCESS) return gp_close("update");
         gp.previous = value;
         gp.sent = 1;
     }
@@ -156,9 +201,10 @@ static int gp_send(GpReport value) {
 /* 1 = analog, 2 = digital. Digital order is left UDLR, right UDLR, LT, RT,
  * D-pad UDLR, Start, Back, L3, R3, LB, RB, A, B, X, Y.
  * Optional trailing settings are ramp milliseconds and stick/trigger percent. */
-static int gp_start(int mode, const int *keys, size_t n) {
-    if (!gp_config_ok(mode, keys, n)) return gp_invalid();
+static int gp_start_target(int controller, int mode, const int *keys, size_t n) {
+    if ((controller != GP_X360 && controller != GP_DS4) || !gp_config_ok(mode, keys, n)) return gp_invalid();
     if (gp_down(123)) return gp_close("f12");
+    if (gp.attached && gp.controller != controller) gp_close("off");
     if (!gp.attached) {
         const char *error = gp_load(&gp.api);
         if (error) return gp_close(error);
@@ -166,7 +212,8 @@ static int gp_start(int mode, const int *keys, size_t n) {
         if (!gp.client) return gp_close("client");
         if (gp.api.connect(gp.client) != GP_SUCCESS) return gp_close("driver");
         gp.connected = 1;
-        gp.target = gp.api.target_alloc();
+        gp.controller = controller;
+        gp.target = controller == GP_DS4 ? gp.api.ds4_alloc() : gp.api.target_alloc();
         if (!gp.target || gp.api.add(gp.client, gp.target) != GP_SUCCESS) return gp_close("target");
         gp.attached = 1;
     }
@@ -182,6 +229,9 @@ static int gp_start(int mode, const int *keys, size_t n) {
     gp.heartbeat = gp.last_tick = gp_clock();
     gp.sent = 0;
     return gp_send((GpReport){0});
+}
+static int gp_start(int mode, const int *keys, size_t n) {
+    return gp_start_target(GP_X360,mode,keys,n);
 }
 
 static int gp_active(uint64_t now) {

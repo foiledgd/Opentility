@@ -64,7 +64,7 @@ function pending(value, message = '') {
 function navigate(target) {
   if (GALLERY_ONLY) return;
   community.leave();
-  if (target === 'keyboard' && ['gamepad', 'settings', 'help', 'lab'].includes(view))
+  if (target === 'keyboard' && ['gamepad', 'settings', 'help', 'support', 'lab'].includes(view))
     target = supportedEditor() ? 'quick' : 'universal';
   if (!canMenu(target)) target = 'universal';
   if (view === 'gamepad' && target !== 'gamepad') stopPad('', false);
@@ -78,8 +78,8 @@ function navigate(target) {
     advTool.warning = '';
     advResetTest();
   }
-  if (target === 'keyboard') target = ['settings', 'help'].includes(view) ? 'quick' : view;
-  page = ['settings', 'help', 'gamepad'].includes(target) ? target : 'keyboard';
+  if (target === 'keyboard') target = ['settings', 'help', 'support'].includes(view) ? 'quick' : view;
+  page = ['settings', 'help', 'support', 'gamepad'].includes(target) ? target : 'keyboard';
   view = target;
   if (target === 'gamepad' || target === 'universal' || target === 'lab') held.clear();
   if (target === 'remap' && selected.size !== 1) selection([first()]);

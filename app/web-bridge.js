@@ -10,7 +10,7 @@ const webPadHost = (() => {
   let lastSeen = Date.now(), lastId = 0, ownedId = 0, oldMap = null, oldIndex = -1;
   let chain = Promise.resolve();
   function send(type, extra = {}) {
-    if (!parent.closed) parent.postMessage({channel, version:1, nonce, type, ...extra}, webOrigin);
+    if (!parent.closed) parent.postMessage({channel, version:1, nonce, type, controllers:['x360','ds4'], ...extra}, webOrigin);
   }
   function restore() {
     if (oldMap && oldIndex >= 0) pcPads.maps[oldIndex] = oldMap;
@@ -66,7 +66,7 @@ const webPadHost = (() => {
     owned = true; ownedId = data.id;
     await startPad();
     if (!approved || ended) return;
-    if (padSession.active === 2) send('started', {id:data.id, mode:2});
+    if (padSession.active === 2) send('started', {id:data.id, mode:2, controller:PadMath.controller(config)});
     else {
       const message = padSession.error || 'Output did not start. Check Setup in the Windows helper.';
       owned = false; restore(); send('error', {id:data.id, message}); refreshPad();

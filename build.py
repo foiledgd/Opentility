@@ -17,12 +17,12 @@ viewer+='<script>'+source('app/vendor/viewer.min.js')+'</script>'
 for key,value in {
     'VIEWER':viewer,
     'ICON':b64('win/mark.svg'),
-    'CSS':join('ui.css','studio.css','advanced.css','macros.css','lighting.css','universal.css','attackting.css','presets.css','pad3d.css','lab.css','gradient.css','transfer.css','gear.css','community.css','updates.css','motion.css','capabilities.css','remap.css','picker.css','brands.css','via-lights.css','via-editor.css','hardware.css','accounts.css').replace('@@FONT@@',b64('app/nunito.woff2')),
+    'CSS':join('ui.css','studio.css','advanced.css','macros.css','lighting.css','universal.css','attackting.css','presets.css','pad3d.css','lab.css','gradient.css','transfer.css','gear.css','community.css','updates.css','motion.css','capabilities.css','remap.css','picker.css','brands.css','via-lights.css','via-editor.css','hardware.css','accounts.css','manager.css','support.css','advanced-presets.css','changelog.css').replace('@@FONT@@',b64('app/nunito.woff2')),
     'DEVICE':join('boards.js','extras.js','wooting.js','attack-rgb.js','lamp-array.js','wooting-rgb.js','via-hid.js','device.js'),
     'ASSETS':assets+source('app/assets.js'),
     'MODEL':source('app/model.js'),
     'UI':source('app/views.js'),
-    'ACTIONS':join('sync.js','actions.js','studio.js','advanced.js','macros.js','lighting.js','catalog.js','padmath.js','presets.js','gamepad.js','web-bridge.js','universal.js','shell.js','soft-pad.js','pad3d.js','lab.js','gradient.js','transfer.js','clonekey.js','gear.js','preset-schema.js','preset-code.js','community-feed.js','community-data.js','community.js','updates.js','motion.js','capabilities.js','remap.js','picker.js','companion.js','obs.js','flames.js','mainstream.js','budget.js','enthusiast.js','via-lights.js','via-definitions.js','via.js','brands.js','via-editor.js','hardware.js','usb-picker.js','vault.js','cloud-profiles.js','accounts.js') + 'boot();'
+    'ACTIONS':join('sync.js','actions.js','studio.js','advanced.js','macros.js','lighting.js','catalog.js','padmath.js','presets.js','gamepad.js','web-bridge.js','universal.js','shell.js','soft-pad.js','pad3d.js','lab.js','gradient.js','transfer.js','clonekey.js','gear.js','preset-schema.js','preset-code.js','community-feed.js','community-data.js','community.js','updates.js','motion.js','capabilities.js','remap.js','picker.js','companion.js','obs.js','flames.js','mainstream.js','budget.js','enthusiast.js','via-lights.js','via-definitions.js','via.js','brands.js','via-editor.js','hardware.js','usb-picker.js','vault.js','cloud-profiles.js','accounts.js','manager.js','support.js','advanced-presets.js','changelog.js') + 'boot();'
 }.items():
     src=src.replace('@@'+key+'@@',value)
 assert '@@' not in src

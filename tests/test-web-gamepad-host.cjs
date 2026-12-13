@@ -50,6 +50,18 @@ test('malformed and analog maps cannot start output; invalid command types are i
   f.send('install',{id:3});f.send('report',{id:4,values:[1]});await flush();
   assert.equal(f.calls.filter(c=>c[0]==='start').length,0);
 });
+test('host advertises PS4, preserves output choice and confirms the exact controller',async()=>{
+  const f=fixture();f.send('hello');f.approve();
+  assert.deepEqual(Array.from(f.sent.at(-1).data.controllers),['x360','ds4']);
+  f.send('start',{id:1,config:{...f.config(),controller:'ds4'}});await flush();
+  assert.equal(vm.runInContext('pcPads.maps[0].controller',f.context),'ds4');
+  assert.equal(f.sent.at(-1).data.controller,'ds4');
+  assert.equal(f.sent.at(-1).data.type,'started');
+  f.send('stop',{id:2});await flush();
+  assert.equal(vm.runInContext('pcPads.maps[0]',f.context),f.original);
+  f.send('start',{id:3,config:{...f.config(),controller:'dualsense'}});await flush();
+  assert.equal(f.sent.at(-1).data.type,'error');assert.equal(f.state.active,0);
+});
 test('Stop waits for Start, operation replies stay correlated and original preset is restored',async()=>{
   const f=fixture();f.delayStart();f.send('hello');f.approve();
   const cfg=f.config();cfg.ramp=25;f.send('start',{id:1,config:cfg});await flush();

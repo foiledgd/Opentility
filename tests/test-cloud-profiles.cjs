@@ -47,6 +47,35 @@ test('backup is isolated from guest, keyboard, application and profile identifie
   assert.equal(run('profiles[1].patch.keys[14].act'), 50);
   assert.equal(run('pcPads.maps[0].ramp'), 85);
 });
+test('PS4 output survives encrypted-backup validation and import without enabling output',()=>{
+  const {api,run,records}=fixture();
+  run("pcPads.maps[0].controller='ds4'; pcPads.extras=[{name:'PS4 driving',original:{...PadMath.defaults(1),controller:'ds4'}}]; pcPads.maps.push({...pcPads.extras[0].original})");
+  const backup=JSON.parse(JSON.stringify(api.capture()));
+  assert.equal(backup.pads.maps[0].controller,'ds4');
+  assert.equal(backup.pads.extras[0].original.controller,'ds4');
+  run('delete pcPads.maps[0].controller');
+  api.install(backup);
+  assert.equal(run('pcPads.maps[0].controller'),'ds4');
+  assert.equal(JSON.parse(records.get(run('padSlot'))).maps[3].controller,'ds4');
+  assert.equal(run('padSession.active'),0);
+});
+
+test('the saved app name travels with encrypted backups and rejects unknown names', () => {
+  const {api,run,records}=fixture();
+  run("prefs.appName='auratility'");
+  const backup=api.capture();
+  assert.equal(backup.prefs.appName,'auratility');
+  run("prefs.appName='opentility'");
+  api.install(backup);
+  assert.equal(run('appDisplayName()'),'Auratility');
+  assert.equal(JSON.parse(records.get(run('storeName'))).prefs.appName,'auratility');
+  backup.prefs.appName='<img src=x onerror=alert(1)>';
+  api.install(backup);
+  assert.equal(run('prefs.appName'),'auratility');
+  run("prefs.appName='unknown'");
+  assert.equal(api.capture().prefs.appName,undefined);
+  assert.equal(run('appDisplayName()'),'Opentility');
+});
 
 test('restore keeps active hardware untouched and deduplicates conflict copies across imports', () => {
   const {api, run, records} = fixture();

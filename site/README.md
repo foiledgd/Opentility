@@ -2,7 +2,7 @@
 
 Keyboard testing, compatible onboard settings, community presets and optional accounts. The same editor runs in the [web app](https://opentility.kamiliscool.com/) and the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
 
-[Website](https://kamiliscool.com/) · [Windows 6.5.0](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Repo.zip)
+[Website](https://kamiliscool.com/) · [Windows 6.6.0](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Repo.zip)
 
 ## Run locally
 
@@ -23,8 +23,8 @@ The editor works without accounts or a database connection. Accounts and communi
 | Path | Purpose |
 | --- | --- |
 | `web/` | Browser editor, verified hardware interfaces, layouts, lighting, Snap Tap pairs and gamepad preview. |
-| `app/` | Page routes, account and preset endpoints, sitemap and robots rules. |
-| `lib/` | Account and preset services, schema validation, public guides and page metadata. |
+| `app/` | Page routes, account, preset and support endpoints, sitemap and robots rules. |
+| `lib/` | Accounts, presets, moderation, private support, email adapters, validation and public guides. |
 | `db/`, `drizzle/` | D1 schema and ordered SQL migrations. |
 | `scripts/build-browser.mjs` | Generates the editor shell, catalog and hashed browser assets. |
 | `public/` | Fonts, screenshots, model assets, cache recovery files and published downloads. |
@@ -51,7 +51,7 @@ After the first build, apply each pending SQL file in `drizzle/` in filename ord
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_odd_madame_web.sql
 ```
 
-The remaining migrations are `0001_worried_demogoblin.sql`, `0002_ambiguous_vin_gonzales.sql` and `0003_military_random.sql`. Local data lives in `.wrangler/state`. These commands do not change the production database. Schema changes start in `db/schema.ts`; `npm run db:generate` creates SQL for review.
+The remaining migrations are `0001_worried_demogoblin.sql`, `0002_ambiguous_vin_gonzales.sql`, `0003_military_random.sql` and `0004_spicy_malcolm_colcord.sql`. The 6.6 migration adds private support tickets, preset moderation, Community bans and an audit table. Local data lives in `.wrangler/state`. These commands do not change the production database. Schema changes start in `db/schema.ts`; `npm run db:generate` creates SQL for review.
 
 After generating browser assets, run:
 
@@ -69,4 +69,18 @@ The project uses Vinext, a Cloudflare Worker and the `DB` D1 binding declared in
 
 Accounts use Opentility usernames and passwords; the editor remains available to guests. Sign-in is remembered for 30 days in each browser or Windows app profile using an encrypted vault and a non-extractable Web Crypto key in IndexedDB. Sign out removes the remembered sign-in. The client encrypts backups before upload. Public community posts exclude macros, key assignments and USB identifiers. Keep test accounts and fixture data separate from real accounts.
 
-For Windows game output from the web, **Gamepad → Open Windows helper** opens the local Windows app (6.4.0 or newer). The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See `desktop/WEB-GAMEPAD.md` in this checkout, or [WEB-GAMEPAD.md](../WEB-GAMEPAD.md) in the complete source ZIP.
+For Windows game output from the web, **Gamepad → Open Windows helper** opens the local Windows app. Xbox 360 needs 6.4.0 or newer; PS4 (DualShock 4) needs 6.6.0 or newer. The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See `desktop/WEB-GAMEPAD.md` in this checkout, or [WEB-GAMEPAD.md](../WEB-GAMEPAD.md) in the complete source ZIP.
+
+
+## Support and management
+
+**Support** accepts requests without sign-in. A reply address and basic diagnostics are optional. Requests are saved to a private manager inbox first; email forwarding is a separate status. If notification is unavailable or unconfirmed, the saved request remains in the inbox. See [email setup and delivery states](SUPPORT-EMAIL.md). Keep the destination and provider credentials in hosting secrets, never in frontend code or public source.
+
+Set the server-only `OPENTILITY_MANAGER_OWNER` to the designated account's immutable `member:` identity. **Account → Manager** is authorized on every signed request. Public usernames and Community names do not grant privileges. The manager can remove or restore presets, dismiss reports, ban or unban authors, and read, close or reopen support requests. Mutations require a reason and are audited; private backups and local profiles stay intact. A fork must configure its own manager identity.
+
+## Editor additions in 6.6
+
+- **Controller output** offers Xbox 360 and PS4 buttons, sticks and triggers. PS4 is rejected by older helpers. PS5 is disabled because the bundled driver has no DualSense target. The licensed Xbox-shaped model remains the preview.
+- **Advanced Keys → Quick setups** reviews the affected keys before applying Mod Tap, staged walk/sprint, Toggle Shift or two movement pairs. Capability checks, existing assignments and normal undo/live-save behavior are preserved.
+- **Settings → Changelog** searches recent public release notes and filters stable or pre-release versions. Included notes remain available offline.
+- **Settings → Appearance → App name** changes the displayed name to Opentility or Auratility. Accounts, hostnames, saved settings and the Windows installation remain the same.

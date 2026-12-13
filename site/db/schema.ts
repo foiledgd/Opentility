@@ -84,3 +84,25 @@ export const accountLimits = sqliteTable('account_limits', {
 export const accountMetadata = sqliteTable('account_metadata', {
   id: text('id').primaryKey(), seed: text('seed').notNull(),
 });
+
+// Moderation never reads private account vaults or encrypted workspaces.
+export const communityBans = sqliteTable('community_bans', {
+  owner: text('owner').primaryKey(), active: integer('active').notNull().default(1),
+  reason: text('reason').notNull(), actor: text('actor').notNull(), updated: integer('updated').notNull(),
+});
+export const presetModeration = sqliteTable('preset_moderation', {
+  post: integer('post').primaryKey().references(() => posts.id, {onDelete:'cascade'}),
+  removed: integer('removed').notNull().default(1), reason: text('reason').notNull(),
+  actor: text('actor').notNull(), updated: integer('updated').notNull(),
+});
+export const moderationAudit = sqliteTable('moderation_audit', {
+  id: text('id').primaryKey(), actor: text('actor').notNull(), action: text('action').notNull(),
+  target: text('target').notNull(), reason: text('reason').notNull(), created: integer('created').notNull(),
+}, t => [index('moderation_audit_created').on(t.created)]);
+export const supportTickets = sqliteTable('support_tickets', {
+  id: text('id').primaryKey(), fingerprint: text('fingerprint').notNull(),
+  category: text('category').notNull(), subject: text('subject').notNull(), message: text('message').notNull(),
+  replyEmail: text('reply_email').notNull().default(''), diagnostics: text('diagnostics'),
+  created: integer('created').notNull(), updated: integer('updated').notNull(),
+  status: text('status').notNull().default('open'), delivery: text('delivery').notNull().default('queued'),
+}, t => [index('support_tickets_created').on(t.created), index('support_tickets_status').on(t.status,t.created)]);

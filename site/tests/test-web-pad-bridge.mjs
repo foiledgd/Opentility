@@ -53,6 +53,18 @@ test('analogue-only configurations are refused and popup failures do not claim o
   assert.equal(f.sent.some(x=>x.data.type==='start'),false);assert.equal(f.notices[0][0],'Choose Digital input');
   const b=fixture(true);b.api.connect();assert.equal(!!b.api.ready(),false);assert.match(b.api.card(),/blocked/);
 });
+test('PS4 is refused by older helpers, while capability and exact acknowledgement enable it',()=>{
+  const old=fixture();old.config.controller='ds4';old.api.connect();old.send('approved');old.api.start();
+  assert.equal(old.sent.some(x=>x.data.type==='start'),false);
+  assert.equal(old.notices[0][0],'Update the Windows helper');assert.equal(old.session.active,0);
+  const f=fixture();f.config.controller='ds4';f.api.connect();f.send('approved',{controllers:['x360','ds4']});f.api.start();
+  const start=f.sent.at(-1).data;assert.equal(start.config.controller,'ds4');
+  f.send('started',{id:start.id,mode:2,controller:'ds4'});assert.equal(f.session.active,2);
+  const wrong=fixture();wrong.config.controller='ds4';wrong.api.connect();wrong.send('approved',{controllers:['ds4']});wrong.api.start();
+  wrong.send('started',{id:wrong.sent.at(-1).data.id,mode:2});
+  assert.equal(wrong.session.active,0);assert.equal(wrong.api.ready(),false);
+  assert.equal(wrong.sent.at(-1).data.type,'bye');assert.match(wrong.session.error,/selected controller/);
+});
 test('heartbeat replies, closed windows, timeout and pagehide invalidate the session',()=>{
   const f=fixture();f.api.connect();f.send('approved');f.api.start();const start=f.sent.at(-1).data;
   f.send('started',{id:start.id,mode:2});f.send('heartbeat');assert.equal(f.sent.at(-1).data.type,'heartbeat');

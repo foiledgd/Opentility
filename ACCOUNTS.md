@@ -58,3 +58,11 @@ On the destination, finish pending edits, stop gamepad output and Windows action
 - **Account → Delete account** removes the account, its backup, account posts and reactions. Export anything you want to keep first.
 
 Local settings, guest posts and copies other people saved remain.
+
+## Community management and support
+
+The designated manager account has **Account → Manager**. It can remove or restore public presets, dismiss reviewed reports, ban or unban Community authors, and read, close or reopen private support requests. Changes require a reason. Removing a preset hides it reversibly; restoring it does not override an author ban or remaining reports. Bans block Community activity and hide that author’s posts while preserving private backups and local settings.
+
+Manager access is assigned to the account’s server-verified identity. Choosing a particular username or Community name does not grant it. Managers cannot decrypt other people’s backups.
+
+Anyone can use **Support**, including guests. A reply address is optional. App version, platform, keyboard name and firmware are included only when selected. Support messages are readable by the support manager and, when forwarding is enabled, the email provider. They are separate from encrypted account backups. Keep passwords, macros and other sensitive content out of the message.

@@ -1,3 +1,31 @@
+# Opentility 6.6.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Source repository ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.6.0-Repo.zip)
+
+## Support and Community management
+
+The new **Support** tab accepts private requests without sign-in. A reply email and basic app/device details are optional. Requests are saved in the manager inbox before notification. The receipt distinguishes email-provider acceptance from unavailable or unconfirmed email delivery; a saved request remains available to the manager.
+
+The designated account can open **Account → Manager** to remove or restore shared presets, dismiss reports, ban or unban Community authors, and read, close or reopen support requests. Changes require a reason. These actions preserve private backups and local profiles. A public name alone never grants manager access.
+
+## PS4 controller output
+
+**Gamepad → Controller output** now offers Xbox 360 and PS4 (DualShock 4). PS4 sends native buttons, sticks and triggers through the existing driver, with matching PlayStation binding labels. Controller choice is saved with presets and encrypted backups.
+
+Web PS4 output requires the 6.6 Windows helper. Older helpers still support Xbox; PS4 is refused rather than silently changed to Xbox. PS5/DualSense remains disabled because the bundled driver has no DualSense target. Touchpad, gyro, adaptive triggers and feedback are not implemented. The licensed Xbox-shaped 3D preview is unchanged.
+
+## Reviewed Advanced Keys setups
+
+**Advanced Keys → Quick setups** adds tap-Esc/hold-Ctrl, staged walk/sprint, Toggle Shift and two movement pairs. Review the keys and destination before applying. Existing advanced actions, macros and remaps are protected. Each setup follows capability checks, the normal live-save path and one-step undo; local previews stay local.
+
+## Appearance and release history
+
+Choose **Settings → Appearance → App name** to display Opentility or Auratility while retaining the same installation, account and settings. **Settings → Changelog** searches recent release notes and filters stable or pre-release versions, with included notes available offline.
+
+The Windows installer, restart-after-update behavior and retained settings continue from 6.5.0. Automated controller, account, moderation, support and preset checks use simulated components. Windows driver execution, physical keyboard writes and actual email receipt still require separate validation. The app and installer remain unsigned.
+
+---
+
 # Opentility 6.5.0
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Source repository ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Repo.zip)
