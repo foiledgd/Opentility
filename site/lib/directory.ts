@@ -4,11 +4,11 @@ import { escapeHTML as esc } from './discovery';
 const brands=[...new Set(entries.map(item=>item.brand))].sort((a,b)=>a.localeCompare(b,'en'));
 function row(item:typeof entries[number]){
   const editable=item.tier==='Onboard';
-  const analog=editable||item.tier==='Analog';
+  const analog=(!item.aula&&editable)||item.tier==='Analog';
   const session=/^Wooting (?:Two HE|60HE(?:\+| v2)?|80HE\+?)$/.test(item.name);
   const caps=[editable?'edit':'',analog?'travel':'',session||item.onboardLight?'rgb':''].filter(Boolean);
   const features=[
-    editable?'<a class="edit" href="/guides/attack-shark-x68-he">Onboard editor</a>':'',
+    editable?'<a class="edit" href="'+(item.aula?'/guides/connect-keyboard':'/guides/attack-shark-x68-he')+'">Onboard editor</a>':'',
     analog?'<span>Key travel</span>':'',
     session||item.onboardLight?'<a href="/guides/rgb-lighting">'+(session?'Session RGB':'Onboard RGB')+'</a>':'',
     item.tier==='VIA'?'<a href="/guides/via-keyboards">VIA</a>':''
