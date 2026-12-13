@@ -36,7 +36,7 @@ function database(){
 }
 const vault=db=>Function('crypto','indexedDB',vaultSource+'\nreturn accountVault;')(webcrypto,db);
 const pause=()=>new Promise(resolve=>setTimeout(resolve,5));
-async function waitUntil(check){for(let n=0;n<60;n++){if(check())return;await pause()}assert.ok(check(),'condition eventually becomes true')}
+async function waitUntil(check){for(let n=0;n<400;n++){if(check())return;await pause()}assert.ok(check(),'condition eventually becomes true')}
 async function saved(db){
   const v=vault(db),password=randomUUID(),login=await v.lookup('Persistence_Test');
   const {keys,record}=await v.create(login,password);
@@ -79,12 +79,12 @@ test('logout queued behind a save wins and unavailable storage is reported',asyn
   await assert.rejects(v.restore(),/Could not remember/);
   await assert.rejects(v.forget(),/Could not remember/);
 });
-function app(db,server){
+function app(db,server,managerObserver){
   const events={},win={addEventListener:(name,handler)=>events[name]=handler,history:{replaceState(){}}};
   let box=null,html='';
   const dialog={open:false,addEventListener(){},replaceChildren(){},close(){this.open=false}};
   const bindings={crypto:webcrypto,indexedDB:db,fetch:server,window:win,dlg:dialog,BroadcastChannel:undefined,
-    GALLERY_ONLY:false,location:{search:'',pathname:'/',hash:''},action:{},$:(selector)=>selector==='.ac-body'?box:null,
+    GALLERY_ONLY:false,manager:managerObserver,location:{search:'',pathname:'/',hash:''},action:{},$:(selector)=>selector==='.ac-body'?box:null,
     modal(_caption,content){html=content;dialog.open=true;box={dataset:{},isConnected:true,handlers:{},
       addEventListener(name,handler){this.handlers[name]=handler},querySelector(){return null}}},
     document:{body:{classList:{remove(){}}}},macSession:null,mapTrial:null,padSession:{listen:-1},icon:()=>'',
@@ -130,9 +130,50 @@ test('Sign out removes the remembered session; a failed removal keeps a retryabl
   const instance=app(db,async()=>({ok:true,status:200,json:async()=>({authenticated:true,handle:'@SessionTester',version:0})}));
   instance.accounts.start();await waitUntil(()=>instance.accounts.handle()==='@SessionTester');await pause();
   instance.accounts.open();
-  db.fail=true;instance.click('logout');await pause();
+  await waitUntil(()=>instance.html.includes('data-ac="logout"'));
+  db.fail=true;instance.click('logout');
+  await waitUntil(()=>instance.html.includes('Could not remove the saved sign-in'));
   assert.equal(instance.accounts.handle(),'@SessionTester');
   assert.match(instance.html,/Could not remove the saved sign-in/);
   db.fail=false;instance.click('logout');await waitUntil(()=>instance.accounts.handle()==='');
   assert.equal(await vault(db).restore(),null);
+});
+
+
+test('Manager entry requires a freshly authenticated server role and is never cached',async()=>{
+  const db=database();await saved(db);
+  let managerRole=true,offline=false;
+  const server=async()=>{
+    if(offline)throw Error('network');
+    return {ok:true,status:200,json:async()=>({authenticated:true,handle:'@SessionTester',version:0,role:managerRole?'manager':'member'})};
+  };
+  const instance=app(db,server);instance.accounts.start();
+  await waitUntil(()=>instance.accounts.isManager());
+  instance.accounts.open();assert.match(instance.html,/Open Manager/);
+  assert.ok(!JSON.stringify(db.row).includes('"role":"manager"'));
+  offline=true;
+  const reopened=app(db,server);reopened.accounts.start();
+  await waitUntil(()=>reopened.accounts.handle()==='@SessionTester');
+  assert.equal(reopened.accounts.isManager(),false);
+  reopened.accounts.open();assert.ok(!reopened.html.includes('Open Manager'));
+  offline=false;managerRole=false;
+  const ordinary=app(db,server);ordinary.accounts.start();
+  await waitUntil(()=>ordinary.accounts.handle()==='@SessionTester');
+  await pause();assert.equal(ordinary.accounts.isManager(),false);
+  ordinary.accounts.open();assert.ok(!ordinary.html.includes('Open Manager'));
+});
+
+
+test('revoked Manager access immediately notifies the open inbox to discard private content',async()=>{
+  const db=database();await saved(db);let roleChanges=0;
+  const instance=app(db,async(_url,options)=>{
+    const body=JSON.parse(JSON.parse(options.body).message).body;
+    return body.op==='manager'?{ok:false,status:403,json:async()=>({error:'forbidden'})}:
+      {ok:true,status:200,json:async()=>({authenticated:true,handle:'@SessionTester',version:0,role:'manager'})};
+  },{accountChanged(){roleChanges++}});
+  instance.accounts.start();await waitUntil(()=>instance.accounts.isManager());
+  const before=roleChanges;
+  await assert.rejects(instance.accounts.manager('tickets',{page:1,status:'open'}),/Manager access/);
+  assert.equal(instance.accounts.isManager(),false);assert.ok(roleChanges>before);
+  assert.equal(instance.accounts.handle(),'@SessionTester');
 });

@@ -15,6 +15,8 @@ static enum FailAt fault;
 static int loaded, allocated, online, reserved, present;
 static int attempts, successes;
 static GpReport last;
+static GpDs4Report last_ds4;
+static int allocated_kind, ds4_attempts;
 static uint64_t now = 100;
 static int simulated[256], sampled[256];
 
@@ -48,7 +50,13 @@ static void *test_reserve(void) {
     assert(online && !reserved);
     if (fault == TARGET) return NULL;
     reserved = 1;
+    allocated_kind = GP_X360;
     return &reserved;
+}
+static void *test_ds4_reserve(void) {
+    void *target = test_reserve();
+    allocated_kind = GP_DS4;
+    return target;
 }
 static void test_release(void *t) {
     assert(t == &reserved && reserved && !present);
@@ -67,10 +75,18 @@ static uint32_t test_remove(void *c, void *t) {
 }
 static uint32_t test_update(void *c, void *t, GpReport value) {
     assert(c == &allocated && t == &reserved && present);
+    assert(allocated_kind == GP_X360);
     ++attempts;
     if (fault == UPDATE) return 1;
     last = value;
     ++successes;
+    return GP_SUCCESS;
+}
+static uint32_t test_ds4_update(void *c, void *t, GpDs4Report value) {
+    assert(c == &allocated && t == &reserved && present && allocated_kind == GP_DS4);
+    ++attempts; ++ds4_attempts;
+    if (fault == UPDATE) return 1;
+    last_ds4 = value; ++successes;
     return GP_SUCCESS;
 }
 static const char *gp_load(GpApi *api) {
@@ -80,7 +96,8 @@ static const char *gp_load(GpApi *api) {
     api->library = &loaded;
     if (fault == ENTRY) return "client";
     *api = (GpApi){&loaded, test_alloc, test_free, test_connect, test_disconnect,
-        test_reserve, test_release, test_add, test_remove, test_update};
+        test_reserve, test_release, test_add, test_remove, test_update,
+        test_ds4_reserve, test_ds4_update};
     return NULL;
 }
 static void gp_unload(GpApi *api) {
@@ -258,6 +275,58 @@ static void check_validation(void) {
     gp_stop();
     idle("off");
 }
+static void ds4_neutral(void) {
+    assert(last_ds4.lx == 128 && last_ds4.ly == 128 && last_ds4.rx == 128 && last_ds4.ry == 128);
+    assert(last_ds4.buttons == 8 && !last_ds4.special && !last_ds4.lt && !last_ds4.rt);
+}
+static void check_ds4(void) {
+    assert(!gp_start_target(2,GP_ANALOG,NULL,0));
+    const char *reasons[] = {"", "missing", "client", "client", "driver", "target", "target", "update"};
+    for (int i=MISSING;i<=UPDATE;i++) {
+        fault=(enum FailAt)i;
+        assert(!gp_start_target(GP_DS4,GP_ANALOG,NULL,0)); idle(reasons[i]);
+    }
+    fault=OK;
+    assert(gp_start_target(GP_DS4,GP_ANALOG,NULL,0));
+    assert(gp_controller()==GP_DS4 && allocated_kind==GP_DS4); ds4_neutral();
+    const int hats[16]={8,0,4,8,6,7,5,6,2,1,3,2,8,0,4,8};
+    for (int i=0;i<16;i++) {
+        assert(gp_report((int[]){i,0,0,0,0,0,0},7));
+        assert(last_ds4.buttons==hats[i]);
+    }
+    const int source[10]={4,5,6,7,8,9,12,13,14,15};
+    const int target[10]={13,12,14,15,8,9,5,6,4,7};
+    for (int i=0;i<10;i++) {
+        assert(gp_report((int[]){1<<source[i],0,0,0,0,0,0},7));
+        assert(last_ds4.buttons==((1<<target[i])|8));
+    }
+    assert(gp_report((int[]){0,1,255,-32768,32767,32767,-32768},7));
+    assert(last_ds4.lx==0 && last_ds4.ly==0 && last_ds4.rx==255 && last_ds4.ry==255);
+    assert(last_ds4.lt==1 && last_ds4.rt==255 && last_ds4.buttons==(8|0xC00));
+    int before=ds4_attempts;
+    assert(gp_report((int[]){0,1,255,-32768,32767,32767,-32768},7));
+    assert(ds4_attempts==before);
+    now+=GP_RELEASE_MS; gp_tick(); ds4_neutral();
+    for (int n=-32768;n<32767;n++) {
+        assert(gp_ds4_axis((int16_t)n,0)<=gp_ds4_axis((int16_t)(n+1),0));
+        assert(gp_ds4_axis((int16_t)n,1)>=gp_ds4_axis((int16_t)(n+1),1));
+    }
+    const int keys[27]={[0]='W',[8]='Q',[20]=32,[24]=0,100,100};
+    assert(gp_start_target(GP_DS4,GP_DIGITAL,keys,27));
+    simulated['W']=simulated['Q']=simulated[32]=1; gp_tick();
+    assert(last_ds4.ly==0 && last_ds4.lt==255 && last_ds4.buttons==(8|0x400|0x20));
+    simulated[123]=1; gp_tick(); ds4_neutral(); idle("f12");
+    memset(simulated,0,sizeof simulated);
+    assert(gp_start_target(GP_DS4,GP_ANALOG,NULL,0));
+    now+=GP_TIMEOUT_MS; gp_tick(); ds4_neutral(); idle("expired");
+    assert(gp_start_target(GP_DS4,GP_ANALOG,NULL,0));
+    assert(gp_report((int[]){4096,0,0,0,0,0,0},7));
+    assert(gp_start(GP_ANALOG,NULL,0)); ds4_neutral(); neutral();
+    assert(gp_controller()==GP_X360 && allocated_kind==GP_X360);
+    assert(gp_start_target(GP_DS4,GP_ANALOG,NULL,0)); neutral(); ds4_neutral();
+    fault=UPDATE; assert(!gp_report((int[]){4096,0,0,0,0,0,0},7)); idle("update");
+    fault=OK; gp_stop();
+}
 int main(void) {
     idle("off");
     gp_tick();
@@ -268,6 +337,7 @@ int main(void) {
     check_mapping();
     check_sensitivity();
     check_stop();
-    puts("Gamepad tests passed: validation, client lifecycle, analog, 24 digital controls, ramp, F12 and expiry.");
+    check_ds4();
+    puts("Gamepad tests passed: Xbox and DS4 ABI, controls, axes, lifecycle, ramp, F12 and expiry.");
     return 0;
 }

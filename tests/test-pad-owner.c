@@ -41,5 +41,18 @@ int main(void) {
     now+=GP_TIMEOUT_MS+1;gp_tick();assert(!gp_mode());
     request("1",owner_b,"","\"ok\":true");
     request("0",owner_b,"","\"ok\":true");
+    request("9",NULL,"","\"ok\":false"); assert(!gp_mode());
+    request("10,87",owner_a,"","\"ok\":false"); assert(!gp_mode());
+    request("9",owner_b,"","\"controller\":\"ds4\""); assert(gp_mode()==1 && gp_controller()==GP_DS4);
+    request("9",owner_a,"","\"status\":\"busy\"");
+    request("1",owner_a,"","\"status\":\"busy\"");
+    request("3,4096,0,0,0,0,0,0",owner_a,"","\"status\":\"busy\""); ds4_neutral();
+    request("3,4096,0,0,0,0,0,0",owner_b,"","\"ok\":true"); assert(last_ds4.buttons==40);
+    request("0",owner_a,"","\"status\":\"busy\""); assert(gp_mode()==1);
+    request("0",owner_b,"","\"ok\":true"); ds4_neutral();
+    request("10,87,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,100,100",owner_a,"","\"controller\":\"ds4\"");
+    assert(gp_mode()==2); simulated['W']=1; gp_tick(); assert(last_ds4.ly==0);
+    request("0",owner_a,"","\"ok\":true"); ds4_neutral(); simulated['W']=0;
+    request("1",owner_b,"","\"controller\":\"x360\""); request("0",owner_b,"","\"ok\":true");
     puts("Owner isolation, malformed headers, delayed stops, F12 and expiry passed");
 }

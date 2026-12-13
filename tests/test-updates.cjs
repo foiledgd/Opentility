@@ -41,7 +41,7 @@ function fixture(replies = [], { enabled = true, editing = false } = {}) {
       if (reply instanceof Error) throw reply;
       return typeof reply === 'function' ? reply(options) : reply;
     },
-    action: {}, esc: escape, icon: () => '',
+    action: {}, esc: escape, icon: () => '', appDisplayName: () => 'Opentility',
     btn: (action, title, _icon, _style, disabled) => '<button data-do="' + action + '"' + (disabled ? ' disabled' : '') + '>' + title + '</button>',
     toggle: () => '', $: selector => selector === '#up-controls' ? controls : selector === '#up-status' ? status : null, $$: () => [],
     busy: false, slotChanging: false, syncing: () => false, failedSync: false,
