@@ -123,3 +123,17 @@ for (const length of [56,112,168,224]) test('macro '+length+' byte boundary comm
   assert.equal(f.writes.at(-1)[2],0);
   assert.ok(f.writes.at(-1).subarray(8).every(v=>v===0),'clearing is one intentional zero page');
 });
+
+test('verification failure carries readback diagnostics without macro key or timing content',async()=>{
+  for(const format of ['indexed','block']) {
+    const f=setup({format}), target=f.state();target.macros[1]=tap(12,321);f.io.ignoreWrite=true;
+    let error;try{await f.write(target);}catch(e){error=e;}
+    assert.equal(error.code,'macro_verification_failed');
+    const details=structuredClone(error.macroVerification);
+    assert.equal(details.slot,1);assert.equal(details.firmware,'V504');assert.equal(details.format,format);
+    assert.equal(details.readAddress,format==='block'?1:2);assert.equal(details.writeAddress,2);
+    assert.equal(details.expectedEvents,2);assert.equal(details.expectedBytes,10);assert.equal(details.observed,'empty');
+    assert.equal(details.observedEvents,0);
+    assert.doesNotMatch(JSON.stringify(details),/hid|delay|321|raw|events":/);
+  }
+});
