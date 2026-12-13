@@ -64,12 +64,12 @@ function pending(value, message = '') {
 function navigate(target) {
   community.leave();
   if (target === 'keyboard' && ['gamepad', 'settings', 'help', 'support', 'lab', 'mouse'].includes(view))
-    target = supportedEditor() ? 'quick' : 'universal';
+    target = supportedEditor() || padSource()?.aula?.snapshot ? 'quick' : 'universal';
   if (!canMenu(target)) target = 'universal';
   if (view === 'gamepad' && target !== 'gamepad') stopPad('', false);
   if (view === 'mouse' && target !== 'mouse') mouseWorkspace.leave();
   document.body.classList.remove('drawer');
-  if (target === 'snap' || target === 'advanced') {
+  if (!padSource()?.aula && (target === 'snap' || target === 'advanced')) {
     const tab = target === 'snap' ? 7 : advTool.tab === 7 ? 2 : advTool.tab;
     target = 'advanced';
     advTool.tab = tab;
@@ -96,6 +96,7 @@ async function disconnect(msg = true) {
   stopPad('', false);
   padSession.readError = false;
   const old = dev || travelDevice;
+  if (typeof aulaEditor !== 'undefined') aulaEditor.release?.(old);
   travelDevice = null;
   traceSamples = [];
   meterBad = null;
@@ -167,6 +168,7 @@ async function connect(readAgain = false, paired = false, requested = null) {
     if (readAgain || paired) {
       d = readAgain ? padSource() : await X68Device.paired();
       if (!d) return;
+      if (readAgain && d.aula && typeof aulaEditor !== 'undefined') aulaEditor.release(d);
       fresh = await d.inspect(progress);
     } else {
       d = await X68Device.choose(async (candidate) => {
@@ -199,15 +201,16 @@ async function connect(readAgain = false, paired = false, requested = null) {
       travelDevice = d;
       if (!d.lamp) prefs.keyboard = modelInfo().name;
       persist();
-      if (view!=='gamepad' && (d.lamp || (d.rgbLight && !paired && !readAgain))) navigate('rgb');
+      if (d.aula?.snapshot && !paired && !readAgain) navigate('quick');
+      else if (view!=='gamepad' && (d.lamp || (d.rgbLight && !paired && !readAgain))) navigate('rgb');
       else if (!canMenu(view)) navigate('universal');
       else render();
-      if(!paired && !readAgain && !d.lamp && !d.rgbLight && !d.normalized && view!=='gamepad' && typeof keyboardCapabilities!=='undefined') {
+      if(!paired && !readAgain && !d.aula && !d.lamp && !d.rgbLight && !d.normalized && view!=='gamepad' && typeof keyboardCapabilities!=='undefined') {
         keyboardCapabilities.show();
         return;
       }
       toast(d.lamp ? 'RGB keyboard connected' : d.travelAvailable ? 'Analog keyboard connected' : 'Keyboard connected',
-        board.name + ' · ' + (d.lamp ? d.lamp.rgbCount + (d.lamp.protocol ? ' RGB positions' : ' RGB lamps') : d.firmware + (d.rgbLight ? ' · Lighting available' : ' · Read only')));
+        board.name + ' · ' + (d.lamp ? d.lamp.rgbCount + (d.lamp.protocol ? ' RGB positions' : ' RGB lamps') : d.firmware + (d.aula?.snapshot ? ' · Onboard settings' : d.rgbLight ? ' · Lighting available' : ' · Read only')));
       return;
     }
     travelDevice = null;
