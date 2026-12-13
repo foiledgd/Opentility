@@ -17,7 +17,7 @@ function fixture(saved=new Map()) {
   let approval, exported;
   const scope=vm.createContext({
     document,structuredClone,TextEncoder,crypto:require('node:crypto').webcrypto,action:{},
-    localStorage:{getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value)},
+    localStorage:{getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value),removeItem:key=>records.delete(key)},
     matchMedia:()=>({matches:false}),navigator:{},addEventListener(){},icon:()=>'',MARK:'',
     location:{origin:'https://opentility.kamiliscool.com',hostname:'opentility.kamiliscool.com'},
     APP_VERSION:'6.6.0',AbortController,AbortSignal,accounts:{card:()=>'',rail:()=>''},changelogButton:()=>'',
@@ -27,8 +27,14 @@ function fixture(saved=new Map()) {
   });
   scope.window=scope;
   const run=code=>vm.runInContext(code,scope);
-  for(const name of ['boards','catalog','model','padmath','extras','presets','universal','views','shell'])run(src(name));
+  for(const name of ['boards','catalog','model','padmath','extras','presets','mouse-core','universal','views','shell'])run(src(name));
   run(src('gamepad').split('const canReadTravel')[0]);
+  // File workspace handlers use the same real validation and transactional
+  // import pipeline as private backups; keep these dependencies in the fixture.
+  run(src('remap').split('function remapOnly')[0]);
+  run(src('macros').split('function applyMacros')[0]);
+  run(src('sync').split('function syncReset')[0]);
+  run(src('cloud-profiles'));
   if(frontend==='app')run(src('updates'));
   else run(src('browser').split('// Gamepad assets')[0]);
   scope.captureExport=(name,data)=>{exported={name,data:structuredClone(data)}};
@@ -68,6 +74,8 @@ test('workspace files round-trip the name without changing the storage or update
   assert.equal(f.exported.name,'Opentility-Settings.json');
   assert.equal(f.exported.data.prefs.appName,'auratility');
   assert.equal(f.exported.data.format,'attackting-workspace-3');
+  assert.equal(f.exported.data.mouse.version,1);
+  assert.equal(f.exported.data.mouse.profiles.length,1);
   const restored=fixture();
   const data=f.exported.data;
   await restored.node('#workspace-file').onchange({target:{files:[{size:1000,text:async()=>JSON.stringify(data)}]}});

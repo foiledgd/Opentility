@@ -57,6 +57,7 @@ static const char *update_action(const UpdateRequest *start,int *ok) {
  return cancelled?"cancelled":"idle";
 }
 #include "hostactions-mock.h"
+#include "mouseactions-mock.h"
 #include "../win/http.h"
 int bridge_main(int argc,char **argv) {
  signal(SIGPIPE,SIG_IGN);
@@ -70,7 +71,7 @@ int bridge_main(int argc,char **argv) {
  assert(init_session()&&bind(fd,(void*)&a,sizeof a)==0&&listen(fd,12)==0);
  puts("Ready");fflush(stdout);
  int ok=serve(fd,page,n);
- gp_stop();close(fd);free(page);
+ ma_shutdown();gp_stop();close(fd);free(page);
  return ok?0:1;
 }
 #ifndef ATTACKTING_UPDATE_TEST
