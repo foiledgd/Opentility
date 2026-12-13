@@ -18,7 +18,8 @@ static void session_request(const char *op,const char *token,const char *origin,
     assert(route(&c,NULL,0)==0);
     close(fd[0]);
     char answer[2048]={0};
-    assert(read(fd[1],answer,sizeof answer-1)>0);
+    int received=(int)read(fd[1],answer,sizeof answer-1);
+    assert(expected[0] ? received>0 : received==0);
     close(fd[1]);
     assert(strstr(answer,expected));
 }
@@ -33,11 +34,11 @@ static void test_updater(const uint16_t installed[3]){
         assert(!update_proposal(op,update_version,&req));
     }
     /* The bridge fixture emulates a 5.1 source. Also check the real release boundary. */
-    snprintf(op,sizeof op,"start,v6.4.1,%s\r\n",digest);
+    snprintf(op,sizeof op,"start,v6.5.0,%s\r\n",digest);
     assert(!update_proposal(op,installed,&req));
-    snprintf(op,sizeof op,"start,v6.4.2,%s\r\n",digest);
+    snprintf(op,sizeof op,"start,v6.5.1,%s\r\n",digest);
     assert(update_proposal(op,installed,&req));
-    assert(req.version[0]==6 && req.version[1]==4 && req.version[2]==2);
+    assert(req.version[0]==6 && req.version[1]==5 && req.version[2]==1);
     assert(!update_proposal("start,v6.0,1234\r\n",update_version,&req));
     snprintf(op,sizeof op,"start,5.1.1,%s\r\n",digest);
     assert(update_proposal(op,update_version,&req));
@@ -56,13 +57,36 @@ static void test_updater(const uint16_t installed[3]){
     session_request("status",gp_token,X68_ORIGIN,"","\"idle\"");
     session_request("start,V6.0,bad",gp_token,X68_ORIGIN,"","\"invalid\"");
     session_request(op,gp_token,X68_ORIGIN,"","\"cancelled\"");
+    session_request("restart","bad",X68_ORIGIN,"","404");
+    session_request("restart",gp_token,"https://example.org","","404");
+    session_request("restartx",gp_token,X68_ORIGIN,"","\"invalid\"");
+    session_request("restart",gp_token,X68_ORIGIN,"X-Update: restart\r\n","");
+    assert(update_restart_calls==0);
+    session_request("restart",gp_token,X68_ORIGIN,"","\"invalid\"");
+    assert(update_restart_calls==1);
     puts("Session gating, malformed inputs, version order and explicit cancellation passed");
+}
+
+static void test_readiness(void) {
+    for(int allowed=0;allowed<2;allowed++) {
+        int fd[2];assert(socketpair(AF_UNIX,SOCK_STREAM,0,fd)==0);
+        X68Client c={.fd=fd[0]};
+        snprintf(c.buffer,sizeof c.buffer,"GET /update-ready HTTP/1.1\r\nHost: " X68_HOST
+                 "\r\nSec-Fetch-Site: %s\r\n\r\n",allowed?"same-origin":"cross-site");
+        assert(route(&c,NULL,0)==0);
+        close(fd[0]);
+        char answer[2048]={0};assert(read(fd[1],answer,sizeof answer-1)>0);close(fd[1]);
+        assert(strstr(answer,allowed?"\"version\":\"5.1.0\"":"404"));
+        assert(!strstr(answer,gp_token));
+    }
+    puts("Restart command session gate and same-origin version readiness passed");
 }
 
 int main(int argc,char **argv) {
     assert(argc==2);
-    const uint16_t build_version[3]={6,4,1};
+    const uint16_t build_version[3]={6,5,0};
     test_updater(build_version);
+    test_readiness();
     FILE *f=fopen(argv[1],"rb");assert(f);
     assert(!fseek(f,0,SEEK_END));
     long length=ftell(f);rewind(f);

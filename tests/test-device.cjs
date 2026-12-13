@@ -8,9 +8,9 @@ const fs = require('node:fs');
 const {join} = require('node:path');
 const source = ['boards.js','device.js'].map(n=>fs.readFileSync(join(__dirname,'../app',n),'utf8')).join('\n');
 
-function mock(id = 2270, revision = 0x303, moved = false) {
+function mock(id = 2270, revision = 0x303, moved = false, preferences = new Map()) {
   const board = {
-    id, revision, slot:1, rate:3, led:[1, 2, 4, 7, 42, 144, 241], map:Buffer.alloc(512),
+    id, revision, macroBlockReads: revision===0x504 && [2270,2472,2902].includes(id), slot:1, rate:3, led:[1, 2, 4, 7, 42, 144, 241], map:Buffer.alloc(512),
     writes:[], reads:[], pending:null, shifted:false, options:{}, kbOption:[1,2,0,2,0],
     vendorId:0x3151, productId:[2370,2901].includes(id)?0x502f:0x502d, productName:' X68HE ', opened:false,
     collections:[{usagePage:65535, usage:2,
@@ -168,9 +168,10 @@ function mock(id = 2270, revision = 0x303, moved = false) {
     requestDevice:async options=>{ board.options=options; return board.cancel ? [] : board.choices || [board]; }
   }};
   const extras=fs.readFileSync(join(__dirname,'../app/extras.js'),'utf8');
-  vm.runInNewContext(source+'\n'+extras,{window,navigator,DOMException,DataView,Uint8Array,structuredClone,
+  const localStorage={getItem:key=>preferences.get(key)||null,setItem:(key,value)=>{if(board.blockPreferenceStorage)throw Error('quota');preferences.set(key,value);}};
+  vm.runInNewContext(source+'\n'+extras,{window,navigator,localStorage,DOMException,DataView,Uint8Array,structuredClone,
     setTimeout:(fn,ms)=>ms===5000 ? setTimeout(fn,ms) : queueMicrotask(fn), clearTimeout});
-  return {board, window, navigator, X68Boards:window.X68Boards, X68Device:window.X68Device, X68Extras:window.X68Extras, choose:()=>window.X68Device.choose()};
+  return {board, window, navigator, preferences, X68Boards:window.X68Boards, X68Device:window.X68Device, X68Extras:window.X68Extras, choose:()=>window.X68Device.choose()};
 }
 
 for (const [id,version,moved] of [[2270,0x303,false],[2472,0x411,false],[2902,0x504,true],[2902,0x505,false],[2370,0x411,false],[2901,0x505,true]]) {
@@ -1088,13 +1089,21 @@ test('X68 HE precision report overrides version through preflight, backup, write
   }
 });
 
-test('V504 macro read format is an explicit full-table, read-only, connection-scoped choice',async()=>{
+test('V504 read format rereads the whole table and remembers an explicit model/firmware preference',async()=>{
   const {board,choose,X68Extras}=mock(2902,0x504,true);
   board.macroBlockReads=true;
-  const d=await choose(), before=await d.read(), target=structuredClone(before);
-  assert.equal(d.macroReadFormat,'indexed');
+  const d=await choose(); await d.read();
+  assert.equal(d.macroReadFormat,'block','confirmed V504 compatibility is the initial default');
+  const before=await d.setMacroReadFormat('indexed'), target=structuredClone(before);
   target.macros[1]={repeat:1,events:[{hid:4,down:true,delay:40},{hid:4,down:false,delay:40}]};
-  await assert.rejects(d.apply(before,target,null,{live:true}),/Macro 2 could not be verified/);
+  await assert.rejects(d.apply(before,target,null,{live:true}),error=>{
+    assert.match(error.message,/Macro 2 could not be verified/);
+    assert.equal(error.code,'macro_verification_failed');
+    assert.equal(error.macroVerification.slot,1);
+    assert.equal(error.macroVerification.observed,'empty');
+    assert.equal(error.macroVerification.readAddress,2);
+    return true;
+  });
   const written=board.writes.length;
   const fresh=await d.setMacroReadFormat('block');
   assert.equal(board.writes.length,written,'format selection never sends configuration writes');
@@ -1113,7 +1122,7 @@ test('V504 macro read format is an explicit full-table, read-only, connection-sc
   assert.deepEqual(structuredClone(indexed.macros[1]),next.macros[2],'all slots use selected scheme');
   await d.close();
   const reopened=await choose();assert.equal(reopened.macroReadFormat,null,'format is unavailable before identity');
-  await reopened.read();assert.equal(reopened.macroReadFormat,'indexed','reconnect does not trust a saved address');
+  await reopened.read();assert.equal(reopened.macroReadFormat,'indexed','reconnect follows the explicitly selected Standard preference');
 });
 test('macro read format rejects busy operations, unsupported boards and target-snapshot format changes',async()=>{
   const {choose,board}=mock(2902,0x504,true),d=await choose(),s=await d.read();
@@ -1121,7 +1130,7 @@ test('macro read format rejects busy operations, unsupported boards and target-s
   const writing=d.apply(s,t,null,{live:true});
   await assert.rejects(d.setMacroReadFormat('block'),/current keyboard operation/);
   const fresh=await writing;
-  const changed=structuredClone(fresh);changed.macroReadFormat='block';changed.rate=2000;
+  const changed=structuredClone(fresh);changed.macroReadFormat='indexed';changed.rate=2000;
   const writes=board.writes.length;
   await assert.rejects(d.apply(fresh,changed,null,{live:true}),/read format separately/);
   assert.equal(board.writes.length,writes);
@@ -1131,4 +1140,33 @@ test('macro read format rejects busy operations, unsupported boards and target-s
     await assert.rejects(other.setMacroReadFormat('block'),/only selectable/);
     assert.equal(f.board.writes.length,0);
   }
+});
+
+test('V504 compatibility is automatic and explicit choices are scoped to VID/PID/model/firmware',async()=>{
+  const f=mock(2902,0x504,true), d=await f.choose();
+  const first=await d.read();
+  assert.equal(first.macroReadFormat,'block');
+  assert.equal(f.preferences.size,0,'the default needs no storage write');
+  assert.equal(f.board.writes.length,0);
+  await d.setMacroReadFormat('indexed');
+  assert.equal(f.preferences.size,1);
+  assert.equal(d.macroReadFormatRemembered,true);
+  await d.close();
+  const standard=await f.choose();await standard.read();assert.equal(standard.macroReadFormat,'indexed');
+  await standard.setMacroReadFormat('block');await standard.close();
+  const compatibility=await f.choose();await compatibility.read();assert.equal(compatibility.macroReadFormat,'block');
+  const other=mock(2270,0x504,false,f.preferences), otherDevice=await other.choose();
+  await otherDevice.read();assert.equal(otherDevice.macroReadFormat,'block');
+  const newer=mock(2902,0x505,true,f.preferences), newerDevice=await newer.choose();
+  await newerDevice.read();assert.equal(newerDevice.macroReadFormat,null);
+  assert.equal(f.board.writes.length,0,'choosing or recalling a format never writes to the keyboard');
+});
+test('unavailable preference storage leaves compatibility default usable and reports unsaved Standard choice',async()=>{
+  const f=mock(2902,0x504,true),d=await f.choose();await d.read();
+  f.board.blockPreferenceStorage=true;
+  await d.setMacroReadFormat('indexed');
+  assert.equal(d.macroReadFormat,'indexed');assert.equal(d.macroReadFormatRemembered,false);
+  assert.equal(f.preferences.size,0);
+  await d.close();const again=await f.choose();await again.read();assert.equal(again.macroReadFormat,'block');
+  assert.equal(f.board.writes.length,0);
 });

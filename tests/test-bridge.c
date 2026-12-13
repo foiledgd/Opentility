@@ -43,6 +43,13 @@ static const char *driver_setup(int launch) {
    operations are available to the test bridge. */
 #include "../win/updatecheck.h"
 static const uint16_t update_version[3]={5,1,0};
+static int update_restart_pending;
+static unsigned update_restart_calls;
+static const char *update_restart(int *ok) {
+ ++update_restart_calls;
+ *ok=0;
+ return "invalid";
+}
 static const char *update_action(const UpdateRequest *start,int *ok) {
  static int cancelled;
  if(start)cancelled=1;

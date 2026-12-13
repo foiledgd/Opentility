@@ -24,11 +24,15 @@ const response = (data, status = 200, headers = {}) => ({
 function fixture(replies = [], { enabled = true, editing = false } = {}) {
   const requests = [], dialogs = [], notices = [], timers = new Map(), frames = [], records = new Map();
   const controls = {innerHTML: ''};
+  const status = {textContent: ''}, navigation = {reloads: 0, busyAtReload: null};
+  let clock = Date.now();
   let serial = 0;
   records.set('attackting.updates.enabled', enabled ? 'on' : 'off');
   const dlg = {open: editing, querySelector: () => ({focus() {}})};
   const context = vm.createContext({
     APP_VERSION: '6.4.0', AbortController, AbortSignal,
+    Date: class extends Date {static now() {return clock;}},
+    ATTACKTING_SESSION: 'ab'.repeat(16),
     localStorage: {getItem: key => records.get(key), setItem: (key, value) => records.set(key, value)},
     fetch: async (url, options) => {
       requests.push({url, options});
@@ -39,12 +43,14 @@ function fixture(replies = [], { enabled = true, editing = false } = {}) {
     },
     action: {}, esc: escape, icon: () => '',
     btn: (action, title, _icon, _style, disabled) => '<button data-do="' + action + '"' + (disabled ? ' disabled' : '') + '>' + title + '</button>',
-    toggle: () => '', $: selector => selector === '#up-controls' ? controls : null, $$: () => [],
+    toggle: () => '', $: selector => selector === '#up-controls' ? controls : selector === '#up-status' ? status : null, $$: () => [],
     busy: false, slotChanging: false, syncing: () => false, failedSync: false,
     padLock: () => false, padSession: {listen: -1}, macSession: false, testing: false,
     staged: null, brush: null, held: new Set(), dlg,
     document: {hidden: false, activeElement: null, querySelector: () => null},
     desktopPad: () => true, render() {},
+    pending(value) {context.busy = value;}, progress() {},
+    location: {reload() {navigation.reloads++; navigation.busyAtReload = context.busy;}},
     toast: (...args) => notices.push(args),
     modal: (title, html) => {dialogs.push({title, html}); dlg.open = true;},
     setTimeout: (fn, ms) => {const id = ++serial; timers.set(id, {fn, ms}); return id;},
@@ -59,7 +65,8 @@ function fixture(replies = [], { enabled = true, editing = false } = {}) {
     for (const [id, timer] of [...timers]) if (timer.ms === ms) {timers.delete(id); timer.fn();}
   };
   const check = () => run("action['up-check']()");
-  return {run, check, fire, requests, dialogs, notices, timers, frames, records, dlg,
+  return {run, check, fire, requests, dialogs, notices, timers, frames, records, dlg, status, navigation,
+    advance: ms => {clock += ms;},
     card: () => run('updates.card()'), badge: () => run('updates.badge()'), controls};
 }
 
@@ -216,4 +223,80 @@ test('release notes cannot inject executable HTML or replace the trusted release
   assert.match(html, /&lt;img/);
   assert.match(html, /<b>Fixed<\/b>/);
   assert.match(html, /href="https:\/\/github.com\/foiledgd\/Opentility\/releases\/tag\/v6.5.0"/);
+});
+
+test('a verified install restarts native service then reloads the same window only after its new version is ready', async () => {
+  const f = fixture([response(release()), response({status: 'installed'}),
+    response({status: 'restarting'}), response({version: '6.4.0'}), response({version: '6.5.0'})]);
+  f.records.set('saved-profile', '{"name":"Keep me"}');
+  f.records.set('account-session', 'stored-key-reference');
+  await f.check();
+  const installing = f.run("action['up-install']()");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.navigation.reloads, 0, 'the old server must not be reloaded');
+  f.fire(300);
+  await installing;
+  assert.equal(f.navigation.reloads, 1);
+  assert.equal(f.navigation.busyAtReload, false, 'no pending-edit unload prompt after a completed update');
+  assert.equal(f.records.get('saved-profile'), '{"name":"Keep me"}');
+  assert.equal(f.records.get('account-session'), 'stored-key-reference');
+  assert.deepEqual(f.requests.map(r => r.url), [API, '/update', '/update', '/update-ready', '/update-ready']);
+  assert.equal(f.requests[1].options.headers['X-Update'], 'start,v6.5.0,' + HASH);
+  assert.equal(f.requests[2].options.headers['X-Update'], 'restart');
+  assert.equal(f.requests[2].options.headers['X-Attackting'], 'ab'.repeat(16));
+  for (const r of f.requests.slice(3)) {
+    assert.equal(r.options.cache, 'no-store');
+    assert.equal(r.options.redirect, 'error');
+    assert.equal(r.options.credentials, 'omit');
+  }
+});
+
+test('failed verification never starts a replacement process or reloads the window', async () => {
+  const f = fixture([response(release()), response({status: 'invalid'})]);
+  await f.check();
+  await f.run("action['up-install']()");
+  assert.equal(f.requests.length, 2);
+  assert.equal(f.navigation.reloads, 0);
+  assert.match(f.status.textContent, /failed verification/);
+  assert.doesNotMatch(f.dialogs.at(-1).html, /data-do="up-restart"/);
+});
+
+test('a failed restart keeps the installed version and offers an explicit safe retry', async () => {
+  const f = fixture([response(release()), response({status: 'installed'}), response({status: 'failed'}),
+    response({status: 'restarting'}), response({version: '6.5.0'})]);
+  await f.check();
+  await f.run("action['up-install']()");
+  assert.equal(f.navigation.reloads, 0);
+  assert.match(f.status.textContent, /restart could not start/);
+  assert.match(f.dialogs.at(-1).html, /data-do="up-restart"/);
+  assert.doesNotMatch(f.dialogs.at(-1).html, /data-do="up-install"/);
+  await f.run("action['up-restart']()");
+  assert.equal(f.navigation.reloads, 1);
+  assert.deepEqual(f.requests.filter(r => r.url === '/update').map(r => r.options.headers['X-Update']),
+    ['start,v6.5.0,' + HASH, 'restart', 'restart']);
+});
+
+test('an unavailable replacement server times out without deleting settings or navigating to an error page', async () => {
+  const f = fixture([response(release()), response({status: 'installed'}),
+    response({status: 'restarting'}), new TypeError('Connection refused')]);
+  f.records.set('profile', 'saved');
+  await f.check();
+  const installing = f.run("action['up-install']()");
+  await new Promise(resolve => setImmediate(resolve));
+  f.advance(26000); f.fire(300);
+  await installing;
+  assert.equal(f.navigation.reloads, 0);
+  assert.equal(f.records.get('profile'), 'saved');
+  assert.match(f.status.textContent, /Close this window and reopen Opentility/);
+  assert.equal(f.run('busy'), false);
+});
+
+test('a lost restart acknowledgement still recovers when the replacement server becomes ready', async () => {
+  const f = fixture([response(release()), response({status: 'installed'}),
+    new TypeError('Connection closed'), response({version: '6.5.0'})]);
+  await f.check();
+  await f.run("action['up-install']()");
+  assert.equal(f.navigation.reloads, 1);
+  assert.equal(f.navigation.busyAtReload, false);
+  assert.equal(f.requests.at(-1).url, '/update-ready');
 });
