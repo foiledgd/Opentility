@@ -29,15 +29,15 @@ function fixture(options={}) {
   }
   if(options.testpad){
     const pad=modelNode();pad.querySelector=()=>({style:{}});pad.getBoundingClientRect=()=>({left:0,top:0});nodes.set('#mouse-testpad',pad);
-    for(const id of ['last','clicks','cps','peak','wheel','x','y','event-rate'])nodes.set('#mouse-'+id,modelNode());
+    for(const id of ['last','clicks','cps','peak','wheel','x','y','event-rate','lab-suspectClicks','lab-unmatchedReleases','lab-heldClears','lab-scrollReversals','lab-hold','lab-interval','lab-events'])nodes.set('#mouse-'+id,modelNode());
     for(let id=0;id<5;id++)for(const selector of ['#mouse-testpad [data-mouse-part="'+id+'"]','[data-mouse-reading="'+id+'"]','[data-mouse-count="'+id+'"]'])nodes.set(selector,modelNode());
   }
   const dialogEvents={};let modalHTML='';
   const dialog={open:false,addEventListener(type,fn,opts={}){(dialogEvents[type]??=new Set()).add(fn);opts.signal?.addEventListener('abort',()=>dialogEvents[type].delete(fn),{once:true});},querySelector(selector){return this.open&&modalHTML.includes('data-mouse-receiver-picker')?{focus(){}}:null;},close(){this.open=false;for(const fn of [...(dialogEvents.close||[])])fn();}};
   const session=Object.freeze({name:'Verified test mouse',kind:'hidpp',receiver:options.receiver,capabilities:options.capabilities||{dpi:{min:100,max:10000,step:100},polling:{values:[125,500,1000]}},
-    get state(){return {...state};},get closed(){return closed>0;},
+    get state(){return {...state};},get connected(){return options.connectionState?.connected!==false;},get closed(){return closed>0;},
     async read(){reads++;if(options.readGate)await options.readGate;return {...state};},
-    async write(changes){calls.push({write:changes});Object.assign(state,changes);return {...state};},async close(){closed++;}});
+    async write(changes){calls.push({write:changes});if(options.writeGate)await options.writeGate;Object.assign(state,changes);return {...state};},async close(){closed++;}});
   const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const context={console,crypto:webcrypto,performance,AbortController,URL,Blob,setTimeout,clearTimeout,setInterval,clearInterval,
     window:{isSecureContext:true,addEventListener:windowNode.addEventListener},navigator:{hid:{requestDevice(){calls.push('request');return options.choose||Promise.resolve([device]);},addEventListener(type,fn){events['hid-'+type]=fn;}}},
@@ -49,7 +49,7 @@ function fixture(options={}) {
     appWordmark:()=> 'OPENTILITY',browserBadge:()=>'',render(){calls.push('render');},modal(title,html){modalHTML=html;dialog.open=true;},dlg:dialog
   };
   if(options.testpad)Object.assign(context,{setTimeout:fn=>{timeouts.set(++timerId,fn);return timerId;},clearTimeout:id=>timeouts.delete(id),setInterval:fn=>{intervals.set(++timerId,fn);return timerId;},clearInterval:id=>intervals.delete(id)});
-  if(options.desktop)context.mouseWindows={stop(){calls.push('stop');},available(){return true;},running(){return false;},validate(){},review(){calls.push('review');}};
+  if(options.desktop)context.mouseWindows={automatic:()=>!!options.automatic,stop(){calls.push('stop');},available(){return true;},running(){return false;},validate(){},review(){calls.push('review');}};
   context.window.localStorage=context.localStorage;context.window.crypto=webcrypto;context.window.performance=performance;
   context.window.MouseHardware={filters:[{vendorId:0x046d}],match:()=>true,async connect(d,opts){calls.push('connect');disconnected=opts.onDisconnect;if(options.candidates){try{const slot=await opts.selectReceiverMouse(options.candidates);calls.push({selectedSlot:slot});}catch(error){closed++;throw error;}}return session;}};
   vm.createContext(context);vm.runInContext(core,context);vm.runInContext(source+'\nglobalThis.UI=mouseWorkspace;',context);
@@ -277,4 +277,101 @@ test('scroll feedback follows direction and timers stop on clear, navigation and
   f.panel('customize');assert.equal(f.timeouts.size,0);assert.equal(f.intervals.size,0);assert.equal(pad.dataset.scroll,undefined);
   f.panel('tester');pad.fire('wheel',{deltaX:0,deltaY:-10});f.context.UI.leave();
   assert.equal(f.timeouts.size,0);assert.equal(f.intervals.size,0);assert.equal(pad.dataset.scroll,undefined);
+});
+
+
+test('DPI stages select locally offline and reject unsupported connected values without a write',async()=>{
+  const f=fixture();await f.context.UI.selectDpiStage(2);assert.equal(f.context.UI.state().profile.dpi,1600);assert.equal(f.calls.filter(x=>x.write).length,0);
+  f.context.action['mouse-connect']();await settle();await f.context.UI.cycleDpiStage();assert.equal(f.session.state.dpi,3200);
+  const p=f.context.UI.profile();f.context.window.MouseCore.save({version:1,activeId:p.id,profiles:[{...p,dpiStages:[400,850],dpiStage:0}]});f.context.UI.reload();
+  await assert.rejects(f.context.UI.selectDpiStage(1),/not supported/);assert.equal(f.context.UI.state().profile.dpi,850);assert.equal(f.session.state.dpi,3200);
+  assert.equal(f.calls.filter(x=>x.write).length,1);
+  await assert.rejects(f.context.UI.applyDeviceSettings({polling:8000}),/not supported/);
+  await assert.rejects(f.context.UI.applyDeviceSettings({lighting:{color:'#ff0000'}}),/not supported/);
+  await assert.rejects(f.context.UI.applyDeviceSettings({dpi:800},{expectedSession:{}}),/changed/);
+  await assert.rejects(f.context.UI.applyDeviceSettings({dpi:800},{expectedProfileId:'missing'}),/profile changed/);
+  assert.equal(f.calls.filter(x=>x.write).length,1);
+});
+
+test('profile APIs return detached state and profile selection never programs hardware',async()=>{
+  const f=fixture(),first=f.context.UI.profile(),second=f.context.window.MouseCore.defaultProfile({name:'Second'});
+  f.context.window.MouseCore.save({version:1,activeId:first.id,profiles:[first,second]});f.context.UI.reload();f.context.action['mouse-connect']();await settle();
+  f.context.UI.selectProfile(second.id);assert.equal(f.context.UI.state().profile.id,second.id);assert.equal(f.calls.filter(x=>x.write).length,0);
+  const list=f.context.UI.listProfiles();list[0].name='Tampered';assert.notEqual(f.context.UI.listProfiles()[0].name,'Tampered');
+  const s=f.context.UI.state();s.capabilities.dpi.max=999999;s.profile.dpiStages[0]=999999;assert.equal(f.context.UI.state().capabilities.dpi.max,10000);assert.equal(f.context.UI.state().profile.dpiStages[0],400);
+  assert.throws(()=>f.context.UI.selectProfile('missing'),/no longer exists/);
+});
+
+test('hardware API is busy during a verified write and capture restores only its original connection',async()=>{
+  let resolve;const writeGate=new Promise(done=>resolve=done),f=fixture({writeGate});f.context.action['mouse-connect']();await settle();
+  const snapshot=await f.context.UI.captureDeviceSettings();assert.equal(f.calls.filter(x=>x.write).length,0);snapshot.settings.dpi=9000;
+  const pending=f.context.UI.applyDeviceSettings({dpi:1600});assert.equal(f.context.UI.state().busy,true);
+  await assert.rejects(f.context.UI.applyDeviceSettings({dpi:400}),/busy/);assert.throws(()=>f.context.UI.selectProfile(f.context.UI.profile().id),/busy/);
+  resolve();await pending;assert.equal(f.context.UI.state().busy,false);
+  await f.context.UI.restoreDeviceSettings(snapshot);assert.equal(f.session.state.dpi,800);
+  await assert.rejects(f.context.UI.restoreDeviceSettings({...snapshot}),/different mouse connection/);
+  f.disconnect();await assert.rejects(f.context.UI.restoreDeviceSettings(snapshot),/different mouse connection/);
+  assert.equal(f.calls.filter(x=>x.write).length,2);
+});
+
+test('Mouse Lab ignores outside-pad and post-blur releases and labels observations honestly',()=>{
+  const f=fixture({testpad:true}),html=f.panel('lab'),pad=f.nodes.get('#mouse-testpad');
+  assert.match(html,/marked suspect/);assert.match(html,/do not diagnose a faulty switch/);assert.match(html,/not hardware polling or latency/);
+  f.windowNode.fire('mouseup',{button:0});assert.equal(f.nodes.get('#mouse-lab-unmatchedReleases').textContent,'0');
+  pad.fire('pointerenter',{pointerType:'mouse'});f.windowNode.fire('mouseup',{button:0});assert.equal(f.nodes.get('#mouse-lab-unmatchedReleases').textContent,'1');
+  pad.fire('mousedown',{button:0});f.windowNode.fire('blur');f.windowNode.fire('mouseup',{button:0});
+  assert.equal(f.nodes.get('#mouse-lab-unmatchedReleases').textContent,'1');assert.equal(f.nodes.get('#mouse-lab-heldClears').textContent,'1');
+  f.context.action['mouse-reset']();assert.equal(f.nodes.get('#mouse-lab-heldClears').textContent,'0');f.context.UI.leave();
+});
+
+
+test('disconnected LampArray-style sessions cannot report connected or restore captured state',async()=>{
+  const connectionState={connected:true},f=fixture({connectionState});f.context.action['mouse-connect']();await settle();
+  const snapshot=await f.context.UI.captureDeviceSettings();connectionState.connected=false;
+  assert.equal(f.context.UI.state().connected,false);assert.equal(f.context.UI.connectedSession(),null);
+  await assert.rejects(f.context.UI.applyDeviceSettings({dpi:800}),/Connect a supported/);
+  await assert.rejects(f.context.UI.readDeviceSettings(),/Connect a supported/);
+  await assert.rejects(f.context.UI.restoreDeviceSettings(snapshot),/different mouse connection/);
+  assert.equal(f.calls.filter(x=>x.write).length,0);
+});
+
+test('discrete DPI capabilities allow only advertised values and reject empty capability guesses',async()=>{
+  const f=fixture({capabilities:{dpi:{values:[400,800,1600]}}});f.context.action['mouse-connect']();await settle();
+  await f.context.UI.applyDeviceSettings({dpi:1600});await assert.rejects(f.context.UI.applyDeviceSettings({dpi:1200}),/not supported/);
+  await assert.rejects(f.context.UI.applyDeviceSettings({dpi:800},{expectedSession:null}),/changed/);
+  const unknown=fixture({capabilities:{dpi:{}}});unknown.context.action['mouse-connect']();await settle();await assert.rejects(unknown.context.UI.applyDeviceSettings({dpi:800}),/not supported/);
+  assert.equal(f.calls.filter(x=>x.write).length,1);assert.equal(unknown.calls.filter(x=>x.write).length,0);
+});
+
+
+test('manual settings stop RGB before writing while quiet RGB frames can drain safely',async()=>{
+  const f=fixture();f.context.action['mouse-connect']();await settle();let resume,stops=0;
+  const stopped=new Promise(resolve=>resume=resolve);f.context.window.MouseRGB={stop(){stops++;return stopped;}};
+  const manual=f.context.UI.applyDeviceSettings({dpi:1600});assert.equal(f.context.UI.state().busy,true);assert.equal(f.calls.filter(x=>x.write).length,0);
+  assert.throws(()=>f.context.UI.selectProfile(f.context.UI.profile().id),/busy/);await assert.rejects(f.context.UI.readDeviceSettings(),/busy/);
+  await f.context.UI.applyDeviceSettings({dpi:400},{quiet:true,expectedSession:f.session});assert.equal(stops,1);
+  resume();await manual;assert.equal(f.session.state.dpi,1600);assert.equal(f.context.UI.state().busy,false);assert.equal(stops,1);
+});
+
+
+test('manual hardware edits await automation pause and preserve the requested value',async()=>{
+  const f=fixture();f.context.action['mouse-connect']();await settle();let resume,pauses=0;
+  const paused=new Promise(resolve=>resume=resolve);f.context.window.DesktopWorkspace={beforeManualMouseEdit(){pauses++;return paused;}};
+  const manual=f.context.UI.applyDeviceSettings({dpi:1600});assert.equal(pauses,1);assert.equal(f.context.UI.state().busy,true);assert.equal(f.calls.filter(x=>x.write).length,0);
+  resume();await manual;assert.equal(f.session.state.dpi,1600);assert.equal(f.context.UI.state().busy,false);
+  await f.context.UI.applyDeviceSettings({dpi:400},{quiet:true});assert.equal(pauses,1);
+  const snapshot=await f.context.UI.captureDeviceSettings();await f.context.UI.applyDeviceSettings({dpi:800},{quiet:true});await f.context.UI.restoreDeviceSettings(snapshot);
+  assert.equal(pauses,1);assert.equal(f.session.state.dpi,400);
+});
+
+test('failed manual automation pause rejects writes and rechecks a disconnected session',async()=>{
+  const f=fixture();f.context.action['mouse-connect']();await settle();f.context.window.DesktopWorkspace={async beforeManualMouseEdit(){throw Error('Pause failed');}};
+  await assert.rejects(f.context.UI.applyDeviceSettings({dpi:1600}),/Pause failed/);assert.equal(f.calls.filter(x=>x.write).length,0);assert.equal(f.context.UI.state().busy,false);
+  f.context.window.DesktopWorkspace={async beforeManualMouseEdit(){f.disconnect();}};
+  await assert.rejects(f.context.UI.applyDeviceSettings({dpi:1600}),/changed/);assert.equal(f.calls.filter(x=>x.write).length,0);
+});
+
+test('navigation preserves automatic mouse bindings but stops manually reviewed actions',()=>{
+  const automatic=fixture({desktop:true,automatic:true});automatic.panel('customize');automatic.panel('tester');automatic.context.UI.leave();assert.equal(automatic.calls.filter(x=>x==='stop').length,0);
+  const manual=fixture({desktop:true});manual.panel('customize');manual.panel('tester');manual.context.UI.leave();assert.equal(manual.calls.filter(x=>x==='stop').length,2);
 });

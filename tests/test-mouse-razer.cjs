@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,fs.existsSync(path.join(__dirname,'../web/mouse-razer.js'))?'../web/mouse-razer.js':'../app/mouse-razer.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,fs.existsSync(path.join(__dirname,'../app/mouse-razer.js'))?'../app/mouse-razer.js':'../app/mouse-razer.js'),'utf8');
 const plain=x=>JSON.parse(JSON.stringify(x));
 const crc=b=>{let c=0;for(let i=2;i<88;i++)c^=b[i];return c;};
 function setup(){const window={},hid=new EventTarget();vm.runInNewContext(source,{window,navigator:{hid},setTimeout:(fn,ms)=>setTimeout(fn,ms===50?1:Math.min(ms,50)),clearTimeout});return {api:window.MouseRazer,hid};}
@@ -124,4 +124,14 @@ test('abort stops connection and rejected open eventually closes without leaking
 });
 test('closing cancels waiting work, is idempotent, and reconnect can acquire released ownership',async()=>{
   const {api}=setup(),d=fake(),s=await api.connect(d);await assert.rejects(api.connect(d),/already open/);await s.close();await s.close();const second=await api.connect(d);assert.equal(second.connected,true);await second.close();
+});
+
+test('Razer exposes exact static zones and never advertises host effects for persistent commands',async()=>{
+  const {api}=setup(),d=fake(),s=await api.connect(d);
+  assert.deepEqual(plain(s.capabilities.lighting.zones),[{id:1,name:'Wheel'},{id:4,name:'Logo'}]);assert.equal(s.capabilities.lighting.hostEffects,false);
+  const before=d.brightness.get(1);await s.write({lighting:{color:'#123456',brightness:40,zones:[4]}});
+  assert.ok(d.writes.every(packet=>packet[9]===4));assert.equal(d.brightness.get(1),before);
+  assert.equal(s.state.lighting.zones.find(zone=>zone.id===4).color,'#123456');assert.equal(s.state.lighting.zones.find(zone=>zone.id===1).color,null);
+  for(const zones of [[],[2],[4,4],['4']])await assert.rejects(s.write({lighting:{color:'#123456',brightness:50,zones}}));
+  await s.close();
 });

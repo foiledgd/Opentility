@@ -77,3 +77,36 @@ test('F12 and pagehide stop active output and a late start is followed by stop',
   assert.equal(a.api.running(),false);assert.equal(a.requests.at(-1).options.headers['X-Mouse-Actions'],'stop');
   const b=setup();b.api.review(mapping());await b.dialogs[0].callback();b.events.pagehide();await settle();assert.equal(b.api.running(),false);
 });
+test('automatic mouse bindings recheck approval after a delayed stop',async()=>{
+  let finish,allowed=true;
+  const a=setup({reply:async(_url,options)=>{
+    if(options.headers['X-Mouse-Actions']==='stop')await new Promise(resolve=>finish=resolve);
+    return {ok:true,json:async()=>({ok:true,active:true,status:'active'})};}});
+  a.context.window.DesktopWorkspace={automationAllowed:()=>allowed};
+  a.context.mouseWorkspace={profile:()=>({id:'game',mappings:mapping()})};
+  const pending=a.api.startForGame(mapping(),'game');await settle();allowed=false;finish();
+  await assert.rejects(pending,/cancelled/);assert.equal(a.api.running(),false);
+  assert.equal(a.requests.some(r=>r.options.headers['X-Mouse-Actions'].startsWith('start')),false);
+});
+test('automatic mode is explicit and clears when stopped',async()=>{
+  const a=setup();a.context.window.DesktopWorkspace={automationAllowed:()=>true};
+  a.context.mouseWorkspace={profile:()=>({id:'game',mappings:mapping()})};
+  await a.api.startForGame(mapping(),'game');assert.equal(a.api.automatic(),true);
+  await a.api.stopForGame();assert.equal(a.api.automatic(),false);
+});
+
+test('manual confirmation resumes output before starting and never resumes automatically',async()=>{
+  const a=setup();let resumed=0;a.context.window.DesktopWorkspace={async resumeManualOutput(){resumed++;assert.equal(a.requests.length,0);},automationAllowed:()=>true};
+  a.api.review(mapping());assert.equal(resumed,0);await a.dialogs[0].callback();assert.equal(resumed,1);assert.equal(a.api.running(),true);await a.api.stop();
+  a.context.mouseWorkspace={profile:()=>({id:'game',mappings:mapping()})};await a.api.startForGame(mapping(),'game');assert.equal(resumed,1);await a.api.stopForGame();
+});
+
+test('F12 or changed mouse profile during resume cancels the manual start',async()=>{
+  for(const cancel of ['f12','profile']){
+    const a=setup();let finish,current={id:'first',mappings:mapping()};a.context.mouseWorkspace={profile:()=>current};
+    a.context.window.DesktopWorkspace={resumeManualOutput:()=>new Promise(resolve=>finish=resolve)};
+    a.api.review(mapping());const pending=a.dialogs[0].callback();await settle();assert.equal(a.requests.length,0);
+    if(cancel==='f12')a.events.keydown({code:'F12'});else current={id:'second',mappings:mapping()};
+    finish();await pending;assert.equal(a.api.running(),false);assert.equal(a.requests.length,0);
+  }
+});

@@ -55,14 +55,14 @@ test('history uses pinned endpoints, fallback and cache; no notes become executa
   await log.load(); assert.equal(calls.length,2);
   await log.load(true); assert.equal(calls.length,3);
 });
-test('web stays on the same origin without loosening CSP and includes current mouse overlay notes', async () => {
+test('web stays on the same origin without loosening CSP and includes current workspace notes', async () => {
   const urls=[];
   const log=fixture(async url=>{urls.push(url);throw Error('Offline');});
   await log.load();
   assert.deepEqual(urls,['/api/releases']);
-  assert.match(log.resultHTML(),/LIGHTSPEED/);
-  assert.match(log.resultHTML(),/Flat mouse input overlay/);
-  assert.match(log.resultHTML(),/Motion off and reduced-motion/);
+  assert.match(log.resultHTML(),/DPI stages and Mouse Lab/);
+  assert.match(log.resultHTML(),/Game profiles, overlay and tray/);
+  assert.match(log.resultHTML(),/Profile history/);
   assert.match(log.resultHTML(),/Gamepad and software shortcuts remain in the Windows app/);
   assert.match(log.resultHTML(),/settings, profiles and accounts are preserved/);
   assert.doesNotMatch(source,/api\.github\.com/);
