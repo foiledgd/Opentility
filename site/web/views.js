@@ -1,4 +1,5 @@
 const labels = {
+  mouse: 'Mouse',
   gamepad: 'Gamepad',
   universal: 'Key Tester',
   quick: 'Quick Settings',
@@ -117,6 +118,7 @@ function sidebar() {
     '</button>' +
     [
       ['keyboard', 'Keyboard'],
+      ['mouse', 'Mouse'],
       ['game', 'Gamepad'],
       ['gear', 'Settings'],
       ['help', 'Help'],
@@ -138,6 +140,7 @@ function sidebar() {
     '<button class="expand" data-do="collapse" aria-label="Expand menu">' +
     icon('collapse') +
     '</button>';
+  if (view === 'mouse') { $('#sidebar').innerHTML = mouseWorkspace.sidebar(); return; }
   const report = keyboardCapabilities.currentReport();
   const item = (k) =>
     '<button class="menu ' +
@@ -212,6 +215,7 @@ function sidebar() {
     browserBadge();
 }
 function top(s) {
+  if (view === 'mouse') { $('#top').innerHTML = mouseWorkspace.top(); return; }
   if (view === 'support') {
     $('#top').innerHTML = '<div class="support-top">' + icon('support', 23) + '<span>' + appDisplayName() + ' Support</span></div>';
     return;
@@ -589,6 +593,7 @@ function helpPage() {
   );
 }
 function panels(s) {
+  if (view === 'mouse') { mouseWorkspace.renderPanel(); return; }
   const selectable = ['quick', 'act', 'rapid', 'dead', 'performance'].includes(view);
   if (view==='rgb' && !supportedEditor() && hardwareTools.hasLighting(padSource())) {
     $('#overview').hidden=true;
@@ -822,6 +827,6 @@ function render() {
   applyAppearance();
   sidebar();
   top(s);
-  board(s);
+  if (view !== 'mouse') board(s);
   panels(s);
 }

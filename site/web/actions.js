@@ -64,10 +64,11 @@ function pending(value, message = '') {
 function navigate(target) {
   if (GALLERY_ONLY) return;
   community.leave();
-  if (target === 'keyboard' && ['gamepad', 'settings', 'help', 'support', 'lab'].includes(view))
+  if (target === 'keyboard' && ['gamepad', 'settings', 'help', 'support', 'lab', 'mouse'].includes(view))
     target = supportedEditor() ? 'quick' : 'universal';
   if (!canMenu(target)) target = 'universal';
   if (view === 'gamepad' && target !== 'gamepad') stopPad('', false);
+  if (view === 'mouse' && target !== 'mouse') mouseWorkspace.leave();
   document.body.classList.remove('drawer');
   if (target === 'snap' || target === 'advanced') {
     const tab = target === 'snap' ? 7 : advTool.tab === 7 ? 2 : advTool.tab;
@@ -79,7 +80,7 @@ function navigate(target) {
     advResetTest();
   }
   if (target === 'keyboard') target = ['settings', 'help', 'support'].includes(view) ? 'quick' : view;
-  page = ['settings', 'help', 'support', 'gamepad'].includes(target) ? target : 'keyboard';
+  page = ['settings', 'help', 'support', 'gamepad', 'mouse'].includes(target) ? target : 'keyboard';
   view = target;
   if (target === 'gamepad' || target === 'universal' || target === 'lab') held.clear();
   if (target === 'remap' && selected.size !== 1) selection([first()]);
@@ -870,7 +871,7 @@ function showKeys() {
   }
 }
 document.addEventListener('keydown', (e) => {
-  if (busy || (['gamepad', 'universal', 'lab'].includes(view) && !dlg.open)) return;
+  if (busy || (['gamepad', 'universal', 'lab', 'mouse'].includes(view) && !dlg.open)) return;
   if (view === 'macros' && macrosInput(e, true)) return;
   if (dlg.open) {
     if (e.key === 'Enter' && e.target.id === 'title-input') action.confirm();

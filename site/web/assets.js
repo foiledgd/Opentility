@@ -1,4 +1,5 @@
 const paths = {
+  mouse: '<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14M12 2v8m0-5v2"/>',
   community: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.7m2 3a5 5 0 0 1 4 5"/>',
   bookmark: '<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/>',
   search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
