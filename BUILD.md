@@ -1,4 +1,4 @@
-# Opentility 6.4.1
+# Opentility 6.5.0
 
 Multi-brand keyboard configurator and Windows virtual controller. Read [START-HERE.txt](START-HERE.txt) for operation, setup, keyboard backup, and recovery. The Windows app uses Chromium's WebHID implementation. All UI assets are local.
 
@@ -19,7 +19,15 @@ python build.py
 python win/build.py
 ```
 
-The output directory contains Opentility.html and Opentility.exe. The EXE embeds the page, controller library and driver installer. The standalone HTML supports keyboard configuration and gamepad preview. Preset packs can be imported separately. No personal presets are included in this source tree. Generating the compatibility table separately uses Node.js.
+To build the Windows installer, install NSIS 3 and run:
+
+```sh
+python win/build_installer.py --app dist/Opentility.exe --output dist/Opentility-Setup.exe
+```
+
+Set `MAKENSIS` if the NSIS compiler is not on PATH, and `NSISDIR` if its support files were relocated. Setup installs per user in `%LOCALAPPDATA%\Programs\Opentility`, adds a Start menu shortcut, offers a desktop shortcut and registers an uninstaller. Upgrades use the same directory and ask the user to close a running app. Setup preserves browser profiles and does not run the bundled virtual-controller driver installer.
+
+The output directory contains Opentility.html, Opentility.exe and, after the NSIS build, Opentility-Setup.exe. The EXE embeds the page, controller library and driver installer. The standalone HTML supports keyboard configuration and gamepad preview. Preset packs can be imported separately. No personal presets are included in this source tree. Generating the compatibility table separately uses Node.js.
 
 ```sh
 node compatibility.cjs
@@ -37,10 +45,10 @@ The browser and desktop builds each have a complete source tree. Shared feature 
 
 ## Publishing a Windows update
 
-1. Set FILEVERSION, PRODUCTVERSION, FileVersion and ProductVersion in `win/app.rc` to the new version. Use a zero fourth component for the numeric Windows fields. Rebuild both targets.
-2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V6.4.1` or `v6.4.1`. Add release notes and attach `Opentility.exe` directly. Keep the repository public so installed clients can check for updates.
+1. Set FILEVERSION, PRODUCTVERSION, FileVersion and ProductVersion in `win/app.rc` to the new version. Use a zero fourth component for the numeric Windows fields. Rebuild the offline page, native app and installer.
+2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V6.5.0` or `v6.5.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
 3. The startup check uses the fixed GitHub repository ID, with a repository-name fallback for a missing or moved endpoint. The update prompt checks only the latest stable release. Installation requires an exact asset name, matching download location, a GitHub SHA-256 digest and a matching Opentility x64 GUI executable. For other cases the prompt links to the release.
-4. Test the release on Windows from a previous updater-enabled installation. Verify the prompt and its cancellation path, then check replacement, the backup and the displayed version after reopening. The v5.0 launcher has no updater.
+4. Test the release on Windows from a previous updater-enabled installation. Verify the prompt and its cancellation path, then check replacement, the backup, restart, retained preferences and the displayed version after the window reloads. Exercise Restart now and manual-reopen recovery if the first restart fails. The v5.0 launcher has no updater.
 
 ## Accounts and Community
 
@@ -48,6 +56,7 @@ The [account guide](ACCOUNTS.md) covers direct sign-in, upgrades from 6.2 and ma
 
 - `app/vault.js` uses the Web Crypto API. The login identifier is a domain-separated SHA-256 digest of the lowercase username. The device derives key material from the password with PBKDF2-HMAC-SHA256 (600,000 iterations, 16-byte random salt). HKDF separates the access proof from the key that protects the account keys. AES-256-GCM protects the keys and encrypts each new backup. The client signs authenticated requests with ECDSA P-256.
 - `site/lib/accounts.mjs` handles account requests at `/api/account`. The server retains backup metadata including profile count and time. A password change replaces the signing key and preserves the backup key. Requests signed with the old key then fail verification.
+- Remembered sign-in lasts 30 days. The browser stores an encrypted vault and a non-extractable Web Crypto key in IndexedDB, never the password or password proof. Startup validates the account; a temporary network failure retains the record for retry. Sign out removes it.
 - `app/cloud-profiles.js` validates a workspace of up to 1,500,000 bytes and 150 profiles. Restore merges keyboard profiles, replaces gamepad maps and supported preferences, and keeps the selected keyboard. It performs no USB writes.
 - Signed-in posts carry the public Community name. Guest posts retain their original identity. Private backups can contain macros and software remaps. The public preset service excludes both.
 
@@ -135,6 +144,7 @@ Build both targets first. Use a modern Node.js version, Python Playwright with C
 
 ```sh
 node --test tests/test-*.cjs
+python tests/test-installer.py
 cc -std=c11 -O2 -Wall -Wextra -Werror tests/test-hostactions.c -lm -o test-actions
 ./test-actions
 python tests/test-hardware.py

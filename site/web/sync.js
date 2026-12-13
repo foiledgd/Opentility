@@ -6,6 +6,7 @@ let editRoot = null,
   nextTarget = null,
   saveTimer = 0,
   failedSync = '',
+  failedMacro = null,
   revision = 0;
 let lastConfirmed = 0,
   slotChanging = false;
@@ -22,6 +23,7 @@ function syncReset() {
   nextTarget = null;
   sending = null;
   failedSync = '';
+  failedMacro = null;
   lastConfirmed = 0;
   editRoot = null;
   revision = 0;
@@ -90,15 +92,17 @@ function requestSync() {
 }
 function syncInfo() {
   if (!dev) return;
+  const macroRecovery = failedSync && typeof macFailureRecovery === 'function'
+    ? macFailureRecovery() : '';
   modal(
     failedSync ? 'Live sync paused' : 'Live keyboard sync',
     failedSync
       ? '<p>' +
           esc(failedSync) +
-          '</p><p>Check the cable and close other driver windows. Reading the keyboard discards pending changes to the onboard draft. Your local profiles remain on this PC.</p><div class="dlgfoot">' +
+          '</p>' + (macroRecovery || ('<p>Check the cable and close other driver windows. Reading the keyboard reloads pending onboard edits. Saved macro drafts and local profiles remain on this PC.</p><div class="dlgfoot">' +
           btn('disconnect', 'Disconnect', 'usb') +
           btn('reread', 'Read keyboard', 'refresh', 'primary') +
-          '</div>'
+          '</div>'))
       : '<p>Changes go to slot ' +
           (base.slot + 1) +
           ' automatically. Slider movements are grouped until you let go. Each write is checked against the keyboard.</p><p id="live-report"></p><div class="dlgfoot">' +
@@ -141,6 +145,7 @@ async function pump(force = false) {
     .catch((error) => {
       if (dev !== d || epoch !== syncSession) return;
       failedSync = error.message || 'The last write could not be verified.';
+      failedMacro = typeof macSyncFailure === 'function' ? macSyncFailure(error, target) : null;
       nextTarget = null;
       clearTimeout(saveTimer);
       if (!dlg.open) syncInfo();

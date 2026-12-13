@@ -139,12 +139,14 @@ def test():
             expect(q('#up-status')).to_contain_text(msg)
             assert bridge_calls[-2:] == [start, 'status']
             assert not q('#busy').is_visible()
-        statuses.extend(['confirm', 'downloading', 'verifying', 'installing', 'installed'])
+        statuses.extend(['confirm', 'downloading', 'verifying', 'installing', 'installed', 'failed'])
         click('up-install')
         expect(q('#progress')).to_contain_text('Downloading')
         expect(q('#dialog-title')).to_have_text('Update installed')
-        assert bridge_calls == [start, 'status'] * 2 + [start] + ['status'] * 4
+        expect(q('#up-status')).to_contain_text('restart could not start')
+        assert bridge_calls == [start, 'status'] * 2 + [start] + ['status'] * 4 + ['restart']
         assert not q('[data-do="up-install"]').count()
+        expect(q('[data-do="up-restart"]')).to_be_visible()
         later()
         assert q('[data-do="up-check"]').is_disabled()
         assert not errors and not held and not statuses, (errors, held, statuses)

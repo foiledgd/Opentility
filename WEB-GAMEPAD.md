@@ -4,7 +4,7 @@ Opentility can turn keyboard keys into Xbox controller input on Windows. The web
 
 ## Start output
 
-1. Download and open [Opentility 6.4.1 for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe) on the same computer. Close any earlier version first.
+1. Install [Opentility 6.5.0 for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe) on the same computer, then open Opentility. Close any earlier version first.
 2. In the [web app](https://opentility.kamiliscool.com/), open **Gamepad**, set your digital bindings and click **Open Windows helper**.
 3. In the local helper, review **Allow web gamepad control?** and choose **Allow this session**.
 4. If the helper reports a missing driver, open **Setup → Install ViGEmBus** and finish the Windows installer. This step requires administrator approval. The EXE includes the installer; it does not install anything at startup.

@@ -1,9 +1,10 @@
-// Keys live only in memory. Only a signed request can read or change private data.
+// Remembered sign-ins use non-extractable keys; private data still requires a fresh signed request.
 const accounts=(()=>{
   const web=typeof GALLERY_ONLY!=='undefined', endpoint='/api/account';
   const site='https://opentility.kamiliscool.com';
   const idle={authenticated:false,handle:'',devices:[],backup:null,version:0};
-  let me=idle, session=null, legacy='';
+  let me=idle, session=null, legacy='', restoring=null, restoreMessage='', epoch=0;
+  let channel=null;
   const handle=()=>me.handle||'';
   const validName=x=>typeof x==='string'&&/^@[a-z0-9_]{3,20}$/i.test(x);
   const time=timestamp=>new Date(timestamp).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -32,7 +33,7 @@ const accounts=(()=>{
   }
   function card(){
     return '<article class="wide ac-settings"><div class="ac-icon">'+baseBadge()+'</div><div><h2>'+
-      esc(handle()||'Opentility account')+'</h2><p>'+(handle()?('Private backup · '+(me.backup?esc(time(me.backup.updated)):'None yet')):
+      esc(handle()||'Opentility account')+'</h2><p>'+(handle()?(me.authenticated?('Private backup · '+(me.backup?esc(time(me.backup.updated)):'None yet')):'Saved sign-in'):
         'Take your profiles to another PC and publish presets under your Community name.')+'</p></div>'+
       btn('account',handle()?'Manage account':'Sign in','right')+'</article>';
   }
@@ -44,9 +45,51 @@ const accounts=(()=>{
     if($('.ac-settings'))$('.ac-settings').outerHTML=card();
     if(old!==handle()&&community.kind()&&!busy)render();
   }
-  function clear(){
-    session=null;
+  function clearMemory(){
+    epoch++;session=null;restoreMessage='';
     set(idle);
+  }
+  async function clear(){
+    await accountVault.forget();
+    clearMemory();
+    channel?.postMessage('signed-out');
+  }
+  async function remember(keys,salt,next){
+    epoch++;
+    const active=session={keys,salt,expires:Date.now()+30*24*60*60*1000};
+    restoreMessage='';
+    let warning='';
+    try {
+      active.expires=await accountVault.remember(keys,next.handle);
+      channel?.postMessage('changed');
+    } catch(error){
+      // Remove any previous account so a failed save cannot restore that user.
+      await accountVault.forget().catch(()=>{});
+      warning=error.message;
+    }
+    if(session!==active)throw Error(problems.changed);
+    return warning;
+  }
+  function restore(){
+    if(restoring)return restoring;
+    const generation=++epoch;
+    restoring=(async()=>{
+      try {
+        const saved=await accountVault.restore();
+        if(epoch!==generation)return;
+        if(!saved){session=null;set(idle);return;}
+        session={keys:saved.keys,salt:saved.salt,expires:saved.expires};
+        set({...idle,handle:saved.handle});
+        const next=await request('status');
+        if(epoch===generation){set(next);restoreMessage='';}
+      } catch(error){
+        if(epoch===generation)restoreMessage=error.message;
+      } finally {
+        restoring=null;
+        if((epoch===generation||!session)&&$('.ac-body')&&dlg.open&&!$('.ac-body').dataset.pending)home(restoreMessage);
+      }
+    })();
+    return restoring;
   }
   async function send(packet,migrate=false){
     const abort=new AbortController(), timeout=setTimeout(()=>abort.abort(),18000);
@@ -66,12 +109,16 @@ const accounts=(()=>{
   async function request(op,fields={}){
     const active=session;
     if(!active)throw Error(problems.login);
+    if(active.expires<=Date.now()){await clear();throw Error(problems.login);}
     try{
       const response=await send(await accountVault.sign(active.keys,{op,handle:handle(),...fields}));
       if(session!==active)throw Error(problems.changed);
       return response;
     }catch(e){
-      if(session===active&&['login','changed'].includes(e.reason))clear();
+      if(session===active&&['login','changed'].includes(e.reason)){
+        await clear().catch(()=>{});
+        if(session===active)clearMemory();
+      }
       throw e;
     }
   }
@@ -84,6 +131,9 @@ const accounts=(()=>{
       '</strong><small>'+esc(subtitle)+'</small></div></div>';
   }
   function panel(){
+    if(!me.authenticated)return profile(handle(),'Saved sign-in')+
+      note(restoreMessage||'Checking your account…')+
+      buttons(item('Try again','refresh','primary','refresh')+item('Sign out','logout'));
     const backup=me.backup;
     const count=backup?.count||0;
     return profile(handle(),'Signed in · Opentility')+
@@ -112,6 +162,7 @@ const accounts=(()=>{
       field('repeat','Confirm password','new-password','Repeat your password');
   const warning=()=>note('Save your login in a password manager. Lost passwords and encrypted backups can’t be recovered.');
   function welcome(view='login'){
+    if(restoring)return profile('Opentility account','Restoring your sign-in…');
     if(handle())return panel();
     if(!web&&!desktopPad())return profile('Opentility account','Web and Windows')+
       note('Open the web app or launch Opentility.exe to sign in. Offline profiles stay on this device.');
@@ -169,7 +220,11 @@ const accounts=(()=>{
     if(id==='close'){dlg.close();return;}
     if(id==='back'||id==='login')return home();
     if(id==='signup'||id==='upgrade')return show(welcome(id));
-    if(id==='logout'){clear();home('You’re signed out. Local profiles stay on this device.');return;}
+    if(id==='logout'){
+      try {await clear();home('You’re signed out. Local profiles stay on this device.');}
+      catch {home('Could not remove the saved sign-in. Allow site storage, then try signing out again.');}
+      return;
+    }
     const value=key=>box.querySelector('#ac-'+key).value;
     const password=()=>{
       const p=value('password');
@@ -182,7 +237,7 @@ const accounts=(()=>{
       return derived.proof;
     };
     const finish=(next,notice)=>{
-      set(next);
+      restoreMessage='';set(next);
       if(active())home(notice);
     };
     box.dataset.pending='1';
@@ -207,8 +262,8 @@ const accounts=(()=>{
         const next=await send({op:upgrading?'upgrade':'signup',handle:publicName,record},upgrading);
         if(!active())return;
         legacy='';
-        session={keys,salt:record.salt};
-        return finish(next,upgrading?'Your upgraded account is ready.':'Your account is ready.');
+        const warning=await remember(keys,record.salt,next);
+        return finish(next,warning||(upgrading?'Your upgraded account is ready.':'Your account is ready.'));
       }
       if(id==='signin'){
         const pass=value('password'),login=await accountVault.lookup(value('login'));
@@ -219,8 +274,8 @@ const accounts=(()=>{
         const keys=await accountVault.open(record,derived);
         const next=await send(await accountVault.sign(keys,{op:'status'}));
         if(!active())return;
-        session={keys,salt};
-        return finish(next,'Signed in as '+next.handle+'.');
+        const warning=await remember(keys,salt,next);
+        return finish(next,warning||('Signed in as '+next.handle+'.'));
       }
       if(id==='change'){
         show(current()+fresh('New password')+
@@ -234,8 +289,8 @@ const accounts=(()=>{
         const {record,keys}=await accountVault.create(session.keys.login,nextPassword,session.keys);
         if(!active())return;
         const next=await request('rotate',{proof,record});
-        session={keys,salt:record.salt};
-        return finish(next,'Password changed. Sign in again on your other devices.');
+        const warning=await remember(keys,record.salt,next);
+        return finish(next,warning||'Password changed. Sign in again on your other devices.');
       }
       if(id==='save'){
         const {count,pads}=cloudProfiles.inspect(cloudProfiles.capture());
@@ -274,7 +329,7 @@ const accounts=(()=>{
         const proof=await currentProof();
         if(!active())return;
         await request('delete',{proof});
-        clear();
+        await clear();
         if(active())home('Your account and backup were deleted.');
       }
     }catch(error){
@@ -296,8 +351,8 @@ const accounts=(()=>{
       show(note('Stop key capture, remap testing, gamepad output and Windows actions before opening your account.')+
         buttons(item('Close','close')));return;
     }
-    home();
-    if(web&&!handle()&&!legacy)void send({op:'legacy'},true).then(value=>{
+    home(restoreMessage);
+    if(web&&!restoring&&!handle()&&!legacy)void send({op:'legacy'},true).then(value=>{
       if(!validName(value.legacy)||session)return;
       legacy=value.legacy;
       const holder=$('.ac-legacy');
@@ -306,6 +361,17 @@ const accounts=(()=>{
   }
   function start(){
     if(web&&GALLERY_ONLY)return;
+    try {
+      channel=new BroadcastChannel('opentility-account');
+      channel.onmessage=event=>{
+        if(event.data==='signed-out'){clearMemory();if($('.ac-body')&&dlg.open)home('You’re signed out.');}
+        if(event.data==='changed'){
+          clearMemory();
+          if(restoring)void restoring.finally(()=>restore());else void restore();
+        }
+      };
+    } catch {} // Persistence still works in browsers without BroadcastChannel.
+    void restore();
     dlg.addEventListener('close',()=>{
       if(!dlg.open&&$('.ac-body'))dlg.replaceChildren();
     });
@@ -315,9 +381,9 @@ const accounts=(()=>{
     }
     window.addEventListener('pagehide',()=>{
       if($('.ac-body')){dlg.close();dlg.replaceChildren();}
-      session=null;me=idle;legacy='';
+      legacy='';
     });
-    window.addEventListener('pageshow',event=>{if(event.persisted)clear();});
+    window.addEventListener('pageshow',event=>{if(event.persisted)void restore();});
   }
   return {rail,card,start,handle,open,community:(action,fields)=>request('community',{action,fields})};
 })();

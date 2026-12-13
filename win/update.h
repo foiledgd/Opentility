@@ -4,15 +4,16 @@
 #include <winhttp.h>
 #include "updatecheck.h"
 
-enum { U_IDLE, U_CONFIRM, U_DOWNLOADING, U_VERIFYING, U_INSTALLING, U_INSTALLED,
+enum { U_IDLE, U_CONFIRM, U_DOWNLOADING, U_VERIFYING, U_INSTALLING, U_INSTALLED, U_RESTARTING,
        U_CANCELLED, U_NETWORK, U_INVALID, U_DISK, U_BUSY, U_FAILED };
 static const char *const update_names[]={
-    "idle","confirm","downloading","verifying","installing","installed",
+    "idle","confirm","downloading","verifying","installing","installed","restarting",
     "cancelled","network","invalid","disk","busy","failed"
 };
 static HANDLE update_thread;
 static volatile LONG update_state;
 static UpdateRequest update_target;
+static int update_restart_pending;
 
 /* No automatic redirects or credentials. GitHub responds with a signed URL
    on its asset host. Reject every other destination, including a second hop. */
@@ -143,8 +144,8 @@ static DWORD WINAPI update_worker(void *unused) {
        FAILED(StringCchPrintfW(msg,ARRAYSIZE(msg),
           L"Install Opentility %ls from github.com/foiledgd/Opentility?\n\n"
           L"This replaces the following file after verifying the GitHub SHA-256 digest:\n%ls\n\n"
-          L"Your previous version will remain beside it as a .bak file. Close and reopen Opentility "
-          L"after installation to start the new version.",tag,exe)))return U_DISK;
+          L"Your previous version will remain beside it as a .bak file. Opentility will restart "
+          L"after installation. Your profiles and settings are kept.",tag,exe)))return U_DISK;
     if(MessageBoxW(NULL,msg,L"Opentility update",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION|MB_SETFOREGROUND)!=IDYES)
         return U_CANCELLED;
     InterlockedExchange(&update_state,U_DOWNLOADING);
@@ -175,10 +176,61 @@ static int update_wait(DWORD timeout) {
     InterlockedExchange(&update_state,(LONG)result);
     return 0;
 }
+/* Start only the just-verified app at this launcher's fixed path. Hold a new
+   read-only handle that denies writes and renames until CreateProcess has
+   mapped that exact image; never execute an installer or a caller's path.
+   The child inherits only a SYNCHRONIZE handle to this process and waits for
+   normal shutdown, including release of the single-instance mutex. */
+static const char *update_restart(int *ok) {
+    *ok=0;
+    if(update_restart_pending){*ok=1;return "restarting";}
+    if(update_wait(0) || InterlockedCompareExchange(&update_state,0,0)!=U_INSTALLED)
+        return "invalid";
+    if(bus_busy(0) || gp_mode())return "busy";
+    WCHAR exe[MAX_PATH],cmd[MAX_PATH+100];
+    DWORD length=GetModuleFileNameW(NULL,exe,ARRAYSIZE(exe));
+    if(!length || length>=ARRAYSIZE(exe))return "disk";
+    HANDLE file=CreateFileW(exe,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,
+                           FILE_FLAG_OPEN_REPARSE_POINT,NULL);
+    if(file==INVALID_HANDLE_VALUE)return "disk";
+    BY_HANDLE_FILE_INFORMATION info;
+    const char *result="invalid";
+    HANDLE parent=NULL;
+    LPPROC_THREAD_ATTRIBUTE_LIST attributes=NULL;
+    if(!GetFileInformationByHandle(file,&info) ||
+       (info.dwFileAttributes&(FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DIRECTORY)) ||
+       update_verify(file,&update_target)!=U_INSTALLING)goto cleanup;
+    if(!DuplicateHandle(GetCurrentProcess(),GetCurrentProcess(),GetCurrentProcess(),
+                        &parent,SYNCHRONIZE,TRUE,0)){result="failed";goto cleanup;}
+    SIZE_T size=0;
+    InitializeProcThreadAttributeList(NULL,1,0,&size);
+    if(!size || !(attributes=HeapAlloc(GetProcessHeap(),0,size))){result="failed";goto cleanup;}
+    if(!InitializeProcThreadAttributeList(attributes,1,0,&size)){
+        HeapFree(GetProcessHeap(),0,attributes);attributes=NULL;result="failed";goto cleanup;
+    }
+    if(!UpdateProcThreadAttribute(attributes,0,PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+                                  &parent,sizeof parent,NULL,NULL) ||
+       FAILED(StringCchPrintfW(cmd,ARRAYSIZE(cmd),L"\"%ls\" --resume-handle %llx",
+                               exe,(unsigned long long)(uintptr_t)parent))){result="failed";goto cleanup;}
+    STARTUPINFOEXW si={0};
+    PROCESS_INFORMATION process={0};
+    si.StartupInfo.cb=sizeof si;si.lpAttributeList=attributes;
+    if(!CreateProcessW(exe,cmd,NULL,NULL,TRUE,EXTENDED_STARTUPINFO_PRESENT,
+                       NULL,NULL,&si.StartupInfo,&process)){result="failed";goto cleanup;}
+    CloseHandle(process.hThread);CloseHandle(process.hProcess);
+    update_restart_pending=1;
+    InterlockedExchange(&update_state,U_RESTARTING);
+    result="restarting";*ok=1;
+cleanup:
+    if(attributes){DeleteProcThreadAttributeList(attributes);HeapFree(GetProcessHeap(),0,attributes);}
+    if(parent)CloseHandle(parent);
+    CloseHandle(file);
+    return result;
+}
 static const char *update_action(const UpdateRequest *start,int *ok){
     int busy=update_wait(0);
     LONG state=InterlockedCompareExchange(&update_state,0,0);
-    if(start && state!=U_INSTALLED){
+    if(start && state!=U_INSTALLED && state!=U_RESTARTING){
         if(busy || bus_busy(0) || gp_mode()){*ok=0;return "busy";}
         update_target=*start;
         InterlockedExchange(&update_state,U_CONFIRM);
@@ -186,6 +238,6 @@ static const char *update_action(const UpdateRequest *start,int *ok){
         state=update_thread?U_CONFIRM:U_FAILED;
         if(!update_thread)InterlockedExchange(&update_state,state);
     }
-    *ok=state<=U_INSTALLED;
+    *ok=state<=U_RESTARTING;
     return update_names[state];
 }

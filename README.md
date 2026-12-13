@@ -2,7 +2,9 @@
 
 Check what your keyboard supports, edit onboard keys and lighting, or turn key presses into gamepad input. Opentility works in desktop Chrome and Edge and as a Windows x64 app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.4.1](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 6.5.0](RELEASE-NOTES.md)
+
+On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
 
@@ -17,7 +19,7 @@ Check what your keyboard supports, edit onboard keys and lighting, or turn key p
 
 ## Optional accounts
 
-On the web or Windows, choose **Sign in → Create account**. Use a private username and password to sign in directly in Opentility. Your public Community name appears on posts. You can still edit your keyboard and share presets as a guest.
+On the web or Windows, choose **Sign in → Create account**. Use a private username and password to sign in directly in Opentility. Your sign-in is remembered for 30 days in each browser or Windows app profile; **Account → Sign out** removes it. Your public Community name appears on posts. You can still edit your keyboard and share presets as a guest.
 
 **Save your login in a password manager.** There is no password recovery. If you used an account in 6.2, choose **Upgrade existing account** in the browser where you’re still signed in to keep your Community name and posts.
 

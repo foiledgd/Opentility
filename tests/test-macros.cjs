@@ -23,7 +23,7 @@ function fixture(records = new Map()) {
     dlg,render(){},panels(){},icon:()=>'',btn:()=>'',option:()=>'',
     explain:(title,message)=>errors.push({title,message}),
     modal:(title,body)=>{
-      dlg.open=true;
+      dlg.open=true;dlg.title=title;dlg.body=body;
       for(const key of [...elements.keys()])if(key.startsWith('#mac-')&&key!=='#mac-steps')elements.delete(key);
       for(const [,id] of body.matchAll(/id="(mac-[^"]+)"/g))elements.set('#'+id,node());
       elements.set('[data-macro="stop"]',node());
@@ -119,7 +119,7 @@ test('choosing V504 compatibility preserves a paused draft, rereads without writ
   assert.equal(f.read('failedSync'),'');
   assert.equal(f.read('macSlot'),1);
   assert.equal(f.read('base.macroReadFormat'),'block');
-  assert.match(f.run('macReadFormatControl()'),/X68 compatibility/);
+  assert.match(f.run('macReadFormatControl()'),/Compatibility/);
   assert.match(f.run('macDraftNotice(state(),macDrafts())'),/Restore draft/);
 });
 test('format control is absent for unsupported keyboards and refuses a pending live save',async()=>{
@@ -128,4 +128,70 @@ test('format control is absent for unsupported keyboards and refuses a pending l
   assert.equal(await f.run("macSetReadFormat('block')"),false);
   assert.match(f.errors.at(-1).title,/busy/);
   assert.ok(f.read('nextTarget'));
+});
+
+test('macro failure dialog preserves exact draft and offers Compatibility directly from Standard',async()=>{
+  const f=fixture();
+  f.run("dev.macroReadFormat='indexed'; macCommit("+record+");");await f.run('pump(true)');
+  assert.match(f.dlg.body,/Macro 2 is saved as a local draft/);
+  assert.match(f.dlg.body,/data-macro="recover-compat"/);
+  assert.match(f.dlg.body,/Try Compatibility/);
+  assert.doesNotMatch(f.dlg.body,/discards pending changes to the onboard draft/);
+  assert.equal(f.read('lastConfirmed'),0);
+  const before=f.read('state().macros[1]');
+  f.run("let recoveryReads=0; dev.setMacroReadFormat=async format=>{recoveryReads++; dev.macroReadFormat=format; const fresh=clone(base); fresh.macros[1]=clone(failedMacro.record); fresh.macroReadFormat=format;return fresh;};view='rgb';macSlot=0;");
+  assert.equal(await f.run("macActionClick('recover-compat')"),true);
+  assert.equal(f.read('recoveryReads'),1);
+  assert.equal(f.read('view'),'macros');assert.equal(f.read('macSlot'),1);
+  assert.deepEqual(f.read('base.macros[1]'),before);
+  assert.equal(f.read('nextTarget'),null,'recovery only reads, never resends');
+  assert.equal(f.read('lastConfirmed'),0,'a reread must not claim a live save');
+  assert.match(f.dlg.title,/read successfully/);
+  assert.doesNotMatch(f.dlg.body,/Restore draft/);
+});
+test('when reread differs, recovery offers an explicit restore without automatically writing',async()=>{
+  const f=fixture();f.run("dev.macroReadFormat='block'; macCommit("+record+");");await f.run('pump(true)');
+  const wanted=f.read('failedMacro.record');
+  assert.doesNotMatch(f.dlg.body,/data-macro="recover-compat"/);
+  f.run('dev.read=async()=>clone(base);');
+  assert.equal(await f.run("macActionClick('recover-read')"),true);
+  assert.equal(f.read('nextTarget'),null);
+  assert.match(f.dlg.body,/data-macro="retrydraft"/);
+  f.run("macActionClick('retrydraft')");
+  assert.deepEqual(f.read('nextTarget.target.macros[1]'),wanted);
+});
+test('editing a paused macro and a later failed in-flight save never overwrite the newest draft',async()=>{
+  const f=fixture();
+  f.run('macCommit('+record+'); const firstSave=pump(true); macCommit({repeat:1,events:macTap(5)});');
+  await f.run('firstSave');
+  assert.equal(f.read('failedMacro.record.events[0].hid'),5);
+  assert.equal(f.read('macDrafts()[1].events[0].hid'),5);
+  assert.equal(f.run('macCommit({repeat:1,events:macTap(6)})'),true);
+  assert.equal(f.read('failedMacro.record.events[0].hid'),6);
+  assert.equal(f.read('state().macros[1].events[0].hid'),6);
+  assert.equal(f.read('macDrafts()[1].events[0].hid'),6);
+  assert.equal(f.read('nextTarget'),null,'paused edits stay local');
+  f.run("dev.macroReadFormat='block';dev.read=async()=>clone(base);");
+  await f.run("macRecover('read')");
+  assert.equal(f.read('macDrafts()[1].events[0].hid'),6);
+});
+test('failed recovery storage cannot erase the in-editor macro or falsely claim a saved draft',async()=>{
+  const f=fixture();f.run('macCommit('+record+');');await f.run('pump(true)');
+  const before=f.read('active().patch');
+  f.records.delete(f.run('macDraftsKey()'));f.blockStorage();
+  assert.doesNotMatch(f.run('macFailureRecovery()'),/is saved as a local draft/);
+  assert.match(f.run('macFailureRecovery()'),/could not be saved/);
+  assert.equal(await f.run("macRecover('read')"),false);
+  assert.deepEqual(f.read('active().patch'),before);
+  assert.match(f.errors.at(-1).message,/no keyboard read was started/);
+});
+test('diagnostics are shown only for macro verification and omit recorded key contents',async()=>{
+  const f=fixture();
+  f.run("dev.macroReadFormat='block'; dev.apply=async()=>{throw Object.assign(Error('Macro 2 could not be verified. Assignment stopped.'),{code:'macro_verification_failed',macroVerification:{slot:1,firmware:'V504',format:'block',readAddress:1,writeAddress:2,expectedEvents:2,expectedBytes:6,observed:'empty',observedEvents:0,readError:null}})}; macCommit("+record+");");
+  await f.run('pump(true)');
+  assert.match(f.dlg.body,/Readback details/);assert.match(f.dlg.body,/An empty slot/);
+  assert.match(f.dlg.body,/Current read format: Compatibility/);
+  assert.doesNotMatch(f.dlg.body,/hid|down|delay/);
+  f.run("syncReset();failedSync='USB connection lost';syncInfo();");
+  assert.doesNotMatch(f.dlg.body,/Readback details|recover-compat/);
 });

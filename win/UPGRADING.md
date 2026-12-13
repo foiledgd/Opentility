@@ -1,17 +1,20 @@
-# Upgrade to Opentility 6.4.1
+# Upgrade to Opentility 6.5.0
 
 ## Windows
 
 1. Let pending edits finish. Choose **Settings → Transfer settings → Export all** and keep the file private. It can include macros.
-2. In an earlier Opentility version, open **Settings → App updates**. If **Update now** is available, confirm in Windows and wait for the update to finish. Close Opentility and reopen the EXE.
-3. If the updater cannot reach the latest release, close the old app and wait five seconds. Some older builds still check the former repository and need one manual download. Download **Opentility.exe** from [the 6.4.1 Windows download](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe). Save it in a writable folder and open it.
-4. Use the same Windows account and browser profile to keep local settings. Both desktop apps use `http://127.0.0.1:56868`. If moving to another profile, use **Settings → Transfer settings → Import**. Keep your backup until you have checked your profiles.
+2. Close Opentility, then download and run [Opentility 6.5.0 Setup](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe). Setup installs or updates `%LOCALAPPDATA%\Programs\Opentility` for your Windows account. It adds a Start menu shortcut, offers a desktop shortcut and registers an uninstaller in Windows Settings.
+3. Open **Opentility** from Start. Use the same Windows account and browser profile to keep local settings. The installed and portable apps use `http://127.0.0.1:56868`. Keep your backup until you have checked your profiles.
 
-Version 6.4.1 checks the repository by its fixed ID. If a check fails, **Settings → App updates → Download manually** opens the release page, and **Check now** retries. Network access is still required.
+Setup asks you to close a running copy before replacing it. It does not force-close the app or clear your browser data. Uninstalling removes the installed app and its shortcuts while leaving your saved browser settings in place. The virtual-controller driver has its own installer and is not installed by Opentility Setup.
 
-The Windows launcher is unsigned. A successful automatic update leaves a backup beside the EXE. To roll back, close the app, move the newer EXE aside and rename the backup to `Opentility.exe`.
+The portable `Opentility.exe` remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest). Earlier updaters still use that asset. If an older build cannot reach the release, install the new version manually once; some earlier builds check the former repository address. **Settings → App updates → Download manually** opens the release page, and **Check now** retries.
 
-For web gamepad output, use the updated Windows app and approve a new helper session. [Setup](../WEB-GAMEPAD.md)
+Starting with 6.5.0, a successful in-app update restarts the native app and reloads its existing window when the new version is ready. Profiles and preferences stay in place. Controller and software-action output stops during the restart. If restarting fails, choose **Restart now**, or close and reopen Opentility. The first update from 6.4.1 uses its older updater, so close and reopen Opentility after that update finishes. Automatic restart applies to future updates handled by 6.5.0.
+
+Opentility and its Setup executable are unsigned. A successful in-app update leaves a backup beside the app EXE. To roll back, close the app, move the newer EXE aside and rename that backup to `Opentility.exe`. Installation and updates preserve local profiles; they do not reset your keyboard.
+
+For web gamepad output, open the updated Windows app and approve a new helper session. [Setup](../WEB-GAMEPAD.md)
 
 ## Browser
 
@@ -20,6 +23,10 @@ The web editor has moved to [opentility.kamiliscool.com](https://opentility.kami
 1. In the browser profile you used before, open the [old web editor](https://attackting.kamiliscool.com/?legacy=1). Choose **Settings → Transfer settings → Export all**.
 2. In the new editor, choose **Settings → Transfer settings → Import**. Import adds keyboard profiles and replaces app preferences and gamepad presets. Review the prompt before continuing.
 3. Reconnect your keyboard and grant USB access to the new site. Keep the previous site data if you need to remove old Community posts. The guest identity and local restore points stay in the original browser storage.
+
+## Remembered sign-in in 6.5
+
+Sign in once after upgrading. The updated app remembers your sign-in for 30 days across reloads and restarts. Web and Windows remember it separately. **Account → Sign out** removes the saved sign-in without deleting local profiles. Blocked storage or private browsing may prevent remembering; the app reports storage failures.
 
 ## Accounts in 6.3
 
@@ -31,4 +38,4 @@ New users can choose **Sign in → Create account** in either app. Save your cre
 
 ## Publishing updates
 
-Publish the matching source and a stable release tagged `v6.4.1` in [foiledgd/Opentility](https://github.com/foiledgd/Opentility/releases). Mark the release as latest and attach **Opentility.exe** directly. The updater checks the tag against the version in [app.rc](app.rc) and verifies the GitHub SHA-256 digest. See [BUILD.md](../BUILD.md) for the release checklist.
+Publish the matching source and a stable release tagged `v6.5.0` in [foiledgd/Opentility](https://github.com/foiledgd/Opentility/releases). Mark the release as latest and attach **Opentility-Setup.exe** for installation and **Opentility.exe** for in-app update compatibility. The updater checks the tag against the version in [app.rc](app.rc) and verifies the GitHub SHA-256 digest. See [BUILD.md](../BUILD.md) for the release checklist.

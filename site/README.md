@@ -2,7 +2,7 @@
 
 Keyboard testing, compatible onboard settings, community presets and optional accounts. The same editor runs in the [web app](https://opentility.kamiliscool.com/) and the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
 
-[Website](https://kamiliscool.com/) · [Windows 6.4.1](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.4.1-Repo.zip)
+[Website](https://kamiliscool.com/) · [Windows 6.5.0](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-6.5.0-Repo.zip)
 
 ## Run locally
 
@@ -35,13 +35,13 @@ The complete source ZIP puts the Windows source at its root and this web project
 
 ## Package a Windows release
 
-Build the desktop HTML and EXE first using its `BUILD.md`, then run:
+Build the desktop HTML, native EXE and NSIS installer first using its `BUILD.md`, then run:
 
 ```sh
 python scripts/package-release.py --desktop-root /path/to/built/desktop/source
 ```
 
-The helper requires Python 3.10 or newer. It copies filtered desktop source into `desktop/` and writes the versioned EXE, complete source ZIP, release notes and `SHA256SUMS` to `public/downloads/`. Omit `--desktop-root` after building the included `desktop/` tree. In the complete source ZIP, it also detects the Windows source one directory above `site/`; `--desktop-root ..` selects it explicitly. It performs no build or deployment. ZIP entries use fixed timestamps and permissions, so identical source produces identical archives. Dependencies, generated assets, caches, environment files, private keys and existing downloads are excluded. The exported hosting configuration keeps only public binding names; the live deployment configuration is unchanged.
+The helper requires Python 3.10 or newer. It copies filtered desktop source into `desktop/` and writes the versioned Setup EXE, portable EXE, complete source ZIP, release notes and `SHA256SUMS` to `public/downloads/`. Omit `--desktop-root` after building the included `desktop/` tree. In the complete source ZIP, it also detects the Windows source one directory above `site/`; `--desktop-root ..` selects it explicitly. It performs no build or deployment. ZIP entries use fixed timestamps and permissions, so identical source produces identical archives. Dependencies, generated assets, caches, environment files, private keys and existing downloads are excluded. The exported hosting configuration keeps only public binding names; the live deployment configuration is unchanged.
 
 ## Local data and tests
 
@@ -67,6 +67,6 @@ The tests use simulated USB reports and local service fixtures. They do not veri
 
 The project uses Vinext, a Cloudflare Worker and the `DB` D1 binding declared in `.openai/hosting.json`. A build creates `dist/server/wrangler.json`. Publishing and production migrations are separate hosting operations. A fork needs its own deployment and database, plus matching hostnames, account origins and desktop endpoints. Do not copy production database contents or credentials into source control.
 
-Accounts use Opentility usernames and passwords; the editor remains available to guests. The client encrypts backups before upload. Public community posts exclude macros, key assignments and USB identifiers. Keep test accounts and fixture data separate from real accounts.
+Accounts use Opentility usernames and passwords; the editor remains available to guests. Sign-in is remembered for 30 days in each browser or Windows app profile using an encrypted vault and a non-extractable Web Crypto key in IndexedDB. Sign out removes the remembered sign-in. The client encrypts backups before upload. Public community posts exclude macros, key assignments and USB identifiers. Keep test accounts and fixture data separate from real accounts.
 
 For Windows game output from the web, **Gamepad → Open Windows helper** opens the local Windows app (6.4.0 or newer). The user approves the session in that window before choosing **Start output**. Only digital mappings use this connection; browser-only use is a preview. The native token stays in the helper. Both windows must stay open, and F12 stops output. See `desktop/WEB-GAMEPAD.md` in this checkout, or [WEB-GAMEPAD.md](../WEB-GAMEPAD.md) in the complete source ZIP.
