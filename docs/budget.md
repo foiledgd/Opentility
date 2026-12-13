@@ -1,10 +1,10 @@
 # Budget and marketplace keyboard layouts
 
-[The catalogue](../app/budget.js) contains 110 keyboard labels across 23 brands. Search for the name or model printed on the underside of the board. Sellers may change titles, colours and bundles while keeping the same model number.
+[The catalogue](../app/budget.js) contains keyboard labels across 23 brands, including seven AULA WIN editions. Search for the name or model printed on the underside of the board. Sellers may change titles, colours and bundles while keeping the same model number.
 
-Nine additional [AULA HERO models](https://www.aulastar.com/aula-hub/) appear in [the directory](../app/brands.js), bringing the **Temu & budget** filter to 119. The filter groups budget brands by model name. Availability varies by seller, region and revision.
+Nine additional [AULA HERO models](https://www.aulastar.com/aula-hub/) appear in [the directory](../app/brands.js). The **Temu & budget** filter groups budget brands by model name. Availability varies by seller, region and revision.
 
-Each entry suggests a **digital key tester**. Opentility listens for the keys that reach the app. Choosing a model grants no USB access and enables no firmware writes. The listed layouts are approximate. Navigation keys, extra buttons, ISO variants and knobs can differ even within one model. A board may handle Fn internally.
+Each entry suggests a **digital key tester**. Opentility listens for the keys that reach the app. Choosing a model grants no USB access and enables no firmware writes. Most listed layouts are approximate; [AULA WIN60/68 Standard, Pro and Max](aula-win.md) have model-specific ANSI tester rows. Navigation keys, extra buttons, ISO variants and knobs can differ even within one model. A board may handle Fn internally.
 
 ## Layout choices
 
