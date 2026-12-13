@@ -1,4 +1,5 @@
 import { validPreset } from './preset-schema.js';
+import {isBanned,publicVisibility} from './moderation.mjs';
 
 const utf8 = new TextEncoder();
 const headers = {
@@ -48,7 +49,7 @@ async function row(r) {
   };
 }
 const likes = "(SELECT count(*) FROM reactions r WHERE r.post=p.id AND r.action='like') AS stars";
-const visible = "(SELECT count(*) FROM reactions r WHERE r.post=p.id AND r.action='report')<3";
+const visible = "(SELECT count(*) FROM reactions r WHERE r.post=p.id AND r.action='report')<3 AND " + publicVisibility;
 async function list(req, db) {
   const page = new URL(req.url).searchParams.get('page') ?? '1';
   if (!/^[1-9][0-9]{0,3}$/.test(page)) return fail('page', 400);
@@ -158,6 +159,7 @@ async function perform(db, owner, msg, handle) {
     (!post && (!Number.isSafeInteger(number) || number < 1))
   )
     return fail('invalid', 400);
+  if(await isBanned(db,owner))return fail('banned',403);
   const now = Date.now();
   if (!Number.isSafeInteger(time) || Math.abs(now - time) > 300000) return fail('clock', 400);
   if (post && (!validPreset(payload) || utf8.encode(JSON.stringify(payload)).length > 32768))
@@ -215,7 +217,7 @@ async function perform(db, owner, msg, handle) {
       .run();
     return result.meta.changes ? reply({ ok: true }) : fail('owner', 403);
   }
-  const record = await db.prepare('SELECT owner FROM presets WHERE id=?').bind(number).first();
+  const record = await db.prepare('SELECT p.owner FROM presets p WHERE p.id=? AND '+publicVisibility).bind(number).first();
   if (!record) return fail('missing', 404);
   if (record.owner === owner) return fail('own', 403);
   const change =
