@@ -30,7 +30,7 @@ ${key==='boards'?'<script src="/finder-v1.js" defer></script>':''}
 ${brand?'':'<nav class="trail"  aria-label="Breadcrumb"><a href="/">Opentility</a><span aria-hidden="true">/</span><span aria-current="page">'+pages[key].label+'</span></nav>'}
 ${body}
 </main>
-<footer><nav aria-label="Explore Opentility">${menu}${brand?'':'<a href="'+origin+'/downloads/Opentility-6.7.0-Setup.exe">Windows download</a>'}<a href="${github}">GitHub</a></nav>
+<footer><nav aria-label="Explore Opentility">${menu}${brand?'':'<a href="'+origin+'/downloads/Opentility-6.8.0-Setup.exe">Windows download</a>'}<a href="${github}">GitHub</a></nav>
 ${brand?'':'<p>Opentility is an independent keyboard and mouse utility. Hardware features depend on the USB interface and firmware revision.</p>'}</footer>
 </body></html>`;
   return new Response(content,{headers:{

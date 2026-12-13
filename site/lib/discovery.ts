@@ -46,7 +46,7 @@ export const pages = {
   about:{
     path:'/about',label:'About Opentility',
     title:'Opentility | Keyboard and mouse tools for Windows and the web',
-    description:'Download Opentility for Windows or open the web app. Test keys and mouse buttons, create profiles, remap inputs and adjust supported device settings.',
+    description:'Test keys and mice, edit supported DPI, polling and RGB settings in the web app. Download Opentility for Windows for software shortcuts and gamepad output.',
     image:'digital',alt:'Opentility Key Tester with live key activity and a full-size keyboard layout',width:1480,height:1000
   }
 } as const;
