@@ -2,7 +2,7 @@
 
 Opentility contains a conservative adapter for the five wired USB identities below. A matching name or USB ID alone does **not** enable controls: the connected interface must expose an unprotected vendor collection with feature report 0 of exactly 90 bytes, return a valid firmware response, and answer the relevant setting reads.
 
-| Model | USB identity | DPI range | Lighting zones edited together |
+| Model | USB identity | DPI range | Editable lighting zones |
 |---|---|---:|---|
 | DeathAdder Elite | `1532:005c` | 100–16,000 | Wheel, logo |
 | Lancehead Tournament Edition | `1532:0060` | 100–16,000 | Wheel, logo, left and right sides |
@@ -22,8 +22,10 @@ Some Razer revisions place their configuration channel inside the normal mouse c
 
 - **DPI** writes the same value to X and Y, then reads both axes and checks an exact match. If the mouse initially uses different X/Y values, the shared control displays X; editing it unifies both axes.
 - **Polling rate** writes the supported period and verifies it with a separate read.
-- **RGB** applies one static colour to the model's listed zones. A successful reply confirms that the device accepted each command. There is no implemented colour readback, so the UI labels the colour as sent, not verified. Reconnecting does not invent the existing colour.
-- **Brightness** writes the same level to the listed zones and verifies every zone. The percentage maps to a byte from 0 to 255. If the zones initially differ, the editor displays the first zone's brightness and retains a mixed-brightness indicator in its state.
+- **RGB** applies a static colour to the selected model zones, or all listed zones when none are specified. A successful reply confirms that the device accepted each command. There is no implemented colour readback, so the UI labels the colour as sent, not verified. Reconnecting does not invent the existing colour.
+- **Brightness** writes the requested level to selected zones and verifies each changed zone. The percentage maps to a byte from 0 to 255. If the zones initially differ, the editor displays the first zone's brightness and retains a mixed-brightness indicator in its state.
+
+Host-driven animated effects and automatic lighting restoration are disabled for this adapter because current colour cannot be read back and these commands may persist.
 
 The documented commands use the device storage selector; settings may persist after closing Opentility. The adapter neither changes the active hardware profile nor writes flash pages, firmware, macros, button mappings or factory resets. A failed multi-setting edit can leave earlier changes applied. The session closes and asks for reconnection/readback instead of silently retrying the write. Closing a successful session does not restore previous device settings.
 

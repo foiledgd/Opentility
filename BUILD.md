@@ -1,4 +1,4 @@
-# Opentility 6.9.1
+# Opentility 7.0.0
 
 Multi-brand keyboard configurator and Windows virtual controller. Read [START-HERE.txt](START-HERE.txt) for operation, setup, keyboard backup, and recovery. The Windows app uses Chromium's WebHID implementation. All UI assets are local.
 
@@ -46,7 +46,7 @@ The browser and desktop builds each have a complete source tree. Shared feature 
 ## Publishing a Windows update
 
 1. Set FILEVERSION, PRODUCTVERSION, FileVersion and ProductVersion in `win/app.rc` to the new version. Use a zero fourth component for the numeric Windows fields. Rebuild the offline page, native app and installer.
-2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V6.9.1` or `v6.9.1`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
+2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V7.0.0` or `v7.0.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
 3. The startup check uses the fixed GitHub repository ID, with a repository-name fallback for a missing or moved endpoint. The update prompt checks only the latest stable release. Installation requires an exact asset name, matching download location, a GitHub SHA-256 digest and a matching Opentility x64 GUI executable. For other cases the prompt links to the release.
 4. Test the release on Windows from a previous updater-enabled installation. Verify the prompt and its cancellation path, then check replacement, the backup, restart, retained preferences and the displayed version after the window reloads. Exercise Restart now and manual-reopen recovery if the first restart fails. The v5.0 launcher has no updater.
 
@@ -149,6 +149,12 @@ The existing client exports `vigem_target_ds4_alloc` and `vigem_target_ds4_updat
 
 win/build.py verifies both payloads and embeds them as resources 102 and 103. win/bundle.h extracts only the requested file into a unique local user folder, checks the bytes against a pinned SHA-256 and holds a read lock during use. The installer runs as a separate process. Temporary files are removed on normal shutdown or after setup. win/driver.h handles setup and status. Commands 7 and 8 are the status check and installation request. They use the same loopback session checks as the controller. The launcher is unsigned. The included installer retains its upstream signature.
 
+## Windows tools
+
+`win/workspace-core.h` validates bounded local commands, owner leases and event revisions. `win/workspace-native.h` supplies the Windows tray, quick panel, foreground executable lookup and click-through overlay. The Windows build links `gdi32` for overlay rendering. `app/workspace-core.js` and `app/workspace-windows.js` implement reviewed game-profile activation and restoration; these modules are excluded from the web build.
+
+Foreground detection returns only the executable basename to the local client. Overlay state is live, not recorded. The native workspace test exercises parsing, lease expiry, event revisions and pause/resume ordering with simulated Windows calls. Verify the actual overlay, tray, foreground transitions and F12 on Windows before claiming runtime validation.
+
 ## Verification
 
 After building both targets, run `python3 tests/test-accounts-ui.py` from the repository root with Python Playwright and Chromium. Use a disposable local account and a test database. Keep real credentials and production data out of tests.
@@ -164,6 +170,8 @@ node --test tests/test-*.cjs
 python tests/test-installer.py
 cc -std=c11 -O2 -Wall -Wextra -Werror tests/test-hostactions.c -lm -o test-actions
 ./test-actions
+cc -std=c11 -O2 -Wall -Wextra -Werror tests/test-workspace.c -lm -o test-workspace
+./test-workspace
 python tests/test-hardware.py
 python tests/test-via-editor.py
 python tests/test-x68-connect.py
