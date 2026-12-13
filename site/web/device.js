@@ -556,6 +556,7 @@ SOFTWARE.
     #tail = Promise.resolve();
     #queued = 0;
     #macroReadFormat = 'indexed';
+    #macroReadFormatRemembered = true;
     #firmware = '';
     #deviceId = null;
     #board = null;
@@ -583,6 +584,13 @@ SOFTWARE.
       return plainX68(this.#deviceId) && this.#firmware === 'V504' && this.#board?.writable
         ? this.#macroReadFormat : null;
     }
+    get macroReadFormatRemembered() {
+      return this.#macroReadFormatRemembered;
+    }
+    #macroReadPreferenceKey() {
+      return 'opentility.macro-read-format.v1.' +
+        [this.device.vendorId, this.device.productId, this.#deviceId, this.#firmware].join('.');
+    }
     async setMacroReadFormat(format) {
       requireValue(this.macroReadFormat !== null && ['indexed', 'block'].includes(format),
         'Macro read format is only selectable for X68 HE V504.');
@@ -597,6 +605,14 @@ SOFTWARE.
           // This is read-only and does not assign or send a macro.
           const fresh = await this.#read();
           requireValue(fresh.macros?.length === 8, 'The keyboard did not return all macro slots.');
+          // Remember only an explicit, completed whole-table read. This is a
+          // user preference for this model/firmware, not an inferred address.
+          try {
+            localStorage.setItem(this.#macroReadPreferenceKey(), format);
+            this.#macroReadFormatRemembered = true;
+          } catch {
+            this.#macroReadFormatRemembered = false;
+          }
           return fresh;
         } catch (error) {
           this.#macroReadFormat = previous;
@@ -930,6 +946,16 @@ SOFTWARE.
           supported(firmware) && (this.#travelFactor === scale(firmware) ||
             (plainX68(id) && [1, 2].includes(this.#travelFactor)));
         this.#board = writable === model.writable ? model : Object.freeze({ ...model, writable });
+        if (this.macroReadFormat !== null) {
+          // Compatibility readback was confirmed on plain X68 HE V504.
+          // Other revisions keep their existing addressing. An explicit
+          // Standard selection always takes precedence over this default.
+          this.#macroReadFormat = 'block';
+          try {
+            const preferred = localStorage.getItem(this.#macroReadPreferenceKey());
+            if (['indexed', 'block'].includes(preferred)) this.#macroReadFormat = preferred;
+          } catch { /* The V504 compatibility default also works without storage. */ }
+        }
       }
       else if (this.#board.writable && this.#travelFactor !== scale(firmware)) {
         // An override must still be explicitly reported at each preflight.
@@ -1392,9 +1418,14 @@ SOFTWARE.
           return result;
         } catch (err) {
           this.#latest = null;
-          throw new Error(
+          const failure = new Error(
             err.message + ' Changes may be partial. Read the keyboard again and check your backup.',
           );
+          if (err.code === 'macro_verification_failed' && err.macroVerification) {
+            failure.code = err.code;
+            failure.macroVerification = structuredClone(err.macroVerification);
+          }
+          throw failure;
         }
       });
     }
