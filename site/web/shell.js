@@ -42,7 +42,7 @@ const displayModel = (m) => m.custom ? m.label : m.name === 'Other keyboard' ? '
 const supportedEditor = () =>
   !!dev || (!travelDevice && !modelInfo().brand && boardsFor(modelInfo().name).some((b) => b.writable));
 const canMenu = (target) => {
-  if (['help', 'settings', 'universal', 'lab', 'gamepad', 'models', 'keyboard'].includes(target)) return true;
+  if (['help', 'support', 'settings', 'universal', 'lab', 'gamepad', 'models', 'keyboard'].includes(target)) return true;
   const report = keyboardCapabilities.currentReport();
   return Object.hasOwn(report.available, target) ? report.available[target] : report.editing;
 };
@@ -131,6 +131,10 @@ document.addEventListener('click',e=>{
   }
 });
 const prefsOptions = {
+  appName: [
+    ['opentility', 'Opentility'],
+    ['auratility', 'Auratility'],
+  ],
   home: [
     ['gamepad', 'Gamepad'],
     ['lab', 'Input Lab'],
@@ -188,6 +192,7 @@ function prefsRow(key, title, desc) {
   );
 }
 function applyAppearance() {
+  document.title = appDisplayName();
   document.body.classList.toggle('still', !prefs.motion);
   document.documentElement.style.setProperty(
     '--hot',
@@ -301,6 +306,7 @@ action['reset-appearance'] = () => {
     compact: false,
     motion: !matchMedia('(prefers-reduced-motion:reduce)').matches,
     accent: 'gold',
+    appName: 'opentility',
     tips: true,
     showNumbers: false,
   });
@@ -340,7 +346,7 @@ function settingCards(backups) {
     accounts.card() +
     browserCard() +
     '<article><h2>Startup &amp; input</h2>' +
-    prefsRow('home', 'Launch page', 'Choose where Opentility opens.') +
+    prefsRow('home', 'Launch page', 'Choose where ' + appDisplayName() + ' opens.') +
     prefsRow(
       'autoConnect',
       'Reconnect on launch',
@@ -352,6 +358,7 @@ function settingCards(backups) {
     '<article><h2>Appearance<span class="grow"></span>' +
     ib('reset-appearance', 'undo', 'Reset appearance') +
     '</h2>' +
+    prefsRow('appName', 'App name', 'Choose the name shown in this app.') +
     prefsRow('accent', 'Accent colour', 'Selection and control highlights.') +
     prefsRow('motion', 'Animations', 'Transitions and lighting previews.') +
     prefsRow('compact', 'Compact layout', 'Fit more controls in the window.') +

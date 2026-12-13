@@ -27,6 +27,9 @@ const PadMath = (() => {
     'X',
     'Y',
   ];
+  const controller = c => c.controller || 'x360';
+  const controllerName = c => controller(c) === 'ds4' ? 'PS4 · DualShock 4' : 'Xbox 360';
+  const name = (i,c) => controller(c) === 'ds4' ? ({8:'L2',9:'R2',14:'Options',15:'Share',18:'L1',19:'R1',20:'Cross ×',21:'Circle ○',22:'Square □',23:'Triangle △'}[i] || names[i]) : names[i];
   const codes = [
     'lu',
     'ld',
@@ -159,7 +162,11 @@ const PadMath = (() => {
     // Version 3 profiles use the original difference calculation.
     const priority = c.priority === undefined ? 'mix' : c.priority;
     if (!['mix', 'depth', 'neutral'].includes(priority)) throw Error('Invalid opposite-key priority.');
+    if (c.controller !== undefined && !['x360','ds4'].includes(c.controller))
+      throw Error('Unsupported controller output.');
     const out = { mode: c.mode, binds: [...c.binds], priority };
+    // Keep the original Xbox shape for existing profiles and migration fingerprints.
+    if (c.controller === 'ds4') out.controller = 'ds4';
     for (const [k, [a, b]] of Object.entries(limits)) {
       if (!Number.isInteger(c[k]) || c[k] < a || c[k] > b) throw Error('Invalid response setting.');
       out[k] = c[k];
@@ -219,5 +226,5 @@ const PadMath = (() => {
     ...[p.lx, p.ly, p.rx, p.ry].map((v) => Math.round(range(v, -1, 1) * (v < 0 ? 32768 : 32767))),
   ];
   const digital = (c) => [...c.binds.map((k) => VK[k] || 0), c.ramp, c.stick, c.trigger];
-  return { names, codes, VK, defaults, presetNames, limits, clean, curve, fresh, pose, report, digital };
+  return { names, name, controller, controllerName, codes, VK, defaults, presetNames, limits, clean, curve, fresh, pose, report, digital };
 })();

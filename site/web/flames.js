@@ -22,23 +22,3 @@ function flamePixel(point, tint, seconds) {
     return Math.round(hot * Math.min(1, 1.42 * falloff));
   });
 }
-
-function changelogButton() {
-  return btn('changelog', 'Changelog', 'info');
-}
-action.changelog = () => {
-  const entry = (symbol, title, text) =>
-    '<div class="release-item">' + icon(symbol, 19) +
-    '<div><strong>' + esc(title) + '</strong><p>' + esc(text) + '</p></div></div>';
-  modal('What’s new in Opentility',
-    '<section class="release-history"><h3>Version 6.1</h3>' +
-    entry('usb', 'Check before editing', 'Connect to check for onboard VIA remapping and compatible RGB controls. Check again if you change firmware or switch USB modes.') +
-    entry('rgb', 'Live lighting', 'Adjust supported effects and brightness, or paint individual keys when the connected interface supports it.') +
-    '<h3>Version 6.0</h3>' +
-    entry('remap', 'Remap', 'Record a shortcut, try a new binding or link profiles to a shared remap. The Windows app can also type symbols and emoji, move the mouse and send app hotkeys.') +
-    entry('keyboard', 'Keyboard check', 'Check your USB connection or use any keyboard for digital input. Unavailable settings are greyed out.') +
-    entry('keyboard', 'Keyboard directory', 'Search 405 models, add a custom keyboard or import a VIA or QMK layout. Compatible Wooting keyboards can report analog depth over USB.') +
-    entry('rgb', 'Flames', 'Open RGB Settings to preview rising flames. Choose a colour and freeze a frame to edit individual keys.') +
-    '<details><summary>Version 5.3.1</summary><p>The Community gallery moved to a new address. Saved presets and guest IDs stayed on your device.</p></details>' +
-    '<details><summary>Version 5.0</summary><p>Hold a key and drag the gear to copy its settings. Try per-key lighting, the 3D gamepad and timing tests in Input Lab.</p></details></section>');
-};

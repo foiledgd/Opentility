@@ -388,10 +388,14 @@ let prefs = {
     autosave: 270,
     keep: 5,
     accent: 'gold',
+    appName: 'opentility',
   },
   profiles = defaults(),
   current = 'default',
   history = [];
+// A display preference only. Storage, update and installer identities stay fixed.
+const appDisplayName = () => prefs.appName === 'auratility' ? 'Auratility' : 'Opentility';
+const appWordmark = () => (prefs.appName === 'auratility' ? 'AURA' : 'OPEN') + '<span>TILITY</span>';
 let sharedRemap = null;
 let storageOK = true;
 function initProfiles() {

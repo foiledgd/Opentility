@@ -1,0 +1,21 @@
+dialog:has(.changelog) { width: min(760px, calc(100vw - 32px)); }
+.changelog-filters { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; }
+.changelog-filters label { margin-top: 0; font-size: .8rem; }
+.changelog-filters input, .changelog-filters select { display: block; width: 100%; margin-top: 7px; min-height: 40px; }
+.changelog-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; }
+.changelog-status > span { color: var(--muted); font-size: .8rem; }
+.changelog-status .btn { min-height: 34px; flex: none; }
+.changelog-list { border-top: 1px solid #3b4044; }
+.changelog-entry { border-bottom: 1px solid #3b4044; padding: 16px 0; }
+.changelog-entry summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; cursor: pointer; min-height: 30px; font-weight: 750; }
+.changelog-entry summary > span { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.changelog-entry summary > span::before { content: '+'; width: 14px; color: var(--muted); }
+.changelog-entry[open] summary > span::before { content: '−'; }
+.changelog-entry summary b { font-size: .7rem; padding: 3px 6px; border-radius: 4px; background: #3d3826; color: var(--hot); }
+.changelog-entry time { color: var(--muted); font-size: .8rem; font-weight: 500; }
+.changelog-entry h3 { font-size: 1rem; margin: 16px 0 9px; }
+.changelog-notes { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--body); line-height: 1.6; font-size: .9rem; }
+.changelog-entry > a, .changelog-entry > small { display: inline-block; font-size: .8rem; margin-top: 14px; }
+.changelog-entry > small, .changelog-empty { color: var(--muted); }
+.changelog-empty { padding: 16px 0; }
+@media (max-width: 480px) { .changelog-filters { grid-template-columns: minmax(0, 1fr); } }

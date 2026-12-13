@@ -2,10 +2,11 @@
 const accounts=(()=>{
   const web=typeof GALLERY_ONLY!=='undefined', endpoint='/api/account';
   const site='https://opentility.kamiliscool.com';
-  const idle={authenticated:false,handle:'',devices:[],backup:null,version:0};
+  const idle={authenticated:false,handle:'',devices:[],backup:null,version:0,role:'member',communityBanned:false};
   let me=idle, session=null, legacy='', restoring=null, restoreMessage='', epoch=0;
   let channel=null;
   const handle=()=>me.handle||'';
+  const isManager=()=>me.authenticated===true&&me.role==='manager';
   const validName=x=>typeof x==='string'&&/^@[a-z0-9_]{3,20}$/i.test(x);
   const time=timestamp=>new Date(timestamp).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const problems={
@@ -23,6 +24,9 @@ const accounts=(()=>{
     owner:'Only the original author can remove this preset.',
     workspace:'These settings could not be saved. Review the profiles and try again.',
     origin:'Open Opentility directly in your browser to sign in.',
+    forbidden:'This account does not have Manager access.', protected:'This manager account is protected.',
+    banned:'This account is banned from Community. Local keyboard tools and private backups remain available.',
+    invalid:'Check the fields and try again.',
   };
   const person='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="3.7"/><path d="M4.8 20v-1.4c0-3.2 3.2-5 7.2-5s7.2 1.8 7.2 5V20"/></svg>';
   const cloud='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a4.5 4.5 0 0 1-.5-9A6.6 6.6 0 0 1 18.3 10a4 4 0 0 1-.3 8M12 20V10m-3 3 3-3 3 3"/></svg>';
@@ -40,7 +44,8 @@ const accounts=(()=>{
   function set(value){
     if(!value||typeof value.authenticated!=='boolean'||(value.handle&&!validName(value.handle)))throw Error(problems.offline);
     const old=handle();
-    me={...idle,...value};
+    me={...idle,...value,role:value.authenticated&&value.role==='manager'?'manager':'member'};
+    if(typeof manager!=='undefined')manager.accountChanged();
     if($('#account-open'))$('#account-open').outerHTML=rail();
     if($('.ac-settings'))$('.ac-settings').outerHTML=card();
     if(old!==handle()&&community.kind()&&!busy)render();
@@ -115,6 +120,7 @@ const accounts=(()=>{
       if(session!==active)throw Error(problems.changed);
       return response;
     }catch(e){
+      if(session===active&&op==='manager'&&e.reason==='forbidden')set({...me,role:'member'});
       if(session===active&&['login','changed'].includes(e.reason)){
         await clear().catch(()=>{});
         if(session===active)clearMemory();
@@ -145,6 +151,8 @@ const accounts=(()=>{
       buttons(item('Back up now','save','primary','upload')+(backup?item('Restore','load','','download'):'')+
         (backup?item('Delete backup','erase','ac-quiet'):''))
       +'</div>'+
+      (isManager()?buttons(item('Open Manager','manager','primary')):'')+
+      (me.communityBanned?note('Community access is suspended. Your local tools and private backup remain available.'):'')+
       buttons(item('Change password','change')+item('Refresh','refresh','ac-quiet','refresh'))+
       '<div class="ac-bottom">'+item('Delete account','remove','ac-quiet')+item('Sign out','logout')+'</div>';
   }
@@ -218,6 +226,7 @@ const accounts=(()=>{
     const active=()=>box.isConnected&&dlg.open;
     const msg=box.querySelector('.ac-message');
     if(id==='close'){dlg.close();return;}
+    if(id==='manager'&&isManager()&&typeof manager!=='undefined'){await manager.open();return;}
     if(id==='back'||id==='login')return home();
     if(id==='signup'||id==='upgrade')return show(welcome(id));
     if(id==='logout'){
@@ -385,6 +394,7 @@ const accounts=(()=>{
     });
     window.addEventListener('pageshow',event=>{if(event.persisted)void restore();});
   }
-  return {rail,card,start,handle,open,community:(action,fields)=>request('community',{action,fields})};
+  return {rail,card,start,handle,open,isManager,community:(action,fields)=>request('community',{action,fields}),
+    manager:(action,fields)=>request('manager',{action,fields})};
 })();
 action.account=accounts.open;

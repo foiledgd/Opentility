@@ -2,16 +2,16 @@
 // belong to the editor, and the gallery never requests access to a USB device.
 const GALLERY_ONLY = document.documentElement.hasAttribute('data-gallery') || location.hostname.split('.')[0] === 'presets';
 const EDITOR_URL = 'https://opentility.kamiliscool.com/';
-const windowsLink = () => '<a class="btn" href="/downloads/Opentility-6.5.0-Setup.exe" download>' +
+const windowsLink = () => '<a class="btn" href="/downloads/Opentility-6.6.0-Setup.exe" download>' +
   icon('download', 16) + 'Windows app</a>';
 function browserBadge() {
-  return '<button class="version" data-do="nav-settings" title="Browser settings">Opentility Web · v' +
+  return '<button class="version" data-do="nav-settings" title="Browser settings">' + appDisplayName() + ' Web · v' +
     APP_VERSION + '</button>';
 }
 function browserCard() {
   const available = window.isSecureContext && !!navigator.hid?.requestDevice;
   return '<article class="wide web-info"><h2>' + icon('keyboard', 20) +
-    'Opentility Web <small>v' + APP_VERSION + '</small></h2>' +
+    appDisplayName() + ' Web <small>v' + APP_VERSION + '</small></h2>' +
     '<p>' + (available ? 'Choose Connect Keyboard, then Choose USB device. If the device list is empty, try Show all HID devices.' :
       'USB access requires desktop Chrome or Edge. You can still edit profiles and preview lighting here.') +
     '</p><p>Profiles and guest identity stay in this browser. Use Export all and Import to move settings between the browser and the Windows app.</p>' +
@@ -44,8 +44,8 @@ function renderGallery() {
   $('#hint').hidden = true;
   $('#top').innerHTML =
     '<a class="gallery-brand" href="' + EDITOR_URL + '">' + MARK +
-    '<strong class="wordmark">OPEN<span>TILITY</span></strong></a>' +
-    '<a class="btn" href="' + EDITOR_URL + '">' + icon('keyboard',18) + 'Open Opentility</a>';
+    '<strong class="wordmark">' + appWordmark() + '</strong></a>' +
+    '<a class="btn" href="' + EDITOR_URL + '">' + icon('keyboard',18) + 'Open ' + appDisplayName() + '</a>';
   const tab = (id, symbol, text) => '<button class="cm-tab" data-do="gallery-' + id +
     '" aria-pressed="' + (kind === id) + '">' + icon(symbol, 18) + text + '</button>';
   $('#community-nav').hidden = false;

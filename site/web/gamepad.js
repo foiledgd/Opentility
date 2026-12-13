@@ -148,7 +148,7 @@ function padBindingRows() {
       .map((n) => {
         const key = c.binds[n],
           missing = key && padSource() && wantsTravel() && !Object.hasOwn(padSource().board.codes, key);
-        const label = g === 0 ? ['↑  Up', '↓  Down', '←  Left', '→  Right'][n % 4] : PadMath.names[n];
+        const label = g === 0 ? ['↑  Up', '↓  Down', '←  Left', '→  Right'][n % 4] : PadMath.name(n,c);
         return (
           '<button class="pad-binding ' +
           (padSession.listen === n ? 'listening' : '') +
@@ -157,7 +157,7 @@ function padBindingRows() {
           '" ' +
           padLock() +
           ' title="' +
-          esc(missing ? 'Missing on this layout' : PadMath.names[n]) +
+          esc(missing ? 'Missing on this layout' : PadMath.name(n,c)) +
           '"><span>' +
           esc(label) +
           '</span><kbd class="' +
@@ -238,10 +238,10 @@ function gamepadPanel() {
     '<div id="pad-model"><div class="pad-3d-message" role="status">Loading controller…</div></div>' +
     '<div id="pad-bars">' +
     [
-      ['lt', 'LT'],
+      ['lt', PadMath.controller(c) === 'ds4' ? 'L2' : 'LT'],
       ['lx', 'LS'],
       ['rx', 'RS'],
-      ['rt', 'RT'],
+      ['rt', PadMath.controller(c) === 'ds4' ? 'R2' : 'RT'],
     ]
       .map(
         ([k, label]) =>
@@ -285,6 +285,11 @@ function gamepadPanel() {
         ? 'Press a key · Delete clears · Esc cancels'
         : 'Choose a binding, then press a key.') +
     '</div></article>' +
+    '<article class="pad-config"><h2>Controller output</h2><select id="pad-controller" aria-label="Controller output" ' +
+    padLock() + '>' + option('x360','Xbox 360',PadMath.controller(c)) +
+    option('ds4','PS4 · DualShock 4',PadMath.controller(c)) +
+    '<option value="dualsense" disabled>PS5 · DualSense unavailable</option></select>' +
+    '<p>PS4 supports buttons, sticks and triggers. The included driver cannot create a PS5 controller.</p></article>' +
     '<article class="pad-config"><h2>Input Source<span class="grow"></span>' +
     padBtn('reset', icon('undo', 14) + ' Reset', 'small', !!padLock()) +
     '</h2>' +
@@ -448,6 +453,8 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'pad-preset') updatePadConfig(() => (pcPads.idx = +e.target.value));
   if (e.target.id === 'pad-priority') updatePadConfig((c) => (c.priority = e.target.value));
   if (e.target.id === 'pad-source') updatePadConfig((c) => (c.mode = e.target.value));
+  if (e.target.id === 'pad-controller' && ['x360','ds4'].includes(e.target.value))
+    updatePadConfig(c => { if (e.target.value === 'ds4') c.controller = 'ds4'; else delete c.controller; });
 });
 document.addEventListener('input', (e) => {
   const el = e.target,

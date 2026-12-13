@@ -3,13 +3,14 @@ const webPadBridge = (() => {
   const origin = 'http://127.0.0.1:56868';
   const channel = 'opentility-gamepad';
   let helper = null, nonce = '', phase = 'disconnected', sequence = 0, pending = 0;
-  let opened = 0, lastSeen = 0, requested = 0, message = '';
+  let opened = 0, lastSeen = 0, requested = 0, message = '', controllers = ['x360'], selected = 'x360';
   const ready = () => ['ready', 'starting', 'active', 'stopping'].includes(phase) && helper && !helper.closed;
   function post(type, extra = {}) {
     if (nonce && helper && !helper.closed) helper.postMessage({channel, version:1, nonce, type, ...extra}, origin);
   }
   function reset(reason = '') {
     nonce = '';
+    controllers = ['x360'];
     phase = 'disconnected';
     pending = 0;
     message = reason;
@@ -46,6 +47,9 @@ const webPadBridge = (() => {
     let config;
     try { config = PadMath.clean({...padCfg(), mode:'digital'}); }
     catch (e) { return explain('Check your mapping', e.message); }
+    selected = PadMath.controller(config);
+    if (!controllers.includes(selected)) return explain('Update the Windows helper',
+      'PS4 output needs Opentility 6.6 or later. Update the Windows app, reconnect the helper, then start output.');
     if (!config.binds.some(Boolean)) return explain('No assignments', 'Assign at least one keyboard key to a controller input.');
     updatePadConfig(c => { c.mode = 'digital'; }, false);
     padSession.starting = true;
@@ -61,6 +65,8 @@ const webPadBridge = (() => {
     if (!nonce || event.origin !== origin || event.source !== helper || !data ||
         data.channel !== channel || data.version !== 1 || data.nonce !== nonce) return;
     lastSeen = Date.now();
+    if (['ready','approved'].includes(data.type)) controllers = Array.isArray(data.controllers)
+      ? ['x360','ds4'].filter(c => data.controllers.includes(c)) : ['x360'];
     if (data.type === 'heartbeat') { post('heartbeat'); return; }
     if (data.type === 'ready' && phase === 'connecting') {
       phase = 'awaiting';
@@ -68,6 +74,9 @@ const webPadBridge = (() => {
     } else if (data.type === 'approved' && ['connecting','awaiting'].includes(phase)) {
       phase = 'ready'; message = ''; refreshPad();
     } else if (data.type === 'started' && phase === 'starting' && data.id === pending && data.mode === 2) {
+      if ((data.controller || 'x360') !== selected) {
+        post('bye'); return reset('The helper did not confirm the selected controller. Update the Windows app and reconnect.');
+      }
       phase = 'active';
       padSession.active = 2;
       padSession.starting = false;
