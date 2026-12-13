@@ -2,9 +2,22 @@
 
 Keyboard and mouse testing, customizable profiles, compatible device settings, community presets and optional accounts. The [web app](https://opentility.kamiliscool.com/) provides hardware editing and input testing. Gamepad and software shortcuts are exclusive to the Windows app. Hardware controls are enabled only after the device passes the relevant capability check.
 
-[Website](https://kamiliscool.com/) · [Windows 7.0.0](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-7.0.0-Repo.zip)
+[Website](https://kamiliscool.com/) · [Windows 7.1.0](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Setup.exe) · [Complete source ZIP](https://opentility.kamiliscool.com/downloads/Opentility-7.1.0-Repo.zip)
 
-## New in 7.0
+## New in 7.1: AULA WIN keyboards
+
+WIN60 HE and WIN68 HE now have dedicated controls in both the web and Windows apps. Standard and Pro/Max controllers use separate drivers. Connect the keyboard to check its identity, protocol and readable settings before editing.
+
+| AULA WIN controller | Controls after a successful check |
+| --- | --- |
+| WIN60 / WIN68 Standard | Per-key actuation, Rapid Trigger, firmware RGB effects, colour, brightness and speed. |
+| WIN60 / WIN68 Pro and Max; WIN68 Ultra with the supported KB2 controller | Per-key actuation, Rapid Trigger, top and bottom dead zones, base/Fn standard-key remapping, and RGB effects, colour, brightness and speed. |
+
+Edits save live and are read back. KB2 also acknowledges its memory-save command. On KB2 1.0.7/1.0.8, custom colour is available in Static mode; animated colours follow the firmware. AULA polling changes, macros, Snap Tap, firmware flashing and calibration are not included; unsupported controls stay disabled. Physical keyboard writes and power-cycle persistence have not been tested here.
+
+The picker includes Standard, Pro and Max editions plus WIN68 HE Ultra. Standard, Pro and Max use their own 2D key layouts; the Ultra offline tester remains approximate. Selecting a model changes the local tester; it does not grant hardware access. See [AULA WIN support and limits](desktop/docs/aula-win.md).
+
+## Mouse and Windows tools
 
 | Feature | Where it works |
 | --- | --- |
