@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {supportEmailEnabled,sendSupportEmail} from '../lib/support-mail.mjs';
 const config={SUPPORT_EMAIL_PROVIDER:'resend',SUPPORT_EMAIL_TO:'owner@example.com',SUPPORT_EMAIL_FROM:'support@example.com',SUPPORT_EMAIL_API_KEY:'re_test_for_local_unit_tests_only'};
 const ticket={ticket:'ab'.repeat(16),category:'bug',subject:'Macro verification',message:'A macro could not be assigned.',replyEmail:'reply@example.net',diagnostics:{keyboard:'Keyboard',token:'secret'},created:0};
+const wixUrl='https://manage.wix.com/_api/webhook-trigger/report/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const wixConfig={SUPPORT_EMAIL_PROVIDER:'wix-webhook',SUPPORT_EMAIL_TO:'owner@example.com',SUPPORT_EMAIL_WEBHOOK_URL:wixUrl};
 test('email is unavailable until server-only provider settings are configured',async()=>{
   assert.equal(supportEmailEnabled({}),false);
   assert.deepEqual(await sendSupportEmail(ticket,{}),{delivery:'queued'});
@@ -176,4 +178,80 @@ test('FormSubmit gets a bounded background window and timeout stays unknown with
   expire();
   assert.deepEqual(await pending,{delivery:'unknown'});
   assert.equal(calls,1);
+});
+
+test('Wix forwarding requires an exact server-only webhook URL and fixed recipient configuration',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('must not send');});
+  const badUrls=[undefined,null,{},'',wixUrl+'/',wixUrl+'?to=other@example.com',wixUrl+'#secret',wixUrl+'\n',
+    ' '+wixUrl,wixUrl.replace('https:','http:'),wixUrl.replace('manage.wix.com','other.example'),
+    wixUrl.replace('manage.wix.com','manage.wix.com.other.example'),wixUrl.replace('manage.wix.com','user:pass@manage.wix.com'),
+    wixUrl.replace('manage.wix.com','manage.wix.com:443'),wixUrl.replace('/_api/','/_api/../_api/'),
+    wixUrl.replace('/report/','/report%2F'),wixUrl.replace('11111111-2222-4333-8444-555555555555','not-a-uuid')];
+  for (const url of badUrls) {
+    const env={...wixConfig,SUPPORT_EMAIL_WEBHOOK_URL:url};
+    assert.equal(supportEmailEnabled(env),false);
+    assert.deepEqual(await sendSupportEmail(ticket,env),{delivery:'queued'});
+  }
+  assert.equal(supportEmailEnabled({...wixConfig,SUPPORT_EMAIL_TO:'owner@example.com,other@example.com'}),false);
+  assert.equal(supportEmailEnabled(wixConfig),true);
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+test('Wix receives only ticket fields and never receives a recipient or client-supplied destination',async t=>{
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(...args)=>{calls.push(args);return new Response(null,{status:204});});
+  const result=await sendSupportEmail({...ticket,to:'attacker@example.net',recipientEmail:'attacker@example.net',
+    managerUrl:'https://untrusted.example/',webhookUrl:'https://untrusted.example/',SUPPORT_EMAIL_WEBHOOK_URL:'https://untrusted.example/'},wixConfig);
+  assert.deepEqual(result,{delivery:'queued',deliveryState:'forwarded'});
+  assert.equal(calls.length,1);
+  assert.equal(calls[0][0],wixUrl);
+  const request=calls[0][1],body=JSON.parse(request.body);
+  assert.equal(request.method,'POST');
+  assert.equal(request.redirect,'manual');
+  assert.deepEqual(request.headers,{'Content-Type':'application/json',Accept:'application/json'});
+  assert.deepEqual(body,{ticket:ticket.ticket,category:'bug',subject:ticket.subject,message:ticket.message,
+    replyEmail:'reply@example.net',diagnosticsText:'keyboard: Keyboard',managerUrl:'https://opentility.kamiliscool.com/'});
+  assert.doesNotMatch(JSON.stringify(body),/owner@example|attacker|untrusted|secret|webhook-trigger/);
+});
+
+test('Wix acknowledges forwarding only; redirects and errors are never accepted or retried',async t=>{
+  t.mock.method(console,'error',()=>{});
+  for (const status of [200,202,204,301,302,303,307,308,400,403,429,500]) {
+    const mock=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status,headers:{Location:'https://untrusted.example/'}}));
+    assert.deepEqual(await sendSupportEmail(ticket,wixConfig),status<300?{delivery:'queued',deliveryState:'forwarded'}:{delivery:'failed'});
+    assert.equal(mock.mock.callCount(),1);
+    mock.mock.restore();
+  }
+});
+
+test('Wix timeout is bounded to eight seconds and failure diagnostics reveal no ticket or webhook secret',async t=>{
+  let expire,delay,calls=0,cleared;
+  const errors=[];
+  t.mock.method(console,'error',(...args)=>errors.push(args));
+  t.mock.method(globalThis,'setTimeout',(fn,ms)=>{expire=fn;delay=ms;return 77;});
+  t.mock.method(globalThis,'clearTimeout',value=>{cleared=value;});
+  const fetch=t.mock.method(globalThis,'fetch',async(url,{signal})=>{
+    calls++;
+    return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(new Error(wixUrl+' '+ticket.message)),{once:true}));
+  });
+  const pending=sendSupportEmail(ticket,wixConfig);
+  assert.equal(delay,8000);
+  expire();
+  assert.deepEqual(await pending,{delivery:'unknown'});
+  assert.equal(calls,1);
+  assert.equal(cleared,77);
+  assert.deepEqual(errors,[['Opentility support Wix webhook failed',{reason:'timeout'}]]);
+  fetch.mock.restore();
+  t.mock.method(globalThis,'fetch',async()=>{throw Error(wixUrl+' '+ticket.message);});
+  assert.deepEqual(await sendSupportEmail(ticket,wixConfig),{delivery:'unknown'});
+  assert.deepEqual(errors[1],['Opentility support Wix webhook failed',{reason:'network'}]);
+  assert.doesNotMatch(JSON.stringify(errors),/webhook-trigger|aaaaaaaa|assigned|owner@example/);
+});
+
+test('Wix ticket validation prevents malformed content from reaching the webhook',async t=>{
+  t.mock.method(console,'error',()=>{});
+  const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('must not send');});
+  for (const invalid of [{ticket:'bad'},{replyEmail:'reply@example.net\r\nBcc:other@example.com'},{message:'x'.repeat(5001)}])
+    assert.deepEqual(await sendSupportEmail({...ticket,...invalid},wixConfig),{delivery:'failed'});
+  assert.equal(fetch.mock.callCount(),0);
 });
