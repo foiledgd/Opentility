@@ -20,7 +20,12 @@ test('release proxy works in the deployed Worker runtime and caches a pinned pub
     const response = await worker.dispatchFetch('http://localhost/api/releases', { headers: { Origin: 'http://127.0.0.1:56868' } });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('access-control-allow-origin'), 'http://127.0.0.1:56868');
-    assert.match(response.headers.get('cache-control'), /^public, max-age=600/);
+    // Real Worker time advances while the upstream response is read. Its
+    // remaining lifetime can already be 599 seconds by the first response.
+    const cacheControl = response.headers.get('cache-control');
+    const lifetime = /^public, max-age=(\d+), s-maxage=\1$/.exec(cacheControl);
+    assert.ok(lifetime, 'client and shared cache lifetimes must agree');
+    assert.ok(Number(lifetime[1]) > 0 && Number(lifetime[1]) <= 600);
     const body = await response.json();
     assert.equal(body[0].tag_name, 'v6.6.0');
     assert.equal(body[0].assets, undefined);
