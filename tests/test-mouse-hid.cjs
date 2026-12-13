@@ -7,9 +7,9 @@ const vm=require('node:vm');
 const source=readFileSync(join(__dirname,'../app/mouse-hid.js'),'utf8');
 
 function setup({fast=false}={}) {
-  const window={},hid=new EventTarget();
+  const window=new EventTarget(),hid=new EventTarget();
   vm.runInNewContext(source,{window,navigator:{hid},setTimeout:fast?(fn,ms)=>setTimeout(fn,Math.min(ms,30)):setTimeout,clearTimeout});
-  return {api:window.MouseHID,hid};
+  return {api:window.MouseHID,hid,window};
 }
 function fake(options={}) {
   const d=new EventTarget();
@@ -17,7 +17,8 @@ function fake(options={}) {
   Object.assign(d,{
     vendorId:0x046d,productId:0xc08b,productName:'Fixture mouse',opened:false,
     collections:[{usagePage:0xff00,usage:1,inputReports:reports,outputReports:reports}],
-    requests:[],writes:[],dpi:800,polling:1,opens:0,closes:0,
+    requests:[],writes:[],dpi:800,polling:1,opens:0,closes:0,control:options.control??0,
+    colors:[[0,...Array(10).fill(0)],[1,12,34,56,...Array(7).fill(0)]],
     async open(){this.opened=true;this.opens++;},
     async close(){this.opened=false;this.closes++;},
     emit(params,feature,address,{deviceIndex=255,reportId=17,offset=4,length}={}) {
@@ -32,7 +33,7 @@ function fake(options={}) {
       assert.equal(b[0],255);
       assert.ok((a&15)>0);
       if(options.drop?.(f,fn)) return;
-      const features={5:1,0x2201:2,0x8060:3,0x1000:options.battery?4:0,...options.features};
+      const features={5:1,0x2201:2,0x8060:3,0x1000:options.battery?4:0,0x8070:options.rgb?5:0,...options.features};
       let out=[];
       if(f===0&&fn===0x10) out=[options.protocol??2,0,options.badNonce?0:p[2]];
       else if(f===0&&fn===0) out=[features[p[0]*256+p[1]]||0,0,0];
@@ -48,6 +49,18 @@ function fake(options={}) {
       else if(f===3&&fn===0x10) out=[this.polling];
       else if(f===3&&fn===0x20){this.writes.push(['polling',p[0]]); if(!options.ignoreWrites)this.polling=p[0];out=p;}
       else if(f===4&&fn===0) out=[67,20,0];
+      else if(f===5&&fn===0) out=[options.zoneCount??2,0,0,0,options.rgbFlags??1];
+      else if(f===5&&fn===0x10) out=[options.badZone?9:p[0],0,p[0]+1,options.effectCount??2,0];
+      else if(f===5&&fn===0x20) out=[p[0],p[1],0,options.noFixed?3:(options.effectIds?.[p[1]]??p[1]),0,0,0,0];
+      else if(f===5&&fn===0xe0) out=[p[0],...(this.colors[p[0]]||[0,...Array(10).fill(0)])];
+      else if(f===5&&fn===0x70) out=[this.control];
+      else if(f===5&&fn===0x80) {this.writes.push(['control',p[0]]);this.control=p[0];out=p;}
+      else if(f===5&&fn===0x30) {
+        assert.equal(id,17);assert.equal(b.length,19);assert.equal(p[12],0,'no flash flag');
+        this.writes.push(['rgb',p[0],...p.slice(1,12)]);
+        if(!options.ignoreRGB)this.colors[p[0]]=p.slice(1,12);
+        out=p;
+      }
       else throw Error('Unexpected fixture command '+f+':'+fn);
       if(options.error?.(f,fn)){this.emit([a,9],255,f);return;}
       if(options.noise) {
@@ -185,4 +198,116 @@ test('zero or misplaced DPI step markers are not accepted as capabilities',async
     const {api}=setup(),d=fake({dpiList}),s=await api.connect(d);
     assert.equal(s.capabilities.dpi,null);await assert.rejects(s.write({dpi:800}));await s.close();
   }
+});
+
+
+test('RGB discovery reads zones, effect indexes and ownership without changing them',async()=>{
+  const {api}=setup(),d=fake({rgb:true}),s=await api.connect(d);
+  assert.equal(s.capabilities.lighting.readback,true);
+  assert.equal(s.capabilities.lighting.zoneCount,2);
+  assert.equal(s.capabilities.lighting.brightnessMethod,'rgb-scale');
+  assert.equal(s.capabilities.lighting.persistence,'while-connected');
+  assert.equal(s.state.lighting.mode,'device-effect');
+  assert.deepEqual(d.writes,[]);
+  await s.close();assert.deepEqual(d.writes,[]);
+});
+test('RGB claims control only on apply, reads every zone, and restores effects plus ownership on close',async()=>{
+  for(const control of [0,1]) {
+    const {api}=setup(),d=fake({rgb:true,control}),original=plain(d.colors),s=await api.connect(d);
+    const result=await s.write({lighting:{color:'#804020',brightness:50}});
+    assert.equal(result.lighting.color,'#804020');assert.equal(result.lighting.brightness,50);
+    assert.equal(result.lighting.verified,true);assert.equal(result.lighting.active,true);
+    assert.deepEqual(d.colors.map(x=>x.slice(0,5)),[[1,64,32,16,0],[1,64,32,16,0]]);
+    assert.equal(d.control,1);if(!control)assert.deepEqual(d.writes[0],['control',1]);
+    else assert.equal(d.writes.filter(x=>x[0]==='control').length,0);
+    const snapshot=s.state;snapshot.lighting.color='#ffffff';assert.equal(s.state.lighting.color,'#804020');
+    await s.close();assert.equal(d.control,control);assert.deepEqual(d.colors,original);assert.equal(d.opened,false);
+    await s.close();
+  }
+});
+test('RGB fields validate atomically and nested values snapshot before queueing',async()=>{
+  const {api}=setup(),d=fake({rgb:true,delay:true}),s=await api.connect(d);
+  for(const lighting of [null,{},[],{color:'#ffffff',brightness:101},{color:'#fff',brightness:1},
+    {color:'#ffffff',brightness:NaN},{color:'#ffffff',brightness:'1'},
+    {color:'#ffffff',brightness:1,mode:'wave'},{get color(){return '#ffffff';},brightness:1}])
+    await assert.rejects(s.write({dpi:1600,lighting}));
+  assert.deepEqual(d.writes,[]);
+  const lighting={color:'#112233',brightness:100};const run=s.write({lighting});lighting.color='#ffffff';
+  await run;assert.equal(s.state.lighting.color,'#112233');
+  await s.write({lighting:{color:'#abcdef',brightness:0}});
+  assert.deepEqual(d.colors[0].slice(1,4),[0,0,0]);assert.equal(s.state.lighting.brightness,0);
+  await s.close();
+});
+test('unreadable, monochrome, malformed, unsupported-effect or short-only RGB stays disabled',async()=>{
+  for(const options of [{rgbFlags:0},{rgbFlags:3},{rgbFlags:9},{zoneCount:0},{zoneCount:5},
+    {badZone:true},{effectCount:0},{effectCount:17},{noFixed:true},{control:2}]) {
+    const {api}=setup(),d=fake({rgb:true,...options}),s=await api.connect(d);
+    assert.equal(s.capabilities.lighting,null);assert.ok(s.capabilities.dpi);
+    await assert.rejects(s.write({lighting:{color:'#123456',brightness:50}}));
+    assert.deepEqual(d.writes,[]);await s.close();
+  }
+  const {api}=setup(),d=fake({rgb:true});d.collections[0].outputReports=d.collections[0].outputReports.slice(0,1);
+  const s=await api.connect(d);assert.equal(s.capabilities.lighting,null);assert.deepEqual(d.writes,[]);await s.close();
+});
+test('RGB readback mismatch stops output and restores original ownership',async()=>{
+  const {api}=setup(),d=fake({rgb:true,ignoreRGB:true}),s=await api.connect(d);
+  await assert.rejects(s.write({lighting:{color:'#ffffff',brightness:80}}),/RGB did not verify/);
+  assert.equal(s.closed,true);await s.close();assert.equal(d.control,0);assert.equal(d.opened,false);
+  await assert.rejects(s.write({dpi:1600}),/disconnected/);
+});
+test('cancellation after control write restores ownership and does not send the requested RGB',async()=>{
+  const {api}=setup(),d=fake({rgb:true}),abort=new AbortController(),s=await api.connect(d,{signal:abort.signal});
+  const original=d.sendReport.bind(d);let held,release;
+  d.sendReport=async(id,data)=>{
+    if(data[1]===5 && (data[2]&0xf0)===0x80 && data[3]===1) {
+      d.control=1;held=true;await new Promise(resolve=>{release=resolve;});return;
+    }
+    return original(id,data);
+  };
+  const write=s.write({lighting:{color:'#ffffff',brightness:100}});
+  while(!held)await new Promise(resolve=>setTimeout(resolve,1));
+  abort.abort();await assert.rejects(write,/cancelled/);release();await s.close();
+  assert.equal(d.control,0);assert.equal(d.opened,false);
+  assert.ok(d.writes.filter(x=>x[0]==='rgb').every(x=>x[2]===0 || x.slice(3,6).join(',')==='12,34,56'));
+});
+test('failed cleanup rejects instead of claiming original lighting was restored',async()=>{
+  const {api}=setup({fast:true}),d=fake({rgb:true}),s=await api.connect(d);
+  await s.write({lighting:{color:'#ffffff',brightness:100}});
+  const original=d.sendReport.bind(d);
+  d.sendReport=async(id,data)=>{if(data[1]===5 && (data[2]&0xf0)===0x30)throw Error('unplugged');return original(id,data);};
+  await assert.rejects(s.close(),/Could not restore/);assert.equal(d.control,0);assert.equal(d.opened,false);
+});
+
+test('a second-zone failure restores the first zone and original control',async()=>{
+  const {api}=setup(),d=fake({rgb:true}),original=plain(d.colors),s=await api.connect(d);
+  const send=d.sendReport.bind(d);let rejected=false;
+  d.sendReport=async(id,data)=>{
+    if(!rejected && data[1]===5 && (data[2]&0xf0)===0x30 && data[3]===1) {
+      rejected=true;d.emit([data[2],9],255,5);return;
+    }
+    return send(id,data);
+  };
+  await assert.rejects(s.write({lighting:{color:'#00ff00',brightness:100}}),/Changes may be partial/);
+  await s.close();assert.deepEqual(d.colors,original);assert.equal(d.control,0);
+});
+
+test('pagehide attempts restoration, while an untouched connection sends no settings',async()=>{
+  for(const apply of [false,true]) {
+    const {api,window}=setup(),d=fake({rgb:true}),original=structuredClone(d.colors),s=await api.connect(d);
+    if(apply) await s.write({lighting:{color:'#aabbcc',brightness:60}});
+    window.dispatchEvent(new Event('pagehide'));
+    assert.equal(s.closed,true);await s.close();
+    assert.equal(d.control,0);assert.deepEqual(d.colors,original);assert.equal(d.opened,false);
+    if(!apply)assert.deepEqual(d.writes,[]);
+    const before=d.writes.length;window.dispatchEvent(new Event('pagehide'));
+    await Promise.resolve();assert.equal(d.writes.length,before);
+  }
+});
+
+test('fixed-colour uses the reported effect index instead of assuming effect ID equals index',async()=>{
+  const {api}=setup(),d=fake({rgb:true,effectCount:3,effectIds:[0,3,1]}),original=structuredClone(d.colors),s=await api.connect(d);
+  await s.write({lighting:{color:'#123456',brightness:100}});
+  assert.ok(d.writes.filter(w=>w[0]==='rgb').every(w=>w[2]===2));
+  assert.deepEqual(d.colors.map(c=>c.slice(0,5)),[[2,18,52,86,0],[2,18,52,86,0]]);
+  await s.close();assert.deepEqual(d.colors,original);
 });

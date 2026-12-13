@@ -100,3 +100,21 @@ test('closing cancels queued writes before they reach the device',async()=>{
   assert.equal(calls.filter(Array.isArray).length,0);
   assert.equal(s.connected,false);
 });
+
+test('Razer routing uses verified descriptors and never falls back after a device rejects discovery',async()=>{
+  const {api,window,calls}=setup();
+  const controller={kind:'razer',capabilities:{dpi:{min:100,max:16000,step:1}}};
+  window.MouseRazer={filters:[{vendorId:0x1532,productId:0x0064}],
+    match:device=>device.verifiedRazer===true,
+    connect:async(device,options)=>{calls.push({razer:device,options});return controller;}};
+  assert.equal(api.match({brand:'Razer',productId:0x0064}),false);
+  assert.equal(api.match({verifiedRazer:true}),true);
+  assert.ok(api.filters.some(f=>f.vendorId===0x1532&&f.productId===0x0064));
+  const abort=new AbortController();
+  assert.equal(await api.connect({verifiedRazer:true},{signal:abort.signal}),controller);
+  assert.equal(calls.at(-1).options.signal,abort.signal);
+  window.MouseRazer.connect=async()=>{throw Error('Invalid mouse report checksum');};
+  const before=calls.length;
+  await assert.rejects(api.connect({verifiedRazer:true}),/checksum/);
+  assert.equal(calls.length,before);
+});
