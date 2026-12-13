@@ -431,6 +431,7 @@ function initProfiles() {
     current = recovery.id;
   }
   selection(active().focus);
+  if (typeof window !== 'undefined') window.ProfileHistory?.observeKeyboard(profiles);
 }
 let dev = null,
   base = demo(),
@@ -463,6 +464,7 @@ function persist() {
       JSON.stringify({ profiles, shared: sharedRemap, current: current === 'device' ? profiles[0].id : current, prefs }),
     );
     storageOK = true;
+    if (typeof window !== 'undefined') window.ProfileHistory?.observeKeyboard(profiles);
   } catch {
     storageOK = false;
   }

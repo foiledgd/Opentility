@@ -42,9 +42,9 @@ const mouseWindows = (() => {
   }
   function stop() {
     ++revision;
-    if(!armed)return;
+    if(!armed)return Promise.resolve();
     armed=null;clearInterval(heartbeat);heartbeat=null;
-    void send('stop').catch(()=>{});
+    return send('stop').catch(()=>{});
   }
   function failed(error,id) {
     if(id!==revision)return;
@@ -79,18 +79,19 @@ const mouseWindows = (() => {
       '<p>These buttons will send keys to the foreground Windows app on every connected mouse. Left and right clicks stay unchanged.</p>'+
       '<dl>'+list+'</dl><p>Press F12 to stop. Single keys follow the button for up to six seconds; shortcuts and media send one tap.</p>',
       'Start actions',async()=>{
-        if(id!==revision || armed || view!=='mouse' || !available())return;
-        if(typeof mouseWorkspace!=='undefined') {
-          try {
-            const current=mouseWorkspace.profile();
-            if(current.id!==profileId || fingerprint(current.mappings)!==mark)
-              return explain('Review the current profile','The mouse profile changed. Review its current assignments before starting.');
-          }catch{return;}
-        }
-        if(typeof windowsRemap!=='undefined' && windowsRemap.running())
-          return explain('Stop keyboard actions first','Stop Windows keyboard actions before starting mouse actions.');
-        armed={active:false,fingerprint:mark,profileId};
+        const current=()=>{
+          if(id!==revision || armed || view!=='mouse' || !available())return false;
+          if(typeof mouseWorkspace!=='undefined'){
+            try{const p=mouseWorkspace.profile();if(p.id!==profileId||fingerprint(p.mappings)!==mark){explain('Review the current profile','The mouse profile changed. Review its current assignments before starting.');return false;}}catch{return false;}
+          }
+          if(typeof windowsRemap!=='undefined'&&windowsRemap.running()){explain('Stop keyboard actions first','Stop Windows keyboard actions before starting mouse actions.');return false;}
+          return true;
+        };
+        if(!current())return;
         try {
+          await window.DesktopWorkspace?.resumeManualOutput();
+          if(!current())return;
+          armed={active:false,fingerprint:mark,profileId};
           await send(command);
           if(id!==revision)return;
           armed.active=true;heartbeat=setInterval(ping,1500);
@@ -98,8 +99,27 @@ const mouseWindows = (() => {
         }catch(error){failed(error,id);}
       });
   }
+  async function stopForGame() {
+    ++revision;armed=null;clearInterval(heartbeat);heartbeat=null;
+    await send('stop');
+  }
+  async function startForGame(rows,profileId) {
+    if(!available() || !window.DesktopWorkspace?.automationAllowed(profileId,rows))
+      throw Error('Review and enable this game profile first.');
+    await stopForGame();
+    if(!window.DesktopWorkspace?.automationAllowed(profileId,rows) || (typeof mouseWorkspace!=='undefined' && (mouseWorkspace.profile().id!==profileId || fingerprint(mouseWorkspace.profile().mappings)!==fingerprint(rows))))throw Error('Game profile activation was cancelled.');
+    if(typeof windowsRemap!=='undefined' && windowsRemap.running())
+      throw Error('Stop keyboard Windows actions before starting game mouse bindings.');
+    const command=encode(rows),mark=fingerprint(rows),id=++revision;
+    armed={active:false,fingerprint:mark,profileId,automatic:true};
+    try {
+      await send(command);
+      if(id!==revision)return;
+      armed.active=true;heartbeat=setInterval(ping,1500);
+    } catch(error){failed(error,id);throw error;}
+  }
   window.addEventListener('attackting-pulse',ping);
   window.addEventListener('pagehide',stop);
   window.addEventListener('keydown',event=>{if(event.code==='F12')stop();});
-  return Object.freeze({available,review,stop,validate,running:()=>!!armed,encode});
+  return Object.freeze({available,review,stop,stopForGame,startForGame,validate,running:()=>!!armed,automatic:()=>!!armed?.automatic,encode});
 })();
