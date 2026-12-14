@@ -386,7 +386,8 @@ function boot() {
   if (!canMenu(view)) view = 'universal';
   page = view === 'mouse' ? view : 'keyboard';
   render();
-  accounts.start();
+  manager.start(accounts.start());
+  if (location.hash === '#support-inbox') return;
   if (location.hash.startsWith('#preset/')) {
     openPresetLink();
     return;

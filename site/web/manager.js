@@ -40,6 +40,8 @@ const manager=(()=>{
   const V=managerView;
   const labels={posts:'Shared presets',members:'People',tickets:'Support'};
   let host=null,view='posts',page=1,filter='all',query='',items=[],more=false,pending=false,selection=null,detail=null,generation=0;
+  const inboxHash='#support-inbox';
+  let inboxPending=false,routeGeneration=0,started=false,accountReady=Promise.resolve();
   const active=()=>!!host&&dlg.open&&$('.manager-body')===host;
   const notice=(message,bad=false)=>{
     const el=host?.querySelector('.mg-message');
@@ -139,9 +141,10 @@ const manager=(()=>{
     }
     if(action==='ban'||action==='unban'){if(!item.protected)confirm(action,item);}
   }
-  async function open(){
+  async function open(section){
     if(busy)return;
     if(!accounts.isManager())return accounts.open();
+    if(Object.hasOwn(labels,section)){view=section;page=1;query='';filter=view==='tickets'?'open':'all';}
     generation++;pending=false;selection=null;detail=null;
     modal('Manager','<div class="manager-body"></div>');host=$('.manager-body');
     host.addEventListener('click',click);
@@ -161,6 +164,36 @@ const manager=(()=>{
       generation++;pending=false;items=[];selection=null;detail=null;
       host.innerHTML='<div class="mg-empty"><h3>Manager access ended</h3><p>Sign in with an authorized account to continue.</p>'+V.button('Account','account')+'</div>';
     }
+    if(inboxPending&&accounts.isManager()){
+      // Account rendering completes after its role changes; open the inbox after that render.
+      const id=routeGeneration;
+      queueMicrotask(()=>{
+        if(id!==routeGeneration||!inboxPending||location.hash!==inboxHash||!dlg.open||!$('.ac-body')||!accounts.isManager())return;
+        inboxPending=false;void open('tickets');
+      });
+    }
   }
-  return {open,accountChanged};
+  async function route(){
+    const id=++routeGeneration;
+    inboxPending=false;
+    if(location.hash!==inboxHash)return;
+    await accountReady;
+    if(id!==routeGeneration||location.hash!==inboxHash)return;
+    if(accounts.isManager()){void open('tickets');return;}
+    inboxPending=true;
+    accounts.open('Sign in with a manager account to open the support inbox.');
+  }
+  function start(ready){
+    if(started)return;
+    started=true;accountReady=Promise.resolve(ready).catch(()=>{});
+    window.addEventListener('hashchange',()=>void route());
+    dlg.addEventListener('close',()=>{
+      // modal() closes and reopens the shared dialog; only a real dismissal cancels the route.
+      if(dlg.open)return;
+      inboxPending=false;routeGeneration++;
+      if(location.hash===inboxHash)window.history.replaceState(null,'',location.pathname+location.search);
+    });
+    void route();
+  }
+  return {open,accountChanged,start};
 })();
