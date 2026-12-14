@@ -352,7 +352,7 @@ const accounts=(()=>{
       if(active()){delete box.dataset.pending;box.removeAttribute('aria-busy');controls.forEach(el=>el.disabled=false);}
     }
   }
-  function open(){
+  function open(message=''){
     document.body.classList.remove('drawer');
     if(busy)return;
     if(macSession||mapTrial||padSession.active||padSession.starting||padSession.listen>=0||
@@ -360,7 +360,7 @@ const accounts=(()=>{
       show(note('Stop key capture, remap testing, gamepad output and Windows actions before opening your account.')+
         buttons(item('Close','close')));return;
     }
-    home(restoreMessage);
+    home(typeof message==='string'&&message?message:restoreMessage);
     if(web&&!restoring&&!handle()&&!legacy)void send({op:'legacy'},true).then(value=>{
       if(!validName(value.legacy)||session)return;
       legacy=value.legacy;
@@ -393,6 +393,7 @@ const accounts=(()=>{
       legacy='';
     });
     window.addEventListener('pageshow',event=>{if(event.persisted)void restore();});
+    return restoring;
   }
   return {rail,card,start,handle,open,isManager,community:(action,fields)=>request('community',{action,fields}),
     manager:(action,fields)=>request('manager',{action,fields})};

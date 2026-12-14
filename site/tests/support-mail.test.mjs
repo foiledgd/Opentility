@@ -210,7 +210,7 @@ test('Wix receives only ticket fields and never receives a recipient or client-s
   assert.equal(request.redirect,'manual');
   assert.deepEqual(request.headers,{'Content-Type':'application/json',Accept:'application/json'});
   assert.deepEqual(body,{ticket:ticket.ticket,category:'bug',subject:ticket.subject,message:ticket.message,
-    replyEmail:'reply@example.net',diagnosticsText:'keyboard: Keyboard',managerUrl:'https://opentility.kamiliscool.com/'});
+    replyEmail:'reply@example.net',diagnosticsText:'keyboard: Keyboard',managerUrl:'https://opentility.kamiliscool.com/#support-inbox'});
   assert.doesNotMatch(JSON.stringify(body),/owner@example|attacker|untrusted|secret|webhook-trigger/);
 });
 

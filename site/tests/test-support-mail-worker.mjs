@@ -49,7 +49,7 @@ test('Support mail runs in Workerd for every provider with bounded, fixed reques
     assert.equal(calls[1].headers['idempotency-key'],'opentility-support/'+testTicket.ticket);
     assert.equal(calls[2].url,providers['wix-webhook'].SUPPORT_EMAIL_WEBHOOK_URL);
     assert.deepEqual(calls[2].body,{ticket:testTicket.ticket,category:'bug',subject:testTicket.subject,message:testTicket.message,
-      replyEmail:'reply@example.net',diagnosticsText:'appVersion: 6.6.0',managerUrl:'https://opentility.kamiliscool.com/'});
+      replyEmail:'reply@example.net',diagnosticsText:'appVersion: 6.6.0',managerUrl:'https://opentility.kamiliscool.com/#support-inbox'});
     assert.equal(calls[2].headers.authorization,undefined);
     assert.doesNotMatch(JSON.stringify(calls[2].body),/owner@example|excluded|webhook-trigger/);
     const queued=await worker.dispatchFetch('http://localhost/support-test?provider=formsubmit&unverified=1');

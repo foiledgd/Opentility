@@ -107,7 +107,7 @@ export async function sendSupportEmail(ticket,env) {
     return forwardToWix(settings,{
       ticket:ticket.ticket,category:ticket.category,subject:line(ticket.subject),
       message:ticket.message,replyEmail:ticket.replyEmail||'',
-      diagnosticsText:details.join('\n'),managerUrl:site,
+      diagnosticsText:details.join('\n'),managerUrl:site+'#support-inbox',
     });
   }
   const text=['Opentility support request '+ticket.ticket,'Category: '+ticket.category,
