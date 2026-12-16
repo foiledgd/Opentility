@@ -1,4 +1,5 @@
 import { pages, head, shot, PageName, names, github, offSite, secure, unavailable, guideLink, origin, brandOrigin, brandHost } from './discovery';
+import { googleTagHead, googleTagPolicy } from './google-tag';
 
 export type Guide = Exclude<PageName,'home'|'boards'|'about'>;
 export function page(request:Request, key:Exclude<PageName,'home'>, body:string) {
@@ -12,6 +13,7 @@ export function page(request:Request, key:Exclude<PageName,'home'>, body:string)
   const content=`<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+${googleTagHead(request)}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17191b">
 ${head(key)}
@@ -36,7 +38,7 @@ ${brand?'':'<p>Opentility is an independent keyboard and mouse utility. Hardware
   return new Response(content,{headers:{
     ...secure,'Content-Type':'text/html; charset=utf-8','Cache-Control':brand?'no-store':'public, max-age=300, stale-while-revalidate=600',
     'Permissions-Policy':'hid=(), camera=(), microphone=()',
-    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'"
+    'Content-Security-Policy':googleTagPolicy(request,"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'")
   }});
 }
 export function renderGuide(request:Request,key:Guide,title:string,intro:string,caption:string|null,body:string){

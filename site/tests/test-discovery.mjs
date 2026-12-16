@@ -1,10 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {buildSync} from 'esbuild';
 const site='https://opentility.kamiliscool.com';
 const main='https://kamiliscool.com';
 const urls=['/','/keyboards','/guides/connect-keyboard','/guides/attack-shark-x68-he','/guides/via-keyboards','/guides/rgb-lighting','/about'];
+const tagUrl='https://www.googletagmanager.com/gtm.js?id=GTM-NQ8NLTB5';
+const scriptSources=html=>[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].map(match=>match[1]);
+const policyDirectives=policy=>new Map(policy.split(';').map(value=>value.trim().split(/\s+/)).filter(([name])=>name).map(([name,...sources])=>[name,sources]));
+const permitsHost=(sources,host)=>sources.some(source=>source==='https://'+host||source.startsWith('https://*.')&&host.endsWith('.'+source.slice(10)));
 async function get(path, host=site, suffix=''){
   const entry='app'+(path==='/'?'':path)+'/route.ts';
   const data=buildSync({entryPoints:[entry],platform:'neutral',bundle:true,write:false,format:'esm'}).outputFiles[0].contents;
@@ -99,5 +104,59 @@ test('Homepage explains the app and links to its web and Windows versions withou
   assert.equal((await get('/about','https://presets.kamiliscool.com')).status,404);
   assert.equal(r.headers.get('Cache-Control'),'no-store');
   assert.match(html,/href="\/overview-v4.css"/);
-  assert.doesNotMatch(html,/<script[^>]+src=/);
+  assert.deepEqual(scriptSources(html),[tagUrl]);
+});
+
+test('Opentility public pages load the requested Google Tag Manager container once in the head',async()=>{
+  for(const [host,path] of [[main,'/'],...urls.map(path=>[site,path])]){
+    const response=await get(path,host),html=await response.text();
+    assert.equal(response.status,200);
+    const head=html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/)?.[1];
+    assert.ok(head,host+path+' is missing its head');
+    assert.deepEqual(scriptSources(html).filter(src=>src.includes('googletagmanager.com')),[tagUrl],host+path);
+    assert.ok(scriptSources(head).includes(tagUrl),host+path+' must load GTM from the head');
+    assert.match(head,/<script\b(?=[^>]*\basync\b)[^>]*\bsrc="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=GTM-NQ8NLTB5"/);
+    const initializers=[...head.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(([,attrs,body])=>!attrs.includes('src=')&&body.includes('dataLayer'));
+    assert.equal(initializers.length,1,host+path+' must initialize one data layer');
+    assert.doesNotMatch(html,/<iframe\b[^>]*googletagmanager/, 'The current head-only install does not need a tracking iframe');
+  }
+});
+
+test('GTM and Analytics work within the existing restrictive page CSP',async()=>{
+  for(const [host,path] of [[main,'/'],[site,'/'],[site,'/keyboards'],[site,'/guides/connect-keyboard']]){
+    const response=await get(path,host),html=await response.text();
+    const policy=response.headers.get('Content-Security-Policy');
+    assert.ok(policy,host+path+' must retain its CSP');
+    const directives=policyDirectives(policy),scripts=directives.get('script-src')||[];
+    const initializer=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].find(([,attrs,body])=>!attrs.includes('src=')&&body.includes('dataLayer'))?.[2];
+    assert.ok(initializer,host+path+' needs a data layer initializer');
+    const hash="'sha256-"+createHash('sha256').update(initializer).digest('base64')+"'";
+    assert.ok(scripts.includes(hash),host+path+' must authorize the exact initializer bytes');
+    assert.ok(scripts.includes("'self'"));
+    assert.ok(permitsHost(scripts,'www.googletagmanager.com'));
+    assert.ok(!scripts.includes("'unsafe-inline'"));
+    assert.ok(!scripts.includes("'unsafe-eval'"));
+    assert.ok(!scripts.includes('*')&&!scripts.includes('https:'));
+    assert.deepEqual(directives.get('default-src'),["'none'"]);
+    assert.deepEqual(directives.get('base-uri'),["'none'"]);
+    assert.deepEqual(directives.get('form-action'),["'none'"]);
+    assert.deepEqual(directives.get('frame-ancestors'),["'none'"]);
+    assert.ok(permitsHost(directives.get('connect-src')||[],'www.google-analytics.com'));
+    assert.ok(permitsHost(directives.get('connect-src')||[],'region1.google-analytics.com'));
+    assert.equal(response.headers.get('X-Frame-Options'),'DENY');
+  }
+});
+
+test('Preview, legacy, gallery and Oddstar pages do not load the Opentility analytics container',async()=>{
+  const cases=[
+    ['https://preview.example','/',''],['https://preview.example','/guides/connect-keyboard',''],
+    ['https://presets.kamiliscool.com','/',''],['https://attackting.kamiliscool.com','/','?legacy=1'],
+    [main,'/oddstar',''],[site,'/oddstar',''],
+  ];
+  for(const [host,path,query] of cases){
+    const response=await get(path,host,query),html=await response.text();
+    assert.equal(response.status,200);
+    assert.doesNotMatch(html,/GTM-NQ8NLTB5|googletagmanager\.com|dataLayer/,host+path);
+    assert.doesNotMatch(response.headers.get('Content-Security-Policy')||'',/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/,host+path);
+  }
 });
