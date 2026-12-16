@@ -1,6 +1,7 @@
 import { editorFooter, galleryHost, head, oldHost, origin, quiet, brandHost } from '../lib/discovery';
 import { overview } from '../lib/overview';
 import shell from '../web/generated-shell';
+import { googleTagHead, googleTagPolicy } from '../lib/google-tag';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,7 @@ export function GET(request: Request) {
   const index = !gallery && url.hostname !== oldHost && !url.searchParams.has('account') && !url.searchParams.has('legacy');
   const meta = gallery ? '<title>Community presets · Opentility</title><meta name="description" content="Browse shared keyboard and lighting presets and preview them in Opentility.">'+quiet : head('home',index);
   const body = shell
+    .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n'+googleTagHead(request))
     .replace('@@FLAG@@', gallery ? ' data-gallery' : '')
     .replace('@@HEAD@@', meta)
     .replace('@@HEADING@@', gallery?'':'<h1>Opentility keyboard and mouse tools</h1>')
@@ -30,7 +32,7 @@ export function GET(request: Request) {
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
       'Permissions-Policy': gallery ? 'hid=(), camera=(), microphone=()' : 'hid=(self), camera=(), microphone=()',
-      'Content-Security-Policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; font-src 'self'; img-src 'self' data: blob:",
+      'Content-Security-Policy': googleTagPolicy(request, "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; font-src 'self'; img-src 'self' data: blob:"),
       ...(!index ? { 'X-Robots-Tag': 'noindex, nofollow, noarchive' } : {})
     }
   });
