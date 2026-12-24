@@ -129,3 +129,14 @@ for (const key of ['remap','rgb','act','dead','rapid','mt','advanced'])
 assert.match(menu(), /nav-snap" disabled/);
 assert.doesNotMatch(menu(), /nav-act" disabled/);
 console.log('Passed keyboard capability, digital mode, read-only revisions and layout tests.');
+
+run("dev.deviceId=3650;base.firmware='V502';base.precision=10;base.sideLight={effect:4,speed:2,bright:4,option:0,rainbow:false,rgb:[22,44,66]};action.capabilities();");
+assert.equal(report().available.sideLight,true);
+assert.match(modalBody,/Settings step: 0.001 mm/);
+assert.doesNotMatch(modalBody,/accuracy|latency/);
+run('base.sideLight=null');
+assert.equal(report().available.sideLight,false);
+assert.match(report().reason('sideLight'),/may support it/);
+const unverified=run('keyboardCapabilities.inspect({rgbLight:{}},false,null,false)');
+assert.match(unverified.reason('act'),/has not verified/);
+assert.doesNotMatch(unverified.reason('act'),/does not expose/);
