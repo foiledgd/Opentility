@@ -5,7 +5,7 @@ const keyboardCapabilities = (() => {
   const titles = {
     travel: 'Analog travel', quick: 'Onboard settings', act: 'Actuation point',
     rapid: 'Rapid Trigger', snap: 'Snappy Tappy', rgb: 'RGB effects',
-    colors: 'Per-key lighting', remap: 'Key remapping', fn: 'Fn layer',
+    colors: 'Per-key lighting', sideLight: 'Side lighting', remap: 'Key remapping', fn: 'Fn layer',
     dks: 'Dynamic Keystroke', mt: 'Mod Tap', advanced: 'Toggle keys',
     macros: 'Macros', dead: 'Bottom dead zone', top: 'Top dead zone',
     options: 'Keyboard options', switches: 'Switch type', rate: 'Polling rate',
@@ -23,6 +23,7 @@ const keyboardCapabilities = (() => {
     const local = !source && !!preview;
     const editing = local || !!(source && verified && snapshot);
     const s = editing && snapshot ? snapshot : {};
+    const rate = rates.includes(s.rate);
     // A successful sensor sample is independent of the presence of settings.
     const travel = source?.travelAvailable === true;
     const lamps = source?.lamp?.connected && source.lamp.rgbCount>0;
@@ -31,11 +32,11 @@ const keyboardCapabilities = (() => {
       travel, quick: editing, profiles: true,
       act: !!(s.act && s.rel), rapid: !!(s.press && s.lift && s.mode),
       snap: !!s.snap, rgb: !!s.light || direct, colors: !!(s.light && s.colors) || !!(lamps && source.lamp.rgbCount>1),
-      remap: editing && !!s.map, fn: !!s.fn,
+      sideLight: !!s.sideLight, remap: editing && !!s.map, fn: !!s.fn,
       dks: !!(s.dks && s.actions && s.layers), mt: !!(s.mt && s.layers),
       advanced: !!s.mode, macros: !!s.macros,
       dead: !!s.dead, top: !!s.top, options: !!s.options, switches: !!s.switches,
-      performance: !!(s.switches || s.options), rate: !!s.rate,
+      performance: !!(s.switches || s.options || rate), rate,
       test: editing, universal: true, lab: true, gamepad: false,
     };
     const mode = local ? 'Preview' : editing ? 'Onboard' : direct ? (travel ? 'Analog + RGB' : 'RGB') : travel ? 'Analog' : 'Digital';
@@ -43,13 +44,14 @@ const keyboardCapabilities = (() => {
       if (available[key]) return '';
       if (key === 'travel')
         return source ? 'A live sensor sample was unavailable.' : 'Connect a supported USB keyboard to test travel.';
-      if (direct && !editing) return 'The connected interface does not expose this setting.';
-      if (source && !editing) return 'Read-only connection. Onboard editing is unavailable for this revision.';
+      if (direct && !editing) return 'Opentility has not verified this setting on the connected USB interface.';
+      if (source && !editing) return 'Opentility has not verified onboard editing for this firmware and USB interface.';
       if (!source && !local) return 'This layout supports digital input. Connect a supported USB keyboard for onboard editing.';
-      return 'The keyboard did not return usable ' + (titles[key] || 'settings').toLowerCase() + ' data.';
+      return 'No usable ' + (titles[key] || 'settings').toLowerCase() + ' data was returned. The keyboard may support it through another interface or driver.';
     };
     return { available, mode, local, editing, reason };
   }
+  const snapshotPrecision = () => base?.precision ?? (base?.firmware?.startsWith('V5') ? 2 : 1);
   function currentReport() {
     return inspect(padSource(), !!dev, base, supportedEditor());
   }
@@ -80,6 +82,8 @@ const keyboardCapabilities = (() => {
     const usbID = value => Number(value || 0).toString(16).toUpperCase().padStart(4,'0');
     const usbDetail = device ? '<p class="usb-checks">USB '+ usbID(device.vendorId) + ':' + usbID(device.productId) +
       ' · '+esc(device.productName || 'Keyboard')+'</p>' : '';
+    const precision = source && !source.aula && report.editing && base?.firmware !== 'Preview' && [1, 2, 10].includes(snapshotPrecision())
+      ? '<p>Settings step: ' + unit(1 / snapshotPrecision()) + ' (reported by firmware).</p>' : '';
     const entries = Object.entries(titles).map(([key, title]) => {
       const ready = report.available[key];
       const status = !source && (!ready || key==='travel') ? 'Check USB' :
@@ -89,7 +93,7 @@ const keyboardCapabilities = (() => {
     });
     modal('Keyboard check',
       '<div class="cap-summary"><strong>' + esc(displayModel(model)) + '</strong><small>' + summary + '</small></div>' +
-      usbDetail + '<p>' + message + '</p>' +
+      usbDetail + precision + '<p>' + message + '</p>' +
       (source?.readIssue ? notice(esc(source.readIssue)) : '') +
       '<div id="cap-digital" role="status">' + icon('keyboard', 20) +
         '<span>Press a letter key to test digital input</span></div>' +

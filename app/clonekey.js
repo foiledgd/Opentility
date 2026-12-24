@@ -79,8 +79,8 @@ function planKeyCopy(sourceId, targetId, group = 'tuning') {
         }
         const value = before[field]?.[sourceId];
         if (
-          !validNum(value, lows[field], highs[field]) ||
-          value % step() ||
+          !validNum(value, distanceBounds(field).min, distanceBounds(field).max) ||
+          !distanceOnStep(value, step()) ||
           before[field]?.[targetId] == null
         )
           return reject(names[field] + ' cannot be copied on this keyboard.');

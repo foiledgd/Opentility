@@ -4,7 +4,7 @@ From Opentility 6.8, gamepad controls and output are available only in the Windo
 
 ## Start output
 
-1. Install [Opentility 7.1.1 for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Setup.exe), then open Opentility.
+1. Install [Opentility 7.2.1 for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.2.1-Setup.exe), then open Opentility.
 2. Open **Gamepad**, choose **Controller output** and set your keyboard bindings.
 3. If **Setup** reports a missing driver, choose **Install ViGEmBus** and finish the Windows installer. This optional step requires administrator approval; it does not run at startup.
 4. Choose **Start output** and wait for active status before opening the game.

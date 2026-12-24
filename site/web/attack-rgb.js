@@ -58,9 +58,10 @@
   async function open(io) {
     const {board, firmware, device, usage} = io;
     const id = board?.id;
-    const registered = window.X68Boards?.byId[id];
+    const registered = window.X68Boards?.forDevice(id, device);
     if (!audited.has(id) || !registered ||
       device.vendorId !== registered.vid || device.productId !== registered.pid ||
+      board.vid !== registered.vid || board.pid !== registered.pid ||
       !device.opened || usage !== 2 || !/^V[345][0-9A-F]{2}$/.test(firmware)) return null;
     const {decode, encode} = codec(id);
     const slot = await io.slot();

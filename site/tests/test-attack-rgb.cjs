@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const window = {};
-vm.runInNewContext(['boards','attack-rgb','device'].map(n =>
+vm.runInNewContext(['boards','r68-side-light','attack-rgb','device'].map(n =>
   fs.readFileSync(path.join(__dirname, '../web', n + '.js'), 'utf8')).join('\n'),
   {window, structuredClone, DataView, Uint8Array, clearTimeout,
    setTimeout:(fn,ms) => ms >= 5000 ? setTimeout(fn,ms) : queueMicrotask(fn)});
@@ -65,9 +65,9 @@ function fake(id=3650,usage=2) {
   return {board,d:new X68Device(board)};
 }
 
-test('all 45 additional revisions can edit verified global RGB, with no matrix or sensor writes', async()=>{
+test('all 44 additional revisions can edit verified global RGB, with no matrix or sensor writes', async()=>{
   const candidates = X68Boards.list.filter(b=>!b.writable && AttackRGB.supports(b.id));
-  assert.equal(candidates.length,45);
+  assert.equal(candidates.length,44);
   assert.ok(candidates.every(b=>!b.writable));
   assert.ok(AttackRGB.supports(2270) && !AttackRGB.supports(9999));
   for (const b of candidates) {
@@ -95,6 +95,59 @@ test('all 45 additional revisions can edit verified global RGB, with no matrix o
     await assert.rejects(d.switchSlot(1),/read-only/);
     await d.close();
     assert.equal(d.rgbLight,null);
+  }
+});
+test('both R68 wired interfaces retain independent RGB edits when the keymap cannot be verified',async()=>{
+  for (const pid of [0x502d,0x5029]) {
+    const {board,d}=fake(3650);
+    board.productId=pid;
+    const before=[...board.led];
+    assert.equal(await d.inspect(),null);
+    assert.equal(d.board.pid,pid);
+    assert.equal(d.board.writable,true,'model supports the full editor, but this fixture fails its matrix check');
+    assert.equal(d.travelAvailable,true);
+    assert.ok(d.rgbLight);
+    assert.equal(board.writes.length,0,'connection only reads');
+    await assert.rejects(d.read(),/read-only/);
+    await assert.rejects(d.apply({},{}),/read-only/);
+    await assert.rejects(d.switchSlot(1),/read-only/);
+    const target={...d.rgbLight,effect:2,speed:4,bright:3,option:0,rainbow:false,rgb:[11,22,33]};
+    assert.deepEqual(await d.applyRGB(target),target);
+    assert.deepEqual(board.led,[2,0,3,7,11,22,33]);
+    assert.ok(d.rgbUndo);
+    await d.undoRGB();
+    assert.deepEqual(board.led,before);
+    assert.deepEqual(board.writes.map(b=>b[0]),[7,7]);
+    assert.equal(d.rgbUndo,false);
+    await d.close();
+  }
+});
+test('R68 usage 1 remains travel-only on either accepted USB identity',async()=>{
+  for (const pid of [0x502d,0x5029]) {
+    const {board,d}=fake(3650,1);
+    board.productId=pid;
+    assert.equal(await d.inspect(),null);
+    assert.equal(d.travelAvailable,true);
+    assert.equal(d.rgbLight,null);
+    assert.equal(d.rgbEffects.length,0);
+    await assert.rejects(d.applyRGB({}),/verified RGB/);
+    assert.equal(board.writes.length,0);
+    await d.close();
+  }
+});
+test('R68 RGB sessions reject an identity change even between accepted USB alternatives',async()=>{
+  for (const [before,after] of [[0x502d,0x5029],[0x5029,0x502d]]) {
+    const {board,d}=fake(3650);
+    board.productId=before;
+    await d.inspect();
+    const target={...d.rgbLight,bright:2};
+    board.productId=after;
+    await assert.rejects(d.applyRGB(target),/identity|interface|changed/i);
+    assert.equal(board.writes.length,0);
+    assert.equal(d.rgbLight,null);
+    assert.equal(d.rgbUndo,false);
+    await assert.rejects(d.applyRGB(target),/verified RGB/);
+    await d.close();
   }
 });
 test('alternate palettes, rainbow inversion, options and canonical white', async()=>{
@@ -136,15 +189,15 @@ test('failed capability checks never start a lighting session or send edits', as
   assert.equal(d.rgbLight,null);
   assert.ok(board.reads.includes(0x87));
 });
-test('all five full-editor revisions retain independently verified lighting if keymap or scale is incompatible',async()=>{
-  for (const id of [2270,2370,2472,2901,2902]) for (const precision of [0,1]) {
+test('all six full-editor revisions retain independently verified lighting if keymap or scale is incompatible',async()=>{
+  for (const id of [2270,2370,2472,2901,2902,3650]) for (const precision of [0,1]) {
     const {board,d}=fake(id);
     board.precision=precision;
     board.badSensor=true;
     assert.equal(await d.inspect(),null);
     assert.equal(d.travelAvailable,false);
     assert.match(d.readIssue,/travel/i);
-    assert.equal(board.reads.includes(0x8a),precision===1 || [2270,2472,2902].includes(id));
+    assert.equal(board.reads.includes(0x8a),precision===1 || [2270,2472,2902,3650].includes(id));
     assert.ok(d.rgbLight);
     assert.equal(board.writes.length,0);
     await assert.rejects(d.apply({},{}),/read-only/);

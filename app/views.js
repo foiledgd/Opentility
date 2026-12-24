@@ -355,7 +355,7 @@ function board(s) {
   if (view === 'macros') macrosPaint(s);
   refreshMeter(s);
 }
-function slider(s, k, label, lo = lows[k], hi = highs[k], vertical = false, ends = ['HIGH', 'LOW']) {
+function slider(s, k, label, lo = distanceBounds(k).min, hi = distanceBounds(k).max, vertical = false, ends = ['HIGH', 'LOW']) {
   const mix = someMixed(s, k),
     v = s[k][first()],
     val = clamp(v, lo, hi);
@@ -419,7 +419,7 @@ function actCard(s) {
     '<div class="slot"><i id="depth"></i><b id="threshold" style="top:' +
     s.act[first()] / 3.5 +
     '%"></b></div></div>' +
-    slider(s, 'act', '', 10, 340, true) +
+    slider(s, 'act', '', 10, distanceBounds('act').max, true) +
     '</div>' +
     '<div class="feedback"><label>Visual feedback</label><p id="feedback">' +
     (dev ? 'Press a key to see switch travel.' : 'Press a key or drag the switch.') +
@@ -712,8 +712,8 @@ function panels(s) {
           Math.floor(Math.min(...(selected.size ? [...selected].map((i) => s.act[i]) : [150])) / 2),
         ),
         Math.min(
-          349,
-          Math.min(...(selected.size ? [...selected].map((i) => s.act[i]) : [150])) - step(),
+          distanceBounds('rel').max,
+          quantizeDistance(Math.min(...(selected.size ? [...selected].map((i) => s.act[i]) : [150])) - step()),
         ),
         false,
         ['TOP', 'BOTTOM'],
@@ -738,7 +738,7 @@ function panels(s) {
       ask('dead') +
       '</h2><p>Ignore small movements near either end of switch travel.</p>' +
       (s.top
-        ? slider(s, 'top', 'Distance from top', 0, 100, false, ['0 MM', '1 MM'])
+        ? slider(s, 'top', 'Distance from top', 0, distanceBounds('top').max, false, ['0 MM', unit(distanceBounds('top').max)])
         : notice('This firmware only provides the bottom dead zone.')) +
       slider(s, 'dead', 'Distance from bottom', 0, 100, false, ['0 MM', '1 MM']) +
       '</article><article><h2>Switch Travel</h2><div class="drawdead">' +

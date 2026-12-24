@@ -1,4 +1,4 @@
-OPENTILITY 7.1.1
+OPENTILITY 7.2.1
 Keyboard editor for desktop browsers and Windows x64
 Virtual gamepad output for Windows x64
 
@@ -17,11 +17,11 @@ to manage past Community posts. Approve USB access on the new site.
 WINDOWS APP
 
 Download the Windows installer:
-https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Setup.exe
+https://opentility.kamiliscool.com/downloads/Opentility-7.2.1-Setup.exe
 
 1. Close older Opentility windows and other keyboard configurators.
    Export a backup in Settings > Transfer settings if you want a copy.
-2. Run Opentility-7.1.1-Setup.exe. Setup installs for your Windows account
+2. Run Opentility-7.2.1-Setup.exe. Setup installs for your Windows account
    in %LOCALAPPDATA%\Programs\Opentility, adds a Start menu shortcut
    and an uninstaller, and offers a desktop shortcut.
 3. Open Opentility from Start. Use the same Windows account and browser
@@ -41,11 +41,13 @@ To remove the installed app, use Windows Settings > Apps > Opentility >
 Uninstall. This leaves your browser profiles and saved settings in place.
 The portable Opentility.exe remains available in GitHub Releases.
 
-NEW IN 7.1.1 — FASTER SUPPORT REQUESTS
+NEW IN 7.2.1 — R68 HE ONBOARD EDITING
 
-Support shows its saved receipt before waiting for email forwarding. The
-  request stays in the manager inbox even when forwarding is unavailable or
-  unconfirmed. Provider acceptance does not confirm delivery to an inbox.
+R68 HE now uses the full shared settings adapter. Connect to check actuation,
+Rapid Trigger, remapping, macros, advanced keys, dead zones, polling and RGB.
+Side LEDs have separate controls. The app reads the sensor resolution from
+firmware and preserves supported 0.001 mm steps. Physical writes and latency
+still need hands-on testing. See docs/r68-he.md for exact support and limits.
 
 AULA WIN KEYBOARDS
 
@@ -249,7 +251,7 @@ UPDATES
   close Opentility, move the newer EXE aside and rename the backup to
   Opentility.exe.
 • If an update cannot finish, download and run the Windows installer:
-  https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Setup.exe
+  https://opentility.kamiliscool.com/downloads/Opentility-7.2.1-Setup.exe
 • Keyboard editing works offline. GitHub provides app updates.
   The Community preset service handles public posts and reactions.
 

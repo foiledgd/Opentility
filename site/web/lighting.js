@@ -428,6 +428,7 @@ const {
     edit(p => {
       p.light = clone(patch.light);
       if (patch.colors) p.colors = clone(patch.colors);
+      if (patch.sideLight) p.sideLight = semanticSideLight(patch.sideLight);
     });
     rememberFX(state().light);
     demoPulse();
@@ -966,7 +967,8 @@ const {
       recentRow() +
       '</fieldset>' +
       (disabled ? '<small>' + 'Select a supported effect to edit colour.' + '</small>' : '') +
-      '</article>'
+      '</article>' +
+      (typeof sideLighting === 'undefined' ? '' : sideLighting.panel(s))
     );
   }
   function hueOf(c) {

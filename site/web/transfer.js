@@ -98,7 +98,8 @@ const transferButton = (() => {
             skipped.add(names[k] + ' unavailable on this firmware');
             continue;
           }
-          target = Math.round(val / step()) * step();
+          try { target = editableDistance(k, val); }
+          catch (error) { skipped.add(label + ' · ' + error.message); continue; }
         }
         add(
           fieldSection[k],
@@ -149,6 +150,15 @@ const transferButton = (() => {
             );
           }
         }
+      }
+    }
+    if (source.sideLight) {
+      if (!s.sideLight) skipped.add('Side lighting has not been verified on this keyboard.');
+      else {
+        const light = semanticSideLight(source.sideLight), currentLight = semanticSideLight(s.sideLight);
+        if (!eq(light, currentLight) || (!onboard && !dst.sideLight))
+          jobs.push({ section: 'lighting', label: 'Side lighting', line: 'Apply side lighting settings',
+            same: eq(light, currentLight), set: p => { p.sideLight = clone(light); } });
       }
     }
     if (source.rate)

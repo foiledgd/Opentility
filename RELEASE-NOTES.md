@@ -1,3 +1,49 @@
+# Opentility 7.2.1
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.2.1-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.2.1-Repo.zip)
+
+## R68 HE options and polling
+
+Polling rate is available in both Quick Settings and Performance. A verified rate remains editable even when optional filtering or switch settings cannot be read. 8000 Hz means 8 kHz, and changes use the existing live-save verification.
+
+The options reader recognizes the manufacturer's inherited 125% stabilization value without replacing it. Normal choices remain Off–100%; only a previously verified 125% setting can be preserved or restored. The R68's all-off options response receives an additional read-only check to distinguish a filled response from an echoed request. Unverified replies remain disabled.
+
+Includes the full R68 HE support from 7.2.0 below: actuation, Rapid Trigger, multiple Snappy Tappy pairs, macros, advanced keys, profiles, main/per-key RGB and separate side lighting, using the resolution reported by firmware. V502 is included in simulated protocol coverage. Install over the current app to keep settings and accounts.
+
+---
+
+# Opentility 7.2.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.2.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.2.0-Repo.zip)
+
+## R68 HE onboard editing
+
+The R68 HE now uses the full shared RY5088 settings adapter, with its own verified modifier layout and switch types. Both `3151:5029` and `3151:502D` variants with internal device ID 3650 are recognized. This replaces the earlier RGB-and-travel-only connection.
+
+After a successful settings read, available controls include actuation, separate Rapid Trigger press/release sensitivity, dead zones, multiple Snappy Tappy pairs, key/Fn remapping, macros, DKS, Mod Tap, toggle keys, per-key colour, onboard profiles, polling rates up to 8000 Hz, keyboard options and switch types. Optional controls appear only when their data can be read and verified. R68 Fn functions are preserved instead of replacing them with X68 defaults.
+
+Side lighting has separate effect, brightness, speed, colour and rainbow controls. It saves through the same serialized live-save and verification path without changing the main backlight.
+
+Travel values use the keyboard's reported resolution: 0.01, 0.005 or 0.001 mm. The editor preserves finer values through profiles, copying and live writes. It does not infer sensor accuracy from the product name. At 0.001 mm resolution, the one-byte top-dead-zone field is limited to 0.255 mm to prevent overflow. Polling and filtering controls are actual firmware settings; this release does not claim measured latency improvements.
+
+Install over the current Windows app to keep settings and accounts. Protocol fixtures and build checks cover the implementation. Physical R68 HE writes, power-cycle persistence and Windows installation still need hands-on confirmation.
+
+---
+
+# Opentility 7.1.2
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.1.2-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.1.2-Repo.zip)
+
+## R68 HE connection fix
+
+R68 HE keyboards reporting device ID 3650 on USB `3151:5029` can now connect. The existing `3151:502D` variant remains supported. Previously, the alternate USB ID was rejected before the keyboard check could run.
+
+The web and Windows apps check identity, firmware, interface and readable settings before enabling key travel and the onboard RGB effect editor. Other R68 settings, including actuation, remapping, macros and Rapid Trigger, remain unavailable in this adapter. A USB identity change ends the session; selecting a model does not bypass the checks.
+
+Connection errors now include the model, firmware and actual USB IDs to make unsupported revisions easier to diagnose. Install over the current Windows app to keep settings and accounts. Simulated protocol tests cover both variants, RGB verification and identity changes; physical R68 HE testing is still needed.
+
+---
+
 # Opentility 7.1.1
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Repo.zip)

@@ -60,7 +60,7 @@ function validPreset(payload) {
       Array.isArray(a) && a.length === 3 && Array.from(a).every((n) => integer(n, 255));
     if (
       Object.hasOwn(payload, 'focus') ||
-      !only(p, ['keys', 'light', 'colors']) ||
+      !only(p, ['keys', 'light', 'colors', 'sideLight']) ||
       Object.keys(p.keys).length ||
       !only(l, ['effect', 'speed', 'bright', 'option', 'rainbow', 'rgb']) ||
       !integer(l.effect, 19) ||
@@ -71,6 +71,12 @@ function validPreset(payload) {
       !rgb(l.rgb)
     )
       return false;
+    if (Object.hasOwn(p, 'sideLight')) {
+      const side = p.sideLight;
+      if (!only(side, ['effect', 'speed', 'bright', 'option', 'rainbow', 'rgb']) ||
+          !integer(side.effect, 5) || !integer(side.speed, 3) || !integer(side.bright, 4) ||
+          side.option !== 0 || typeof side.rainbow !== 'boolean' || !rgb(side.rgb)) return false;
+    }
     if (l.effect !== 13) return !Object.hasOwn(p, 'colors');
     return (
       !l.rainbow &&
@@ -94,8 +100,8 @@ function validPreset(payload) {
   const limits = {
     act: [10, 340],
     rel: [1, 349],
-    press: [0.5, 200],
-    lift: [0.5, 200],
+    press: [0.1, 200],
+    lift: [0.1, 200],
     dead: [0, 100],
     top: [0, 100],
   };
@@ -105,7 +111,7 @@ function validPreset(payload) {
       if (field === 'rt') {
         if (typeof v !== 'boolean') return false;
       } else {
-        if (!Object.hasOwn(limits, field) || typeof v !== 'number' || !Number.isInteger(v * 2))
+        if (!Object.hasOwn(limits, field) || typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v * 10 - Math.round(v * 10)) > 1e-7)
           return false;
         const [min, max] = limits[field];
         if (v < min || v > max) return false;
@@ -118,7 +124,7 @@ function validPreset(payload) {
   if (
     Object.hasOwn(p, 'options') &&
     (!only(p.options, ['anti', 'stab']) ||
-      !Object.entries(p.options).every(([k, v]) => integer(v, k === 'anti' ? 1 : 4)))
+      !Object.entries(p.options).every(([k, v]) => integer(v, k === 'anti' ? 1 : 5)))
   )
     return false;
   if (Object.hasOwn(p, 'advanced')) {

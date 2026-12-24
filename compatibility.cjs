@@ -40,7 +40,7 @@ for (const { model: m, boards, wooting, aula } of matched) {
         b.writable ? 'Yes' : 'No',
         b.id,
         hex(b.vid),
-        hex(b.pid),
+        ctx.X68Boards.filters.filter(f=>ctx.X68Boards.forDevice(b.id,f)).map(f=>hex(f.productId)).join(" / "),
         b.layout,
         m.url,
         ctx.AttackRGB.supports(b.id) ? (b.writable ? 'Onboard effects and optional per-key' : 'Onboard effects') : 'Check USB',
@@ -51,7 +51,7 @@ for (const { model: m, boards, wooting, aula } of matched) {
 assert.equal(matched.length, 413);
 assert.equal(matched.filter(m=>m.wooting).length,11);
 assert.equal(analog, 37);
-assert.equal(rows.filter((row) => row[3] === 'Yes').length, 5);
+assert.equal(rows.filter((row) => row[3] === 'Yes').length, 6);
 assert.equal(rows.filter((row) => row[2] === 'Yes').length, 50);
 const quote = (s) => '"' + String(s).replace(/^([=+@\-\t\r])/, "'$1").replace(/"/g, '""') + '"';
 assert.equal(rows.filter(r=>r[9]==='Session RGB').length,6);
@@ -70,4 +70,4 @@ fs.writeFileSync(
   rows.map((r) => r.map(quote).join(',')).join('\r\n') + '\r\n',
 );
 const brands = new Set(matched.filter(x=>x.model.name!=='Other keyboard').map(x=>x.model.brand||'Attack Shark'));
-console.log(matched.length-1, 'named models across',brands.size,'brands plus Other keyboard. 50 Attack Shark sensor revisions, 11 Wooting families, 5 onboard editors;',matched.filter(m=>m.aula).length,'AULA WIN models with settings after USB verification.');
+console.log(matched.length-1, 'named models across',brands.size,'brands plus Other keyboard. 50 Attack Shark sensor revisions, 11 Wooting families, 6 onboard editors;',matched.filter(m=>m.aula).length,'AULA WIN models with settings after USB verification.');

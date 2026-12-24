@@ -327,6 +327,7 @@ function capture() {
   }
   if (s.colors && s.light.effect === 13)
     patch.colors = Object.fromEntries(ids.map((i) => [i, clone(s.colors[i])]));
+  if (s.sideLight) patch.sideLight = semanticSideLight(s.sideLight);
   if (s.macros) patch.macros = captureMacros(s);
   patch.advanced = captureAdvanced(s);
   if (active().patch.companion) patch.companion = clone(active().patch.companion);
@@ -768,7 +769,7 @@ document.addEventListener('change', (e) => {
       return;
     }
     const n = clamp(
-      Math.round((+t.value * 100) / step()) * step(),
+      quantizeDistance(+t.value * 100),
       Math.round(+t.min * 1000) / 10,
       Math.round(+t.max * 1000) / 10,
     );

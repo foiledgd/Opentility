@@ -95,7 +95,7 @@
     Object.freeze(rows);
     Object.freeze(codes);
     for (const [id, name, vid, pid] of variants) {
-      const writable = [2270, 2370, 2472, 2901, 2902].includes(id);
+      const writable = [2270, 2370, 2472, 2901, 2902, 3650].includes(id);
       list.push(Object.freeze({ id, name, vid, pid, layout, rows, codes, writable }));
     }
   }
@@ -206,7 +206,7 @@
     [
       [2901, 'X68 Pro HE', 0x3151, 0x502f], // c0bbfb39.js
       [2902, 'X68 HE', 0x3151, 0x502d], // c0bbfb39.js
-      [3650, 'R68 HE', 0x3151, 0x502d], // 07b71cae.js
+      [3650, 'R68 HE', 0x3151, 0x502d], // 76cae68e.js; same base matrix/RY5088 driver as f470e259.js
     ],
   );
   register(
@@ -329,6 +329,19 @@
     (a, b) => Number(b.writable) - Number(a.writable) || a.name.localeCompare(b.name) || a.id - b.id,
   );
   const byId = Object.freeze(Object.fromEntries(list.map((b) => [b.id, b])));
+  // R68 HE also ships on 3151:5029. GearHub v4 resolves positive 0x8F
+  // identities by model ID after filtering its known vendor interfaces.
+  // Keep that exception model-specific and bind the returned record to the
+  // actual USB pair so a later session check cannot switch between aliases.
+  // References and observed hardware variant: desktop/ATTACK-RGB.md.
+  const usbAliases = Object.freeze({3650: Object.freeze([0x5029])});
+  function forDevice(id, device) {
+    const model = byId[id];
+    if (!model || device.vendorId !== model.vid) return null;
+    if (device.productId === model.pid) return model;
+    if (!usbAliases[id]?.includes(device.productId)) return null;
+    return Object.freeze({...model, pid:device.productId});
+  }
   const filters = [];
   for (const { vid, pid } of list) {
     if (!filters.some((f) => f.vendorId === vid && f.productId === pid))
@@ -345,6 +358,7 @@
     chooserFilters,
     list: Object.freeze(list),
     byId,
+    forDevice,
     filters: Object.freeze(filters),
   });
 })();

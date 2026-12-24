@@ -3,13 +3,16 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const source = (file) => readFileSync(join(__dirname, '../app', file + '.js'), 'utf8');
+const source = (file) => file === 'preset-schema'
+  ? readFileSync(join(__dirname, '../app/preset-schema.js'), 'utf8').split('export {validPreset}')[0]
+  : readFileSync(join(__dirname, '../app', file + '.js'), 'utf8');
 const valid = new Function(source('preset-schema') + '\nreturn validPreset;')();
 
 // Load the editor's own tables and sample generator. A layout or limit change
 // should fail here before valid app uploads get rejected by the service.
-const app = new Function(
+const app = new Function('window',
   [
+    source('r68-side-light'),
     source('model').split('const newId =')[0],
     source('advanced').split('function applyAdvanced')[0],
     source('lighting').split('function applyColors')[0],
@@ -17,7 +20,7 @@ const app = new Function(
     source('community-data'),
     'return {CommunityData, ids, effects, lightOptions, defaults, demo, lows, highs, rates};',
   ].join('\n'),
-)();
+)({});
 const keyboard = (
   patch = { keys: { 14: { act: 50, rel: 20, rt: true, press: 0.5, lift: 19.5 } } },
 ) => ({ v: 1, kind: 'keyboard', name: 'FPS', description: 'Quick, 0.5 mm', patch, focus: [14, 9] });
@@ -73,14 +76,14 @@ test('All real starter presets, tuned factory profiles and a 66-key preset pass 
   accepted({ ...lighting(), patch: app.CommunityData.lighting(app.demo()) });
 });
 
-test('Only canonical matrix addresses, supported polling rates, half-steps and editable fields pass', () => {
+test('Only canonical matrix addresses, supported polling rates, tenth-unit steps and editable fields pass', () => {
   for (let id = 0; id < 128; id++)
     assert.equal(valid(keyboard({ keys: { [id]: { rt: false } } })), app.ids.includes(id));
   for (const id of ['014', '1.4e1', ' 14', '14.0', '0xE', '-1', 'null', 'constructor', '__proto__'])
     rejects(keyboard({ keys: { [id]: { rt: true } } }));
   for (const field of Object.keys(app.lows)) {
     const row = (v) => keyboard({ keys: { 14: { [field]: v } } });
-    for (const v of [app.lows[field], app.lows[field] + 0.5, app.highs[field]]) accepted(row(v));
+    for (const v of [app.lows[field], app.lows[field] + 0.1, app.lows[field] + 0.5, app.highs[field]]) accepted(row(v));
     for (const v of [
       app.lows[field] - 0.5,
       app.highs[field] + 0.5,
@@ -112,7 +115,7 @@ test('Only canonical matrix addresses, supported polling rates, half-steps and e
   for (const options of [
     { anti: 2 },
     { anti: true },
-    { stab: 5 },
+    { stab: 6 },
     { stab: 0.5 },
     { swap: 1 },
     {},
@@ -121,6 +124,7 @@ test('Only canonical matrix addresses, supported polling rates, half-steps and e
   ])
     rejects(keyboard({ keys: {}, options }));
   accepted(keyboard({ keys: {}, options: { anti: 0, stab: 0 } }));
+  accepted(keyboard({ keys: {}, options: { anti: 0, stab: 5 } }));
 });
 
 test('Snappy Tappy must be reciprocal, exclude Fn, and contain no additional actions', () => {
@@ -289,4 +293,30 @@ test('Visible multilingual text is allowed while public links, markup, credentia
     'Bearer ' + 'b'.repeat(22),
   ])
     rejects({ ...keyboard(), description });
+});
+
+
+test('public profiles preserve 0.001 mm tuning and reject finer unsupported values', () => {
+  const preset = keyboard({keys:{14:{act:33.3,rel:20.1,press:.1,lift:.3,top:25.5,dead:12.3}}});
+  accepted(preset);
+  assert.deepEqual(app.CommunityData.parse(preset).patch, preset.patch);
+  for (const press of [0,.01,.11,.25,200.1]) rejects(keyboard({keys:{14:{press}}}));
+});
+
+test('lighting presets may share six semantic side-light fields but never raw USB data', () => {
+  const side = {effect:4,speed:3,bright:4,option:0,rainbow:false,rgb:[22,44,66]};
+  for (const effect of [0,1,2,3,4,5]) {
+    const preset=lighting();preset.patch.sideLight={...side,effect};accepted(preset);
+    assert.deepEqual(app.CommunityData.parse(preset).patch.sideLight,preset.patch.sideLight);
+  }
+  const state=app.demo();state.sideLight={...side,raw:[4,3,4,7,22,44,66]};
+  const output=app.CommunityData.lighting(state);
+  assert.deepEqual(output.sideLight,side);assert.equal('raw' in output.sideLight,false);
+  for(const bad of [{speed:4},{effect:6},{option:1},{bright:5},{rgb:[256,0,0]},
+    {rainbow:1},{raw:[4,3,4,7,22,44,66]}]) {
+    const preset=lighting();preset.patch.sideLight={...side,...bad};rejects(preset);
+    assert.throws(()=>app.CommunityData.parse(preset));
+  }
+  const missing=lighting();missing.patch.sideLight={...side};delete missing.patch.sideLight.speed;
+  rejects(missing);assert.throws(()=>app.CommunityData.parse(missing));
 });
