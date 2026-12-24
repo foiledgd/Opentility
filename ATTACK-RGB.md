@@ -21,6 +21,12 @@ The transport serializes changes with sensor reads. It rechecks the device, slot
 
 Undo restores the previous seven parameter bytes, including any indexed colour and reserved RGB value associated with that index. Undo never writes an entire profile.
 
+## R68 HE USB variants
+
+Device ID 3650 identifies the R68 HE. Its nominal USB pair is `3151:502D`; units also exist on `3151:5029`. Both are admitted only with repeated matching identity responses and a supported vendor report interface. The live session keeps the actual USB pair, so changing between accepted variants still invalidates the connection. Lighting requires usage 2, V3–V5 firmware, a stable profile slot and matching lighting reads. This exception does not enable the X68 full editor on an R68 HE.
+
+The current [GearHub catalog](https://qmk.top/v4/supported-devices.json) lists the nominal pair and includes both vendor interfaces. Its [v4 driver](https://qmk.top/v4/js/index.2c52dd80.js) resolves positive firmware IDs by model ID after interface filtering. The [HallJoy R68 investigation](https://github.com/PashOK7/HallJoy/blob/main/docs/current/ATTACK_SHARK_R68_PRELOG_2026-09-24.md) independently records an R68 HE on `3151:5029` returning ID 3650 repeatedly. Opentility applies this as an explicit R68-only alias, not as a general bypass of USB matching.
+
 ## Manufacturer references
 
 The source review used the GearHub v4 [device list](https://qmk.top/v4/supported-devices.json), [device and lighting registry](https://qmk.top/v4/js/index.0406f2f2.js), [module map](https://qmk.top/v4/js/adc55c07.js) and [RY5088 driver](https://qmk.top/v4/js/e28fba1a.js). The manufacturer can change build filenames. The [local registry](app/boards.js) records each model module filename and the exact vendor and product IDs. Each of the additional modules resolves to that same main LED driver.

@@ -2,15 +2,15 @@
 
 Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.1.1-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.1.1](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.1.2-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.1.2](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
 
-## New in 7.1.1: Faster support requests
+## New in 7.1.2: R68 HE connection fix
 
-Support shows a receipt after the request is saved, without waiting for the email provider. The saved request stays in the manager inbox while email forwarding is checked separately. Provider acceptance is not proof of inbox delivery; unavailable or unconfirmed forwarding is shown separately from a saved request.
+R68 HE units with device ID 3650 now connect on both `3151:5029` and `3151:502D`. The app checks key travel and onboard RGB before enabling their controls. Other R68 hardware settings remain unavailable. Connection errors now include the actual USB IDs and firmware. [Details and limits](ATTACK-RGB.md).
 
 ## AULA WIN keyboards
 

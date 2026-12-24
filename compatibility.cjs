@@ -40,7 +40,7 @@ for (const { model: m, boards, wooting, aula } of matched) {
         b.writable ? 'Yes' : 'No',
         b.id,
         hex(b.vid),
-        hex(b.pid),
+        ctx.X68Boards.filters.filter(f=>ctx.X68Boards.forDevice(b.id,f)).map(f=>hex(f.productId)).join(" / "),
         b.layout,
         m.url,
         ctx.AttackRGB.supports(b.id) ? (b.writable ? 'Onboard effects and optional per-key' : 'Onboard effects') : 'Check USB',
