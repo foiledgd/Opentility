@@ -927,13 +927,17 @@ SOFTWARE.
         'Inconsistent keyboard identity. Reconnect and try again.',
       );
       requireValue(
-        !this.#board || (id === this.#deviceId && firmware === this.#firmware),
+        !this.#board || (id === this.#deviceId && firmware === this.#firmware &&
+          this.#board.vid === this.device.vendorId && this.#board.pid === this.device.productId),
         'The keyboard identity changed. Connect again.',
       );
-      const model = registry.byId[id];
+      const model = registry.forDevice(id, this.device);
+      const hex = value => value.toString(16).toUpperCase().padStart(4, '0');
       requireValue(
-        model && model.vid === this.device.vendorId && model.pid === this.device.productId,
-        'Device ' + id + ' is not a supported Attack Shark keyboard on this USB interface.',
+        model,
+        (registry.byId[id]?.name || 'Keyboard') + ' (device ' + id + ', ' + firmware +
+          ') is not verified on USB ' + hex(this.device.vendorId) + ':' + hex(this.device.productId) +
+          '. Reconnect in wired mode. Include these IDs when reporting this connection issue.',
       );
       if (!this.#board) {
         const revision = version[7] | (version[8] << 8);
