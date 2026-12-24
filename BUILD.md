@@ -1,4 +1,4 @@
-# Opentility 7.1.2
+# Opentility 7.2.0
 
 Multi-brand keyboard configurator and Windows virtual controller. Read [START-HERE.txt](START-HERE.txt) for operation, setup, keyboard backup, and recovery. The Windows app uses Chromium's WebHID implementation. All UI assets are local.
 
@@ -8,7 +8,7 @@ Multi-brand keyboard configurator and Windows virtual controller. Read [START-HE
 - [AULA WIN keyboards](docs/aula-win.md) use separate Standard and Pro/Max adapters with checked USB descriptors, model identity and settings reads. Selecting a layout never authorizes hardware changes.
 - [VIA editing](VIA-HID.md) uses exact USB identifiers, a readable keymap and a verified protocol. The [index](VIA-DEFINITIONS.md) has 1,770 USB definitions, including 896 candidates for [RGB checks](VIA-LIGHTS.md). A user can also load a matching VIA JSON.
 - [Wooting analog](WOOTING.md) supports 11 families. [Wooting HE lighting](WOOTING-RGB.md) and [USB LampArray](LAMP-ARRAY.md) apply temporary colours when the lighting interface passes its own checks.
-- [Attack Shark lighting](ATTACK-RGB.md) and key travel are checked independently on 50 registered revisions. Five X68 HE and X68 Pro HE revisions can use the full editor. The three wired X68 HE variants also verify zero slot and rate values, repeated sensor precision reports and blank thresholds on inactive actions.
+- [Attack Shark lighting](ATTACK-RGB.md) and key travel are checked independently on 50 registered revisions. Six X68 HE, X68 Pro HE and R68 HE revisions can use the full editor after a verified read. See [R68 protocol and limits](docs/r68-he.md). The three wired X68 HE variants also verify zero slot and rate values, repeated sensor precision reports and blank thresholds on inactive actions.
 - See [Compatibility.csv](Compatibility.csv), [catalog sources](Catalog-sources.md) and [protocol notes](Protocol-notes.txt). Firmware and USB mode determine which settings the app can edit.
 
 ## Build
@@ -47,7 +47,7 @@ The browser and desktop builds each have a complete source tree. Shared feature 
 ## Publishing a Windows update
 
 1. Set FILEVERSION, PRODUCTVERSION, FileVersion and ProductVersion in `win/app.rc` to the new version. Use a zero fourth component for the numeric Windows fields. Rebuild the offline page, native app and installer.
-2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V7.1.2` or `v7.1.2`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
+2. Commit the matching source. Publish a stable GitHub release in `foiledgd/Opentility`, mark it latest and use a matching numeric tag such as `V7.2.0` or `v7.2.0`. Add release notes and attach both `Opentility-Setup.exe` and `Opentility.exe` directly. The installer is the default download; the portable asset remains required by installed updaters. Keep the repository public so installed clients can check for updates.
 3. The startup check uses the fixed GitHub repository ID, with a repository-name fallback for a missing or moved endpoint. The update prompt checks only the latest stable release. Installation requires an exact asset name, matching download location, a GitHub SHA-256 digest and a matching Opentility x64 GUI executable. For other cases the prompt links to the release.
 4. Test the release on Windows from a previous updater-enabled installation. Verify the prompt and its cancellation path, then check replacement, the backup, restart, retained preferences and the displayed version after the window reloads. Exercise Restart now and manual-reopen recovery if the first restart fails. The v5.0 launcher has no updater.
 

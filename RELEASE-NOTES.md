@@ -1,3 +1,21 @@
+# Opentility 7.2.0
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.2.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.2.0-Repo.zip)
+
+## R68 HE onboard editing
+
+The R68 HE now uses the full shared RY5088 settings adapter, with its own verified modifier layout and switch types. Both `3151:5029` and `3151:502D` variants with internal device ID 3650 are recognized. This replaces the earlier RGB-and-travel-only connection.
+
+After a successful settings read, available controls include actuation, separate Rapid Trigger press/release sensitivity, dead zones, multiple Snappy Tappy pairs, key/Fn remapping, macros, DKS, Mod Tap, toggle keys, per-key colour, onboard profiles, polling rates up to 8000 Hz, keyboard options and switch types. Optional controls appear only when their data can be read and verified. R68 Fn functions are preserved instead of replacing them with X68 defaults.
+
+Side lighting has separate effect, brightness, speed, colour and rainbow controls. It saves through the same serialized live-save and verification path without changing the main backlight.
+
+Travel values use the keyboard's reported resolution: 0.01, 0.005 or 0.001 mm. The editor preserves finer values through profiles, copying and live writes. It does not infer sensor accuracy from the product name. At 0.001 mm resolution, the one-byte top-dead-zone field is limited to 0.255 mm to prevent overflow. Polling and filtering controls are actual firmware settings; this release does not claim measured latency improvements.
+
+Install over the current Windows app to keep settings and accounts. Protocol fixtures and build checks cover the implementation. Physical R68 HE writes, power-cycle persistence and Windows installation still need hands-on confirmation.
+
+---
+
 # Opentility 7.1.2
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.1.2-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.1.2-Repo.zip)

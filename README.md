@@ -2,15 +2,15 @@
 
 Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.1.2-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.1.2](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.2.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.2.0](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
 
-## New in 7.1.2: R68 HE connection fix
+## New in 7.2.0: R68 HE onboard editing
 
-R68 HE units with device ID 3650 now connect on both `3151:5029` and `3151:502D`. The app checks key travel and onboard RGB before enabling their controls. Other R68 hardware settings remain unavailable. Connection errors now include the actual USB IDs and firmware. [Details and limits](ATTACK-RGB.md).
+Configure the R68 HE's actuation, Rapid Trigger, remaps, macros, advanced keys, polling and lighting after its settings check. Side LEDs have separate controls. Sensor resolution follows the keyboard's reported 0.01, 0.005 or 0.001 mm step. Both known USB variants are supported. [R68 support and limits](docs/r68-he.md).
 
 ## AULA WIN keyboards
 
@@ -103,7 +103,7 @@ The Windows app keeps its own local settings. See [upgrading on Windows](win/UPG
 | [VIA keyboard](VIA-HID.md) | Read layers, download the original keymap, change a standard assignment, undo or restore a key. [Lighting](VIA-LIGHTS.md) depends on the firmware and matching definition. |
 | [USB LampArray](LAMP-ARRAY.md) | Select programmable RGB lamps and apply solid colours or gradients. **Restore device lighting** or disconnect to resume the keyboard’s own effects. |
 | [Wooting](WOOTING.md) | Read-only analog depth on 11 families. Selected HE models expose separate [session lighting](WOOTING-RGB.md). |
-| [Attack Shark](ATTACK-RGB.md) | Main backlight checks on 50 revisions. Five X68 HE and X68 Pro HE revisions can also edit actuation, Rapid Trigger, Snappy Tappy, keymaps and per-key colours. Travel is checked separately. |
+| [Attack Shark](ATTACK-RGB.md) | Main backlight checks on 50 revisions. Six X68 HE, X68 Pro HE and R68 HE revisions can also edit actuation, Rapid Trigger, Snappy Tappy, keymaps and per-key colours. Travel is checked separately. |
 | Windows app only | Virtual Xbox 360 or PS4 (DualShock 4) output after explicit activation, plus reviewed system-wide keyboard and mouse shortcuts. Gamepad and software shortcut controls are absent from the web app. |
 
 The [VIA compatibility list](VIA-Compatibility.csv) includes 1,770 [USB definitions](VIA-DEFINITIONS.md). Of those, 896 describe standard RGB controls. These counts identify candidates for a device check. Firmware and USB mode determine what works on a particular keyboard.

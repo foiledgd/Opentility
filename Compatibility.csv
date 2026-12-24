@@ -13,7 +13,7 @@
 "X82 HE","Yes","Yes","No","4327","0x3151","0x502D","Common83_SG9015","https://qmk.top/v4/","Onboard effects"
 "X82 PRO HE","Yes","Yes","No","2356","0x3151","0x502F","Common83_SG9015","https://qmk.top/","Onboard effects"
 "X82 PRO HE","Yes","Yes","No","2935","0x3151","0x5030","Common83_SG9015","https://qmk.top/","Onboard effects"
-"R68 HE","Yes","Yes","No","3650","0x3151","0x502D / 0x5029","Common66_X68","https://qmk.top/","Onboard effects"
+"R68 HE","Yes","Yes","Yes","3650","0x3151","0x502D / 0x5029","Common66_X68","https://qmk.top/","Onboard effects and optional per-key"
 "R82 HE","Yes","Yes","No","2844","0x3151","0x502D","Common81_MK830","https://qmk.top/","Onboard effects"
 "R85 HE","Yes","Yes","No","3123","0x3151","0x5029","Common79_SG9047","https://qmk.top/","Onboard effects"
 "R86 HE","Yes","Yes","No","3909","0x3151","0x5029","Common81_SG3909","https://qmk.top/","Onboard effects"
