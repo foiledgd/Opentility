@@ -23,6 +23,7 @@ const keyboardCapabilities = (() => {
     const local = !source && !!preview;
     const editing = local || !!(source && verified && snapshot);
     const s = editing && snapshot ? snapshot : {};
+    const rate = rates.includes(s.rate);
     // A successful sensor sample is independent of the presence of settings.
     const travel = source?.travelAvailable === true;
     const lamps = source?.lamp?.connected && source.lamp.rgbCount>0;
@@ -35,7 +36,7 @@ const keyboardCapabilities = (() => {
       dks: !!(s.dks && s.actions && s.layers), mt: !!(s.mt && s.layers),
       advanced: !!s.mode, macros: !!s.macros,
       dead: !!s.dead, top: !!s.top, options: !!s.options, switches: !!s.switches,
-      performance: !!(s.switches || s.options), rate: !!s.rate,
+      performance: !!(s.switches || s.options || rate), rate,
       test: editing, universal: true, lab: true, gamepad: true,
     };
     const mode = local ? 'Preview' : editing ? 'Onboard' : direct ? (travel ? 'Analog + RGB' : 'RGB') : travel ? 'Analog' : 'Digital';

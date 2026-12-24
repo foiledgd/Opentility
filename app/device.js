@@ -159,7 +159,7 @@ SOFTWARE.
     inside(o.system, 0, 3) &&
     inside(o.fn, 0, 255) &&
     inside(o.anti, 0, 1) &&
-    inside(o.stab, 0, 4) &&
+    inside(o.stab, 0, 5) &&
     inside(o.swap, 0, 1);
   const same = (a, b) =>
     a.firmware === b.firmware && units(a) === units(b) &&
@@ -477,6 +477,12 @@ SOFTWARE.
       requireValue(
         a.options.system === b.options.system && a.options.fn === b.options.fn,
         'System and Fn index are protected keyboard options.',
+      );
+    if (b.options)
+      requireValue(
+        inside(b.options.stab, 0, 4) || b.options.stab === a.options.stab ||
+          known.some(s => s.options?.stab === b.options.stab),
+        'Stabilization above 100% can only preserve or restore a value read from this keyboard.',
       );
     window.X68Extras?.validate(a, b, { restore: restoring, known, deviceId });
     for (let i = 0; i < N; ++i) {
@@ -808,6 +814,23 @@ SOFTWARE.
         if (reply[0] !== command) continue;
         if (!equal(reply, request)) return reply;
         ++echoes;
+      }
+      // R68 V502 may fill an all-off KBOPTION response in the GET buffer,
+      // retaining the request checksum. GET 0x89 has no parameter fields in
+      // the manufacturer driver. Challenge every result field twice: only a
+      // fresh reply that overwrites all five markers and retains that exact
+      // request's checksum can establish the zero-valued settings.
+      if (echoes === 3 && command === 0x89 && this.#deviceId === 3650 &&
+          supported(this.#firmware) && configurationUsage(this.device) === 2) {
+        let verified;
+        for (const marker of [0xff, 0xfe]) {
+          const header = [command, marker, marker, marker, marker, marker];
+          const expected = packet(header);
+          expected.fill(0, 1, 6);
+          verified = await this.#transfer(header, 22);
+          requireValue(equal(verified, expected), 'Could not verify zero keyboard options.');
+        }
+        return verified;
       }
       // A controller that fills the GET response in place can leave the
       // request checksum intact for slot 0 or rate index 0 (8 kHz). Accept

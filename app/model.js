@@ -364,7 +364,7 @@ function sanitizePatch(p) {
         !['anti', 'stab', 'swap'].includes(k) ||
         !Number.isInteger(v) ||
         v < 0 ||
-        v > (k === 'stab' ? 4 : 1)
+        v > (k === 'stab' ? 5 : 1)
       )
         reject();
       out.options[k] = v;

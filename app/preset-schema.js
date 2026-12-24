@@ -124,7 +124,7 @@ function validPreset(payload) {
   if (
     Object.hasOwn(p, 'options') &&
     (!only(p.options, ['anti', 'stab']) ||
-      !Object.entries(p.options).every(([k, v]) => integer(v, k === 'anti' ? 1 : 4)))
+      !Object.entries(p.options).every(([k, v]) => integer(v, k === 'anti' ? 1 : 5)))
   )
     return false;
   if (Object.hasOwn(p, 'advanced')) {

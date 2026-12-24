@@ -324,11 +324,13 @@ function performancePanel(s) {
   const code = !switches || !selected.size || someMixed(s, 'switches') ? -1 : switches[i];
   const canSwitch = dev && current === 'device' && switches && selected.size;
   return (
+    (rates.includes(s.rate) ? rateCard(s) : '') +
     '<article><h2>RT Stabilization</h2><p>Reduce repeated triggers near the bottom of a press. Stronger filtering can add delay.</p><label for="stab">Stabilization strength</label><select ' +
     (!opt ? 'disabled' : '') +
     ' id="stab">' +
     (opt
-      ? [0, 1, 2, 3, 4].map((n) => option(n, n ? n * 25 + '%' : 'Off', opt.stab)).join('')
+      ? [0, 1, 2, 3, 4].map((n) => option(n, n ? n * 25 + '%' : 'Off', opt.stab)).join('') +
+        (opt.stab === 5 ? option(5, '125% (onboard)', opt.stab) : '')
       : '<option>Unavailable</option>') +
     '</select>' +
     '<div class="bottom">' +
