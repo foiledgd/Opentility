@@ -1,3 +1,17 @@
+# Opentility 7.2.1
+
+[Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.2.1-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.2.1-Repo.zip)
+
+## R68 HE options and polling
+
+Polling rate is available in both Quick Settings and Performance. A verified rate remains editable even when optional filtering or switch settings cannot be read. 8000 Hz means 8 kHz, and changes use the existing live-save verification.
+
+The options reader recognizes the manufacturer's inherited 125% stabilization value without replacing it. Normal choices remain Off–100%; only a previously verified 125% setting can be preserved or restored. The R68's all-off options response receives an additional read-only check to distinguish a filled response from an echoed request. Unverified replies remain disabled.
+
+Includes the full R68 HE support from 7.2.0 below: actuation, Rapid Trigger, multiple Snappy Tappy pairs, macros, advanced keys, profiles, main/per-key RGB and separate side lighting, using the resolution reported by firmware. V502 is included in simulated protocol coverage. Install over the current app to keep settings and accounts.
+
+---
+
 # Opentility 7.2.0
 
 [Windows installer](https://opentility.kamiliscool.com/downloads/Opentility-7.2.0-Setup.exe) · [Open the web app](https://opentility.kamiliscool.com/) · [Complete source](https://opentility.kamiliscool.com/downloads/Opentility-7.2.0-Repo.zip)

@@ -2,13 +2,13 @@
 
 Test your keyboard and mouse, save custom profiles and edit supported device settings in desktop Chrome, Edge or the Windows x64 app. Gamepad output and software shortcuts are available only in the Windows app.
 
-[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.2.0-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.2.0](RELEASE-NOTES.md)
+[Open Opentility](https://opentility.kamiliscool.com/) · [Download for Windows](https://opentility.kamiliscool.com/downloads/Opentility-7.2.1-Setup.exe) · [Setup and recovery](START-HERE.txt) · [Version 7.2.1](RELEASE-NOTES.md)
 
 On Windows, run the installer and open **Opentility** from Start. Setup installs for your Windows account, adds an uninstaller and offers a desktop shortcut. Your local profiles stay in the same browser storage. The portable EXE remains available in [GitHub Releases](https://github.com/foiledgd/Opentility/releases/latest).
 
 ![Opentility Key Tester with live key activity on a full-size keyboard layout](docs/screenshots/digital.png)
 
-## New in 7.2.0: R68 HE onboard editing
+## New in 7.2.1: R68 HE onboard editing
 
 Configure the R68 HE's actuation, Rapid Trigger, remaps, macros, advanced keys, polling and lighting after its settings check. Side LEDs have separate controls. Sensor resolution follows the keyboard's reported 0.01, 0.005 or 0.001 mm step. Both known USB variants are supported. [R68 support and limits](docs/r68-he.md).
 
