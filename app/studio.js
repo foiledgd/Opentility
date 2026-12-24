@@ -311,7 +311,11 @@ const switchModels = {
   4: 'Heavenly King',
   5: 'Magneto',
   46: 'Red Sky Axis',
+  70: 'Li Yu (璃玉轴)',
 };
+const switchAllowed = (n) => Object.hasOwn(switchModels, n) &&
+  (n !== 46 || [2901, 2902, 3650].includes(dev?.deviceId)) &&
+  (n !== 70 || dev?.deviceId === 3650);
 const switchName = (n) => switchModels[n] || 'Unknown switch ' + n;
 function performancePanel(s) {
   const opt = s.options,
@@ -350,7 +354,7 @@ function performancePanel(s) {
       Object.hasOwn(switchModels, code) ? code : -1,
     ) +
     Object.entries(switchModels)
-      .filter(([n]) => +n !== 46 || [2901, 2902].includes(dev?.deviceId))
+      .filter(([n]) => switchAllowed(+n))
       .map(([n, name]) => option(+n, name, code))
       .join('') +
     '</select><div class="bottom">' +
@@ -377,7 +381,7 @@ document.addEventListener('change', (e) => {
   if (view !== 'performance' || busy) return;
   const n = +e.target.value;
   if (e.target.id === 'stab') return optionEdit('stab', n);
-  if (e.target.id !== 'switch-type' || !Object.hasOwn(switchModels, n) || !dev || current !== 'device')
+  if (e.target.id !== 'switch-type' || !switchAllowed(n) || !dev || current !== 'device')
     return;
   const group = [...selected];
   render();

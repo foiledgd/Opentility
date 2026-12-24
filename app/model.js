@@ -261,7 +261,7 @@ const names = {
   rt: 'Rapid Trigger',
   map: 'Remap',
 };
-const lows = { act: 10, rel: 1, press: 0.5, lift: 0.5, dead: 0, top: 0 },
+const lows = { act: 10, rel: 1, press: 0.1, lift: 0.1, dead: 0, top: 0 },
   highs = { act: 340, rel: 349, press: 200, lift: 200, dead: 100, top: 100 };
 const blank = () => ({ keys: {} });
 function uniform(which, fields) {
@@ -288,8 +288,23 @@ function defaults() {
   ];
 }
 const storeName = 'x68.utility.v1';
+// Stored distances use hundredths of a millimetre. A tenth of this unit is
+// 0.001 mm; decimal-safe checks avoid rejecting values such as 12.3.
+const distanceOnStep = (n, increment) => Number.isFinite(n) &&
+  Math.abs(n / increment - Math.round(n / increment)) < 1e-7;
 function validNum(n, min, max) {
-  return typeof n === 'number' && Number.isInteger(n * 2) && n >= min && n <= max;
+  return typeof n === 'number' && distanceOnStep(n, 0.1) && n >= min && n <= max;
+}
+function semanticSideLight(light) {
+  const fields = ['effect', 'speed', 'bright', 'option', 'rainbow', 'rgb'];
+  if (!light || typeof light !== 'object' || Array.isArray(light) ||
+      Object.keys(light).some(key => !fields.includes(key) && key !== 'raw'))
+    throw Error('Unsupported side lighting settings.');
+  const result = Object.fromEntries(fields.map(key => [key, clone(light[key])]));
+  if (typeof window === 'undefined' || !window.R68SideLight)
+    throw Error('Side lighting is unavailable in this app version.');
+  window.R68SideLight.validate(result);
+  return result;
 }
 function sanitizePatch(p) {
   const reject = () => {
@@ -340,6 +355,7 @@ function sanitizePatch(p) {
     }
     out.light = light;
   }
+  if (p.sideLight !== undefined) out.sideLight = semanticSideLight(p.sideLight);
   if (p.options !== undefined) {
     if (!p.options || typeof p.options !== 'object' || Array.isArray(p.options)) reject();
     out.options = {};
@@ -486,8 +502,27 @@ const deviceUnits = snapshot => snapshot.precision ?? (snapshot.firmware.startsW
 const matches = (b) =>
   dev && b.id === dev.deviceId && b.snapshot.slot === base.slot && b.snapshot.firmware === base.firmware &&
   deviceUnits(b.snapshot) === deviceUnits(base);
-const highRes = () => !dev || deviceUnits(base) === 2;
-const step = () => (highRes() ? 0.5 : 1);
+const step = () => dev ? 1 / deviceUnits(base) : 0.5;
+const highRes = () => step() < 1;
+const quantizeDistance = (n, increment = step()) => {
+  const factor = 1 / increment;
+  return Math.round(n * factor) / factor;
+};
+function distanceBounds(field) {
+  const min = ['press', 'lift'].includes(field) ? step() : lows[field];
+  let max = highs[field];
+  if (dev?.deviceId === 3650 && ['act', 'rel'].includes(field)) max = 330;
+  if (dev && field === 'top') max = Math.min(max, 255 / deviceUnits(base));
+  return { min, max };
+}
+function editableDistance(field, n) {
+  const { min, max } = distanceBounds(field);
+  if (!validNum(n, lows[field], max))
+    throw Error(names[field] + ' must be between ' + unit(min) + ' and ' + unit(max) +
+      (dev?.board?.name ? ' on ' + dev.board.name : ' on this keyboard') + '.');
+  // A saved finer RT value rounds to the destination keyboard's minimum step.
+  return Math.max(min, quantizeDistance(n));
+}
 const rt = (s, i) => !!(s.mode[i] & 128);
 function state(p = active().patch) {
   const s = clone(typeof editingBase === 'function' ? editingBase() : base);
@@ -503,7 +538,7 @@ function state(p = active().patch) {
     if (row.top != null && !s.top)
       throw Error('This profile edits the top dead zone, which is unavailable on this firmware.');
     if (row.switchType != null && current === 'device' && s.switches) s.switches[i] = row.switchType;
-    for (const f of DIST) if (row[f] != null) s[f][i] = Math.round(row[f] / step()) * step();
+    for (const f of DIST) if (row[f] != null) s[f][i] = editableDistance(f, row[f]);
     if (row.rt !== undefined) s.mode[i] = (s.mode[i] & 127) | (row.rt ? 128 : 0);
     // Only fill inactive blank values when the user enables Rapid Trigger.
     if (row.rt === true) {
@@ -520,6 +555,10 @@ function state(p = active().patch) {
   }
   if (p.rate) s.rate = p.rate;
   if (p.light) Object.assign(s.light, clone(p.light));
+  if (p.sideLight) {
+    if (!s.sideLight) throw Error('Side lighting has not been verified on this keyboard.');
+    Object.assign(s.sideLight, semanticSideLight(p.sideLight));
+  }
   if (s.light.effect === 13 && p.light?.effect === 13 && !s.colors)
     throw Error('Per-key colour is unavailable on this keyboard.');
   if (p.options) {
@@ -536,6 +575,7 @@ function state(p = active().patch) {
   }
   return s;
 }
+const semanticSideLightOrNull = value => value == null ? null : semanticSideLight(value);
 function changes(s) {
   const groups = new Map();
   function add(label, value, id) {
@@ -576,6 +616,11 @@ function changes(s) {
         (l.effect > 1 ? ' · Speed ' + l.speed * 25 + '%' : '') +
         (lightOptions[l.effect]?.[l.option] ? ' · ' + lightOptions[l.effect][l.option] : ''),
     );
+  }
+  if (!eq(semanticSideLightOrNull(base.sideLight), semanticSideLightOrNull(s.sideLight))) {
+    const l = s.sideLight;
+    add('Side lighting', (window.R68SideLight.effects[l.effect]?.name || 'Onboard effect') +
+      ' · ' + l.bright * 25 + '% · ' + (l.rainbow ? 'Rainbow' : colorHex(l.rgb)));
   }
   if (base.fn && s.fn)
     for (const i of ids)
@@ -643,6 +688,7 @@ function edit(fn) {
   render();
 }
 function modify(p, field, n) {
+  if (DIST.includes(field)) n = editableDistance(field, n);
   const before = state();
   if (['act', 'rel'].includes(field) && [...selected].some((i) => (before.mode[i] & 127) === 2))
     throw Error(

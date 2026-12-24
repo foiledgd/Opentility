@@ -95,7 +95,7 @@
     Object.freeze(rows);
     Object.freeze(codes);
     for (const [id, name, vid, pid] of variants) {
-      const writable = [2270, 2370, 2472, 2901, 2902].includes(id);
+      const writable = [2270, 2370, 2472, 2901, 2902, 3650].includes(id);
       list.push(Object.freeze({ id, name, vid, pid, layout, rows, codes, writable }));
     }
   }
@@ -206,7 +206,7 @@
     [
       [2901, 'X68 Pro HE', 0x3151, 0x502f], // c0bbfb39.js
       [2902, 'X68 HE', 0x3151, 0x502d], // c0bbfb39.js
-      [3650, 'R68 HE', 0x3151, 0x502d], // 07b71cae.js
+      [3650, 'R68 HE', 0x3151, 0x502d], // 76cae68e.js; same base matrix/RY5088 driver as f470e259.js
     ],
   );
   register(

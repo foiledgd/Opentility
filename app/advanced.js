@@ -484,7 +484,7 @@ function advPairTuning(s) {
   function range(k, title) {
     const act = k === 'act',
       min = act ? 10 : step(),
-      max = act ? 340 : 200;
+      max = distanceBounds(k).max;
     const v = valid ? s[k][a] : min;
     const value = !valid ? '–' : v !== s[k][b] ? 'Mixed' : unit(v);
     const input = `<input class="range" type="range" min="${min}" max="${max}" step="${step()}" value="${v}" style="--fill:${(100 * (v - min)) / (max - min)}%" data-adv-field="pair-${k}" id="adv-pair-${k}" ${!valid || (!act && !both) ? 'disabled' : ''}>`;
@@ -503,6 +503,7 @@ function advPairTuning(s) {
  ${range('act', 'Actuation point')}`;
 }
 function advAdjustPair(field, n) {
+  if (DIST.includes(field)) n = editableDistance(field, n);
   const s = state(),
     { valid, both, split } = advPairOptions(s);
   if (!valid || (!['rt', 'act'].includes(field) && !both)) return;
@@ -613,8 +614,8 @@ function advDks(s, spec) {
     .join('');
   return `<div class="adv-editor"><div>${advEditorHead(s, 'DKS · ' + advTag(advTool.key))}
  <p>Assign up to four outputs at two depths. Click an action to cycle through its modes.</p>
- ${advSlider('first', 'First point', spec.first, 10, spec.second - step(), step())}
- ${advSlider('second', 'Second point', spec.second, spec.first + step(), 320, step())}
+ ${advSlider('first', 'First point', spec.first, 10, quantizeDistance(spec.second - step()), step())}
+ ${advSlider('second', 'Second point', spec.second, quantizeDistance(spec.first + step()), 320, step())}
  </div><div><div class="adv-grid"><strong>Output</strong>${names.map((n) => `<strong>${n}</strong>`).join('')}${buttons}</div>
  <div class="adv-help">Hold lasts one stage. Extend carries a hold into the next stage. Releasing the key clears all holds.</div></div></div>`;
 }
@@ -842,7 +843,7 @@ document.addEventListener('change', (e) => {
   const n = +el.value;
   if (f.startsWith('pair-')) return advAdjustPair(f.slice(5), n);
   const v = advWorking(state());
-  if (['first', 'second', 'ms'].includes(f)) v[f] = n;
+  if (['first', 'second', 'ms'].includes(f)) v[f] = f === 'ms' ? n : quantizeDistance(n);
   if (['tap', 'hold'].includes(f) && choices[n]) v[f] = takeMap(choices[n]);
   if (f.startsWith('dks')) {
     const row = +f.slice(3);

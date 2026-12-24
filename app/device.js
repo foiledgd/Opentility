@@ -38,6 +38,7 @@ SOFTWARE.
   // firmware major version. New readings carry the confirmed wire factor.
   const units = s => s.precision ?? scale(s.firmware);
   const plainX68 = id => [2270,2472,2902].includes(id);
+  const wired66 = id => plainX68(id) || id === 3650;
   const RATE = [8000, 4000, 2000, 1000, 500, 250, 125];
   const KEYS = new Set([
     1, 7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73, 79, 85, 2, 8, 14, 20, 26, 32, 38, 44, 50, 56, 62,
@@ -60,12 +61,12 @@ SOFTWARE.
   function slotsFor(id, map) {
     const slots = Array.from({ length: N }, (_, i) => i);
     const fn = (i) => equal(map[i], [10, 1, 0, 0]);
-    if (id === 2902 || id === 2901) {
+    if (id === 2902 || id === 2901 || id === 3650) {
       const standard =
         fn(59) || [17, 23, 65].every((i, j) => equal(map[i], [0, 0, [227, 226, 228][j], 0]));
       const later = fn(65) || [11, 17, 71].every((i, j) => equal(map[i], [0, 0, [227, 226, 228][j], 0]));
-      requireValue(standard !== later, 'Cannot identify the modifier layout on this X68 HE.');
-      requireValue(id !== 2901 || later, 'Unexpected modifier positions on this X68 Pro HE.');
+      requireValue(standard !== later, 'Cannot identify the modifier layout on this keyboard.');
+      requireValue(![2901,3650].includes(id) || later, 'Unexpected modifier positions on this keyboard revision.');
       if (later) {
         slots[11] = 23;
         slots[17] = 11;
@@ -85,8 +86,8 @@ SOFTWARE.
   const TABLE = {
     act: [0, 10, 410, 10, 340],
     rel: [1, 0.5, 410, 1, 349],
-    press: [2, 0.5, 410, 0.5, 200],
-    lift: [3, 0.5, 410, 0.5, 200],
+    press: [2, 0.1, 410, 0.1, 200],
+    lift: [3, 0.1, 410, 0.1, 200],
     dead: [6, 0, 340, 0, 100],
     mode: [7, 0, 255, 0, 255],
   };
@@ -127,8 +128,10 @@ SOFTWARE.
     x == null || y == null ? x == null && y == null : JSON.stringify(x) === JSON.stringify(y);
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const inside = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const wireUnits = (n, factor) => Math.round(n * factor);
   const inUnits = (n, lo, hi, factor) =>
-    typeof n === 'number' && inside(n * factor, lo * factor, hi * factor);
+    typeof n === 'number' && Number.isFinite(n) && n >= lo && n <= hi &&
+    Math.abs(n * factor - wireUnits(n, factor)) < 1e-7;
   const vector = (v, n) => Array.isArray(v) && v.length === n;
   const bytes = (v, n) => vector(v, n) && Array.from(v).every((x) => inside(x, 0, 255));
   const equal = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -147,8 +150,11 @@ SOFTWARE.
   const lightOptionLimit = (effect) => effect === 4 ? 3 : [7, 11, 12, 15].includes(effect) ? 1 : 0;
   const normalizeLED = (rgb) => (equal(rgb, ledWhite) ? [255, 255, 255] : rgb);
   const lightValue = (l) => [l.effect, l.speed, l.bright, l.rainbow, l.option, ...normalizeLED(l.rgb)];
-  const switchSupported = (id, code) => inside(code, 0, 5) || ([2901, 2902].includes(id) && code === 46);
+  const switchSupported = (id, code) => inside(code, 0, 5) ||
+    ([2901, 2902, 3650].includes(id) && code === 46) || (id === 3650 && code === 70);
   const optionBytes = (o) => (o == null ? [] : [o.system, o.fn, o.anti, o.stab, o.swap]);
+  const sameSide = (a, b) => a == null || b == null ? a == null && b == null :
+    !!window.R68SideLight?.same(a, b);
   const validOptions = (o) =>
     inside(o.system, 0, 3) &&
     inside(o.fn, 0, 255) &&
@@ -162,6 +168,7 @@ SOFTWARE.
     a.rate === b.rate &&
     equal(optionBytes(a.options), optionBytes(b.options)) &&
     equal(lightValue(a.light), lightValue(b.light)) &&
+    sameSide(a.sideLight, b.sideLight) &&
     Object.keys(TABLE).every((k) => equal(a[k], b[k])) &&
     a.map.every((v, i) => equal(v, b.map[i])) &&
     optionalFields.every((k) => sameField(a[k], b[k])) &&
@@ -206,9 +213,9 @@ SOFTWARE.
   function checkShape(s) {
     requireValue(
       supported(s?.firmware) && inside(s.slot, 0, 3),
-      'Expected a compatible X68 HE profile.',
+      'Expected a compatible keyboard profile.',
     );
-    requireValue([1, 2].includes(units(s)), 'Unknown keyboard precision.');
+    requireValue([1, 2, 10].includes(units(s)), 'Unknown keyboard precision.');
     requireValue(RATE.includes(s.rate), 'Unknown USB polling rate.');
     const l = s.light;
     requireValue(
@@ -239,6 +246,12 @@ SOFTWARE.
   }
   function checkOptional(s) {
     if (s.options != null) requireValue(validOptions(s.options), 'Invalid keyboard options.');
+    if (s.sideLight != null) {
+      requireValue(window.R68SideLight, 'Side-light support is unavailable.');
+      // Validate retained wire bytes before any operation in a multi-setting
+      // write plan starts. The pure encoder also checks semantic fields.
+      window.R68SideLight.encode(s.sideLight);
+    }
     for (const k of optionalFields) {
       const v = s[k];
       if (v == null) continue;
@@ -251,7 +264,7 @@ SOFTWARE.
           /^V[45]/.test(s.firmware) &&
           vector(v, N) &&
           Array.from(v).every((n, i) =>
-            inUnits(n, 0, KEYS.has(i) ? 100 : 255 / units(s), units(s)),
+            inUnits(n, 0, KEYS.has(i) ? Math.min(100, 255 / units(s)) : 255 / units(s), units(s)),
           );
       else if (k === 'dks')
         valid =
@@ -458,6 +471,8 @@ SOFTWARE.
     const original = restoring || known.some((s) => same(s, b));
     checkAdvanced(a, b, known, original);
     requireValue((a.options == null) === (b.options == null), 'Keyboard options are unavailable.');
+    requireValue((a.sideLight == null) === (b.sideLight == null), 'Side lighting is unavailable.');
+    requireValue(a.sideLight == null || deviceId === 3650, 'Side lighting is not verified for this revision.');
     if (a.options)
       requireValue(
         a.options.system === b.options.system && a.options.fn === b.options.fn,
@@ -477,7 +492,8 @@ SOFTWARE.
         requireValue(KEYS.has(i), 'The profile would change a reserved switch.');
         requireValue(
           original ||
-            inUnits(b[key][i], lo, hi, key === 'mode' ? 1 : units(b)) ||
+            inUnits(b[key][i], lo, deviceId === 3650 && ['act','rel'].includes(key) ? Math.min(hi,330) : hi,
+              key === 'mode' ? 1 : units(b)) ||
             known.some((s) => s[key][i] === b[key][i]),
           'Setting outside the supported ' + key + ' range.',
         );
@@ -548,6 +564,7 @@ SOFTWARE.
           operations.push({ key: 'switches', changed: [i], values: b.switches, commit: true });
     if (!equal(optionBytes(a.options), optionBytes(b.options))) operations.push({ key: 'options' });
     if (!equal(lightValue(a.light), lightValue(b.light))) operations.push({ key: 'light' });
+    if (!sameSide(a.sideLight, b.sideLight)) operations.push({ key: 'sideLight' });
     if (a.rate !== b.rate) operations.push({ key: 'rate' });
     return operations;
   }
@@ -797,7 +814,7 @@ SOFTWARE.
       // that case only if two distinct GETs overwrite the result byte with
       // zero and retain their own checksums. A true echo fails both tests.
       if (echoes === 3 && (command === 0x84 || command === 0x83) &&
-          [2270, 2472, 2902].includes(this.#deviceId) && supported(this.#firmware) &&
+          wired66(this.#deviceId) && supported(this.#firmware) &&
           configurationUsage(this.device) === 2) {
         const index = command === 0x84 ? 1 : 2;
         let verified;
@@ -945,11 +962,13 @@ SOFTWARE.
         this.#travelFactor = await this.#precision(model, revision);
         this.#deviceId = id;
         this.#firmware = firmware;
-        // Only standard X68 HE units with a repeated precision response can
-        // override legacy firmware units. Radio versions on Pro remain gated.
+        // The R68 uses the same RY5088 settings protocol and later modifier
+        // matrix. A reported 0.001 mm resolution uses ten counts per app unit.
+        // Radio versions on Pro remain gated by their established scale.
         const writable = model.writable && configurationUsage(this.device) === 2 &&
           supported(firmware) && (this.#travelFactor === scale(firmware) ||
-            (plainX68(id) && [1, 2].includes(this.#travelFactor)));
+            (plainX68(id) && [1, 2].includes(this.#travelFactor)) ||
+            (id === 3650 && [1, 2, 10].includes(this.#travelFactor)));
         this.#board = writable === model.writable ? model : Object.freeze({ ...model, writable });
         if (this.macroReadFormat !== null) {
           // Compatibility readback was confirmed on plain X68 HE V504.
@@ -962,7 +981,7 @@ SOFTWARE.
           } catch { /* The V504 compatibility default also works without storage. */ }
         }
       }
-      else if (this.#board.writable && this.#travelFactor !== scale(firmware)) {
+      else if (this.#board.writable && (id === 3650 || this.#travelFactor !== scale(firmware))) {
         // An override must still be explicitly reported at each preflight.
         const precision = await this.#precision(model, version[7] | (version[8] << 8));
         requireValue(precision === this.#travelFactor, 'The keyboard precision changed. Reconnect.');
@@ -1093,7 +1112,7 @@ SOFTWARE.
         s.map = slots.map((i) => wireMap[i]);
         requireValue(
           defaultMatches(s.map) >= 40,
-          'Could not verify the 66-key X68 HE layout. At least 40 factory assignments are needed.',
+          'Could not verify the 66-key layout. At least 40 factory assignments are needed.',
         );
       }
       const factor = this.#travelFactor;
@@ -1140,7 +1159,7 @@ SOFTWARE.
           // Cross-check zero sentinels against mode in checkShape once all
           // columns have arrived. Never accept out-of-range active settings.
           (values) => [...KEYS].every((i) => inUnits(values[i], lo, hi, mode ? 1 : factor) ||
-            (plainX68(id) && values[i] === 0)),
+            (wired66(id) && values[i] === 0)),
         );
       }
       const wanted = operations?.find((op) => op.key === 'mode')?.values;
@@ -1224,6 +1243,18 @@ SOFTWARE.
         option: led[4] >> 4,
         rgb: fixed ? ledPalette[flag].slice() : normalizeLED([led[5], led[6], led[7]]),
       };
+      if (needs('sideLight')) {
+        s.sideLight = null;
+        if (id === 3650 && window.R68SideLight) {
+          try {
+            s.sideLight = await window.R68SideLight.read(this.#adapter(slots));
+          } catch (error) {
+            // A failed optional initial read only disables side lighting.
+            // Verification must never silently reuse the preceding value.
+            if (partial) throw error;
+          }
+        }
+      }
       if (window.X68Extras)
         await window.X68Extras.read(
           this.#adapter(slots),
@@ -1304,7 +1335,7 @@ SOFTWARE.
     }
     travel() {
       return this.#queue(async () => {
-        requireValue(this.#slots, 'Read the X68 HE first.');
+        requireValue(this.#slots, 'Read the keyboard first.');
         const values = await this.#travelFrame(null);
         return this.#slots.map((index) => values[index]);
       });
@@ -1322,7 +1353,7 @@ SOFTWARE.
           const finish = Number(commit && j === changed.length - 1);
           let value = values[index];
           if (key === 'snap' && value < N) value = this.#slots[value];
-          if (key === 'dks' || key === 'top') value *= this.#travelFactor;
+          if (key === 'dks' || key === 'top') value = wireUnits(value, this.#travelFactor);
           const bytes = key === 'actions' ? value : key === 'dks' ? [value & 255, value >> 8] : [value];
           await this.#send(packet([0x65, op, 0, this.#slots[index], finish], bytes), 45);
         }
@@ -1337,10 +1368,14 @@ SOFTWARE.
         await this.#send(packet([7, l.effect, 4 - l.speed, l.bright, flags, ...color], [], 8), 100);
       } else if (key === 'rate') {
         await this.#transfer([3, 0, RATE.indexOf(target.rate)], 500);
+      } else if (key === 'sideLight') {
+        requireValue(this.#deviceId === 3650 && target.sideLight && window.R68SideLight,
+          'Side lighting is unavailable. Read the keyboard again.');
+        await window.R68SideLight.write(this.#adapter(this.#slots), target.sideLight);
       } else {
         const op = TABLE[key][0],
           width = key === 'mode' ? 1 : 2;
-        const value = (index) => values[index] * (width === 1 ? 1 : this.#travelFactor);
+        const value = (index) => wireUnits(values[index], width === 1 ? 1 : this.#travelFactor);
         if (changed.length <= Math.ceil((N * width) / 56)) {
           for (const [j, index] of changed.entries()) {
             const finish = Number(commit && j === changed.length - 1);
@@ -1385,7 +1420,7 @@ SOFTWARE.
           else delete b.macroReadFormat;
         }
         if (restore)
-          for (const key of [...optionalFields, 'options', 'macros', 'fn', 'colors']) {
+          for (const key of [...optionalFields, 'options', 'macros', 'fn', 'colors', 'sideLight']) {
             if (!Object.hasOwn(b, key) && Object.hasOwn(a, key)) b[key] = structuredClone(a[key]);
           }
         checkChanges(

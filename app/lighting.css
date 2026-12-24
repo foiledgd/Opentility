@@ -43,6 +43,13 @@
   align-items: center;
   flex-wrap: wrap;
 }
+[data-side-light-panel] input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+[data-side-light-panel] .range:disabled::-webkit-slider-thumb {
+  box-shadow: none;
+}
 .light-block .light-row.tools,
 .light-block .light-tabs,
 .light-block #effect {

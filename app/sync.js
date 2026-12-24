@@ -281,6 +281,9 @@ function backupRestore(index) {
       for (const f of ['anti', 'swap', 'stab']) target.options[f] = old.options[f];
     target.rate = old.rate;
     target.light = clone(old.light);
+    // Older backups omit side LEDs. Preserve the current setting in that
+    // case, and never add a capability the connected keyboard did not verify.
+    if (old.sideLight && target.sideLight) target.sideLight = clone(old.sideLight);
     const diff = changes(target);
     if (!diff.length && eq(target, base)) return toast('Already matches the keyboard');
     const lines = diff
