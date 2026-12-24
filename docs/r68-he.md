@@ -16,6 +16,8 @@ Reported resolution is not a measurement of physical accuracy. The app does not 
 
 The top-dead-zone wire field is one byte. Its maximum is the smaller of 1 mm and `255 / wireUnitsPerMillimetre`: at 0.001 mm this is **0.255 mm**. The app checks this limit before encoding rather than allowing the value to wrap. Bottom dead zone uses a 16-bit field.
 
+Polling is available in both Quick Settings and Performance, independently of optional keyboard settings. An inherited stabilization value of 125% is preserved and shown, while ordinary editable choices remain Off–100%.
+
 Polling options are 125, 250, 500, 1000, 2000, 4000 and 8000 Hz. Polling and RT stabilization change real firmware settings. There is no additional verified R68-only low-latency toggle, and these controls do not establish measured end-to-end latency.
 
 ## Protocol basis
