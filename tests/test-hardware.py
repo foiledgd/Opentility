@@ -7,7 +7,7 @@ def fixture(name,start,stop):
     s=(root/'tests'/('test-'+name+'.cjs')).read_text()
     return s[s.index(start):s.index(stop,s.index(start))]
 js=fixture('lamp-array','function fakeLamp(','function setup()')+fixture('wooting-rgb','function fakeWootingRGB(','function setup()')
-js+=fixture('attack-rgb','function fake(','test(\'all 45')
+js+=fixture('attack-rgb','function fake(','test(\'all 44')
 js+="""
 const assert={equal(a,b){if(a!==b)throw Error('Invalid packet')},ok(a){if(!a)throw Error('Packet validation failed')},fail(s){throw Error(s)}};
 class Buffer extends Uint8Array{

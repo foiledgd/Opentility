@@ -6,11 +6,11 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const {join} = require('node:path');
-const source = ['boards.js','device.js'].map(n=>fs.readFileSync(join(__dirname,'../app',n),'utf8')).join('\n');
+const source = ['boards.js','r68-side-light.js','device.js'].map(n=>fs.readFileSync(join(__dirname,'../app',n),'utf8')).join('\n');
 
-function mock(id = 2270, revision = 0x303, moved = false, preferences = new Map()) {
+function mock(id = 2270, revision = 0x303, moved = false, preferences = new Map(), precisionFactor = revision>=0x500?2:1) {
   const board = {
-    id, revision, macroBlockReads: revision===0x504 && [2270,2472,2902].includes(id), slot:1, rate:3, led:[1, 2, 4, 7, 42, 144, 241], map:Buffer.alloc(512),
+    id, revision, macroBlockReads: revision===0x504 && [2270,2472,2902].includes(id), slot:1, rate:3, led:[1, 2, 4, 7, 42, 144, 241], sideLed:[4,2,3,1,88,99,11], map:Buffer.alloc(512),
     writes:[], reads:[], pending:null, shifted:false, options:{}, kbOption:[1,2,0,2,0],
     vendorId:0x3151, productId:[2370,2901].includes(id)?0x502f:0x502d, productName:' X68HE ', opened:false,
     collections:[{usagePage:65535, usage:2,
@@ -26,7 +26,7 @@ function mock(id = 2270, revision = 0x303, moved = false, preferences = new Map(
       assert.equal(b.length,64);
       assert.equal(this.pending,null,'HID requests cannot interleave');
       const [op, arg, cmd, page, last] = b;
-      const n = op === 7 ? 9 : 8;
+      const n = op === 7 || op === 8 ? 9 : 8;
       assert.equal(b.slice(0,n).reduce((acc,x)=>acc+x,0) % 256,255,'header checksum');
       if (op < 128) this.writes.push([...b]); else this.reads.push([...b]);
       const reply = Buffer.alloc(64);
@@ -40,8 +40,18 @@ function mock(id = 2270, revision = 0x303, moved = false, preferences = new Map(
       else if (op===0x84) reply[1]=this.slot;
       else if (op===0x83) reply[2]=this.rate;
       else if (op===0x87) reply.set(this.led,1);
+      else if (op===0x88) {
+        if (this.sideUnavailable) throw new DOMException("Side lights unavailable", "NetworkError");
+        reply.set(this.sideLed,1);
+      }
       else if (op===0x89) {
-        if (this.kbOption) reply.set(this.kbOption,1);
+        if (this.optionReplyMode) {
+          reply.set(b);
+          if (this.optionReplyMode!=='echo') reply.set(this.kbOption,1);
+          if (this.optionReplyMode==='stale') reply[7]=0x76;
+          if (this.optionReplyMode==='partial') reply[5]=b[5];
+        }
+        else if (this.kbOption) reply.set(this.kbOption,1);
         else reply.set(b);
       } else if (op===0x09) {
         assert.equal(b[6],0);
@@ -120,6 +130,8 @@ function mock(id = 2270, revision = 0x303, moved = false, preferences = new Map(
         return;
       } else if (op===0x07) {
         if (!this.ignoreWrite) this.led=Array.from(b.slice(1,8)); return;
+      } else if (op===0x08) {
+        if (!this.ignoreWrite && !this.ignoreSideWrite) this.sideLed=Array.from(b.slice(1,8)); return;
       } else if (op===0x03) {
         assert.equal(arg,0); assert.ok(cmd<7);
         if (!this.ignoreWrite) this.rate=cmd;
@@ -148,8 +160,8 @@ function mock(id = 2270, revision = 0x303, moved = false, preferences = new Map(
     const slot=1+6*c+r;
     board.map.set(hid===-1 ? [10,1,0,0]:[0,0,hid,0],slot*4);
   }));
-  const scale = revision>=0x500?2:1;
-  board.cols[251]=Buffer.alloc(128).fill(30*scale);
+  const scale = precisionFactor;
+  board.cols[251]=Buffer.alloc(128).fill(Math.min(30*scale,255));
   board.cols[252]=Buffer.alloc(128);
   board.cols[251][127]=255;
   board.cols[252][127]=255;
@@ -580,6 +592,73 @@ test('live changes preflight and verify options, keep fields omitted from legacy
   assert.equal(restored.options.stab,2);
   assert.deepEqual(board.writes.map(b=>b[0]),[9,3]);
 });
+test('R68 zero keyboard options require two fresh in-place GET challenges and remain editable',async()=>{
+  const {board,choose}=mock(3650,0x502,true);
+  board.features=[0xaa,1,0];board.kbOption=[0,0,0,0,0];board.optionReplyMode='inplace';
+  const d=await choose(), before=await d.read();
+  assert.deepEqual(structuredClone(before.options),{system:0,fn:0,anti:0,stab:0,swap:0});
+  assert.equal(board.writes.length,0);
+  const queries=board.reads.filter(b=>b[0]===0x89);
+  assert.equal(queries.length,10);
+  for (const offset of [0,5]) {
+    assert.ok(queries.slice(offset,offset+3).every(b=>b.slice(1,6).every(v=>v===0)));
+    for (const [n,marker] of [[3,255],[4,254]]) {
+      assert.deepEqual(queries[offset+n].slice(1,6),Array(5).fill(marker));
+      assert.equal(queries[offset+n][7],255-((0x89+marker*5)&255));
+    }
+  }
+  const next=structuredClone(before);next.options.anti=1;next.options.swap=1;
+  const saved=await d.apply(before,next,null,{live:true});
+  assert.deepEqual(structuredClone(saved.options),next.options);
+  assert.deepEqual(board.kbOption,[0,0,1,0,1]);
+  const restored=await d.apply(saved,before,null,{restore:true});
+  assert.deepEqual(structuredClone(restored.options),structuredClone(before.options));
+  assert.deepEqual(board.writes.map(b=>b[0]),[0x09,0x09]);
+  await d.close();
+});
+test('zero-option challenges reject pure echoes, stale checksums, partial overwrites and non-R68 devices',async()=>{
+  for (const [id,mode] of [[3650,'echo'],[3650,'stale'],[3650,'partial'],[2902,'inplace']]) {
+    const {board,choose}=mock(id,0x502,true);
+    board.features=[0xaa,1,0];board.kbOption=[0,0,0,0,0];board.optionReplyMode=mode;
+    const d=await choose(), before=await d.read();
+    assert.equal(before.options,null);
+    const next=structuredClone(before);next.options={system:0,fn:0,anti:1,stab:0,swap:0};
+    await assert.rejects(d.apply(before,next,null,{live:true}),/options.*unavailable/i);
+    assert.equal(board.writes.length,0);
+    if(id!==3650) assert.ok(board.reads.filter(b=>b[0]===0x89).every(b=>b.slice(1,6).every(v=>v===0)));
+    await d.close();
+  }
+});
+test('onboard stabilization 125% is read and preserved, normal edits and known undo remain verified',async()=>{
+  const {board,choose}=mock(3650,0x502,true);
+  board.features=[0xaa,1,0];board.kbOption=[1,2,0,5,0];
+  const d=await choose(), before=await d.read();
+  assert.equal(before.options.stab,5);assert.equal(board.writes.length,0);
+  const other=structuredClone(before);other.options.anti=1;
+  const preserved=await d.apply(before,other,null,{live:true});
+  assert.deepEqual(board.kbOption,[1,2,1,5,0]);
+  const normal=structuredClone(preserved);normal.options.stab=0;
+  const disabled=await d.apply(preserved,normal,null,{live:true});
+  assert.equal(disabled.options.stab,0);assert.deepEqual(board.kbOption,[1,2,1,0,0]);
+  const undone=await d.apply(disabled,preserved,null,{restore:true});
+  assert.equal(undone.options.stab,5);assert.deepEqual(board.kbOption,[1,2,1,5,0]);
+  assert.deepEqual(board.writes.map(b=>b[4]),[5,0,5]);
+  assert.ok(board.writes.every(b=>b[0]===0x09));
+  await d.close();
+});
+test('new stabilization 125% is forbidden without an observed value, and raw value6 stays unavailable',async()=>{
+  const {board,choose}=mock(3650,0x502,true);
+  board.features=[0xaa,1,0];
+  const d=await choose(), before=await d.read(), forged=structuredClone(before);
+  forged.options.stab=5;
+  for(const restore of [false,true])
+    await assert.rejects(d.apply(before,forged,null,{restore}),/only preserve or restore/);
+  assert.equal(board.writes.length,0);
+  board.kbOption[3]=6;
+  assert.equal((await d.read()).options,null);
+  assert.equal(board.writes.length,0);
+  await d.close();
+});
 test('registered keyboard revisions map physical rows to live switch travel and gate all writes',async()=>{
   const {X68Boards}=mock();
   const all=X68Boards.list;
@@ -588,7 +667,7 @@ test('registered keyboard revisions map physical rows to live switch travel and 
   assert.equal(new Set(all.map(b=>b.layout)).size,21);
   assert.equal(new Set(all.map(b=>b.name)).size,37);
   assert.equal(X68Boards.filters.length,5);
-  assert.deepEqual(Array.from(all.filter(b=>b.writable).map(b=>b.id)).sort(),[2270,2370,2472,2901,2902]);
+  assert.deepEqual(Array.from(all.filter(b=>b.writable).map(b=>b.id)).sort(),[2270,2370,2472,2901,2902,3650]);
   for(const meta of all) {
     const {board,choose}=mock(meta.id,0x505,meta.codes.Fn===65);
     board.vendorId=meta.vid;
@@ -632,30 +711,185 @@ test('registered keyboard revisions map physical rows to live switch travel and 
     await d.close();
   }
 });
-test('R68 HE accepts both wired USB identities while keeping X68 settings locked',async()=>{
-  for (const pid of [0x502d,0x5029]) {
-    const {board,choose,X68Boards}=mock(3650,0x505,true);
-    board.productId=pid;
-    board.productName='USB Keyboard';
-    board.features=[0xaa,1,0];
-    const d=await choose();
-    assert.equal(board.reads.length,0,'selection does not probe or write');
-    assert.ok(board.options.filters.some(f=>f.vendorId===0x3151 && f.productId===pid));
-    assert.equal(await d.inspect(),null);
-    assert.equal(d.board.id,3650);
-    assert.equal(d.board.name,'R68 HE');
-    assert.equal(d.board.vid,0x3151);
-    assert.equal(d.board.pid,pid,'the session retains the actual USB identity');
-    assert.ok(Object.isFrozen(d.board));
-    assert.equal(d.board.writable,false);
-    assert.equal(d.travelAvailable,true);
-    assert.equal(d.macroReadFormat,null);
-    assert.equal((await d.travelByCode()).MetaLeft,127);
-    await assert.rejects(d.read(),/read-only/);
-    await assert.rejects(d.apply({},{}),/read-only/);
-    await assert.rejects(d.switchSlot(1),/read-only/);
+for (const pid of [0x502d,0x5029]) for (const [enumValue,factor] of [[0,1],[1,2],[2,10]]) {
+  test('R68 V502 full settings, USB '+pid.toString(16)+' precision '+enumValue,async()=>{
+    const {board,choose}=mock(3650,0x502,true,new Map(),factor);
+    board.productId=pid;board.productName='R68 HE';board.features=[0xaa,enumValue,0];
+    // These R68 Fn actions differ from the X68 defaults and must survive edits.
+    for (const [slot,action] of [[16,[13,8,0,0]],[22,[13,8,3,0]],[28,[10,24,0,0]]])
+      board.fn.set(action,slot*4);
+    const rawFn=Buffer.from(board.fn), rawCols=structuredClone(board.cols);
+    const d=await choose(), before=await d.read();
+    assert.equal(d.board.writable,true);assert.equal(d.board.id,3650);assert.equal(d.board.pid,pid);
+    assert.equal(d.firmware,'V502');assert.equal(before.precision,factor);
+    assert.equal(before.slot,1);assert.equal(before.rate,1000);
+    assert.equal(before.map[17][2],227);assert.equal(before.map[23][2],226);
+    assert.deepEqual(Array.from(before.map[59]),[10,1,0,0]);assert.equal(before.map[65][2],228);
+    assert.equal(before.act[17],200);assert.equal(before.press[17],50);
+    assert.equal(before.top[17],Math.min(30,255/factor));
+    assert.ok(before.fn && before.macros?.length===8 && before.colors && before.sideLight);
+    assert.equal(board.writes.length,0,'identifying and reading never write');
+    const target=structuredClone(before), step=1/factor;
+    target.act[17]=10+step;target.rel[17]=5+step;
+    target.press[17]=step;target.lift[17]=step;target.dead[17]=step;target.mode[17]=128;
+    target.top[17]=step;target.top[23]=Math.min(100,255/factor);
+    target.switches[17]=46;target.switches[23]=70;
+    target.map[23]=[0,0,61,0];target.rate=8000;
+    const saved=await d.apply(before,target,null,{live:true});
+    assert.deepEqual(structuredClone(saved),structuredClone(target));
+    assert.equal(board.cols[0].readUInt16LE(11*2),10*factor+1);
+    assert.equal(board.cols[1].readUInt16LE(11*2),5*factor+1);
+    for (const col of [2,3,6]) assert.equal(board.cols[col].readUInt16LE(11*2),1);
+    assert.equal(board.cols[251][11],1);assert.equal(board.cols[251][17],Math.min(100*factor,255));
+    assert.equal(board.cols[252][11],46);assert.equal(board.cols[252][17],70);
+    assert.equal(board.map[17*4+2],61);assert.equal(board.rate,0);
+    assert.equal(board.slot,1);assert.ok(!board.writes.some(b=>b[0]===4));
+    assert.deepEqual(board.fn,rawFn,'per-key edits preserve the manufacturer Fn actions');
+    for (const col of [0,1,2,3,6,7,251,252])
+      assert.deepEqual(new Uint8Array(board.cols[col].slice(-2)),rawCols[col].slice(-2),'reserved cells '+col);
+    const restored=await d.apply(saved,before,null,{restore:true});
+    assert.deepEqual(structuredClone(restored),structuredClone(before));
+    assert.deepEqual(structuredClone(board.cols),rawCols);
+    const writes=board.writes.length;
+    assert.equal((await d.switchSlot(1)).slot,1);assert.equal(board.writes.length,writes);
+    assert.equal((await d.switchSlot(3)).slot,3);
+    assert.deepEqual(board.writes.at(-1).slice(0,2),[4,3]);
+    await d.close();
+  });
+}
+test('R68 precise settings reject fractional wire units, overflow, unsupported switches and stale precision',async()=>{
+  const {board,choose}=mock(3650,0x502,true,new Map(),10);
+  board.features=[0xaa,2,0];
+  const d=await choose(), before=await d.read();
+  for (const change of [
+    s=>s.top[17]=25.6, s=>s.top[17]=0.05, s=>s.top[17]=-0.1,
+    s=>s.act[17]=330.1, s=>s.act[17]=9.9, s=>s.act[17]=10.05,
+    s=>s.press[17]=0.05, s=>s.press[17]=0, s=>s.lift[17]=200.1,
+    s=>s.dead[17]=0.05, s=>s.switches[17]=71, s=>s.top[127]=0,
+  ]) {
+    const target=structuredClone(before);change(target);
+    await assert.rejects(d.apply(before,target,null,{live:true}));
     assert.equal(board.writes.length,0);
-    assert.equal(X68Boards.byId[3650].pid,0x502d,'matching the alternate does not change the catalog');
+  }
+  const target=structuredClone(before);target.rate=8000;
+  board.features=[0xaa,1,0];
+  await assert.rejects(d.apply(before,target,null,{live:true}),/precision changed/);
+  assert.equal(board.writes.length,0);
+  await d.close();
+});
+test('R68 supports independent snap pairs, DKS and Mod Tap in the later modifier matrix',async()=>{
+  const {board,choose,X68Device}=mock(3650,0x502,true,new Map(),10);
+  board.features=[0xaa,2,0];
+  const d=await choose(), before=await d.read(), target=structuredClone(before);
+  X68Device.setAdvanced(target,9,{kind:7,partner:21});
+  target.mode[17]=128;X68Device.setAdvanced(target,17,{kind:7,partner:23});
+  const maps=[[0,0,5,0],[0,0,6,0],[0,0,7,0],[0,0,8,0]], actions=[11,4,16,64];
+  X68Device.setAdvanced(target,65,{kind:2,first:75.1,second:250.1,maps,actions});
+  X68Device.setAdvanced(target,45,{kind:3,ms:230,hold:[0,0,224,0],tap:[0,0,9,0]});
+  const saved=await d.apply(before,target,null,{live:true});
+  assert.deepEqual(structuredClone(saved),structuredClone(target));
+  for (const [a,b] of [[14,20],[9,21],[11,17]]) {
+    assert.equal(board.cols[9][a],b);assert.equal(board.cols[9][b],a);
+    assert.equal(board.cols[7][a]&127,7);assert.equal(board.cols[7][b]&127,7);
+  }
+  assert.equal(board.cols[7][11],135);
+  assert.equal(board.cols[4].readUInt16LE(71*2),751);assert.equal(board.cols[0].readUInt16LE(71*2),2501);
+  assert.equal(board.cols[7][71],2);assert.equal(board.cols[7][45],3);assert.equal(board.cols[5][45],23);
+  for(let j=0;j<4;j++) {
+    assert.equal(board.cols[10][128*j+71],actions[j]);
+    assert.equal((j?board.layers[j-1]:board.map)[71*4+2],maps[j][2]);
+  }
+  const restored=await d.apply(saved,before,null,{restore:true});
+  assert.deepEqual(structuredClone(restored),structuredClone(before));
+  await d.close();
+});
+for (const revision of [0x502,0x504]) test('R68 macros use standard even slots and preserve native Fn actions on V'+revision.toString(16),async()=>{
+  const {board,choose,X68Extras}=mock(3650,revision,true);
+  board.features=[0xaa,1,0];
+  for (const [slot,action] of [[16,[13,8,0,0]],[22,[13,8,3,0]],[28,[10,24,0,0]]])
+    board.fn.set(action,slot*4);
+  const rawFn=Buffer.from(board.fn), d=await choose(), before=await d.read();
+  assert.equal(d.macroReadFormat,null);assert.equal(before.macroReadFormat,undefined);
+  assert.deepEqual([...new Set(board.reads.filter(b=>b[0]===0x8b).map(b=>b[1]))],[0,2,4,6,8,10,12,14]);
+  await assert.rejects(d.setMacroReadFormat('block'),/only selectable/);
+  assert.equal(board.writes.length,0);
+  const target=structuredClone(before);
+  target.macros[3]={repeat:2,events:[{hid:4,down:true,delay:30},{hid:4,down:false,delay:170}]};
+  target.fn[17]=X68Extras.binding(3,1);target.map[65]=X68Extras.binding(3,0);
+  const saved=await d.apply(before,target,null,{live:true});
+  assert.deepEqual(structuredClone(saved),structuredClone(target));
+  assert.ok(board.writes.filter(b=>b[0]===0x0b).every(b=>b[1]===6));
+  assert.deepEqual(board.writes[0].slice(0,2),[0x0b,6]);
+  assert.equal(board.fn[11*4],9);assert.equal(board.map[71*4+2],6);
+  for(const slot of [16,22,28]) assert.deepEqual(board.fn.subarray(slot*4,slot*4+4),rawFn.subarray(slot*4,slot*4+4));
+  await d.apply(saved,before,null,{restore:true});assert.deepEqual(board.fn,rawFn);
+  await d.close();
+});
+test('R68 main and side lighting are independently verified and restore exact indexed side bytes',async()=>{
+  const {board,choose,window}=mock(3650,0x502,true);
+  board.features=[0xaa,1,0];
+  const rawSide=[...board.sideLed], rawMain=[...board.led];
+  const d=await choose(), before=await d.read();
+  assert.deepEqual(Array.from(before.sideLight.rgb),[255,128,0]);
+  const target=structuredClone(before);
+  target.sideLight={...target.sideLight,effect:5,speed:0,bright:4,rainbow:false,rgb:[12,34,56]};
+  const side=await d.apply(before,target,null,{live:true});
+  assert.ok(window.R68SideLight.same(side.sideLight,target.sideLight));
+  assert.deepEqual(board.sideLed,[5,0,4,7,12,34,56]);assert.deepEqual(board.led,rawMain);
+  assert.deepEqual(board.writes.map(b=>b[0]),[0x08]);
+  const mainTarget=structuredClone(side);
+  mainTarget.light={effect:2,speed:4,bright:1,option:0,rainbow:false,rgb:[76,54,32]};
+  const main=await d.apply(side,mainTarget,null,{live:true});
+  assert.deepEqual(board.led,[2,0,1,7,76,54,32]);assert.deepEqual(board.sideLed,[5,0,4,7,12,34,56]);
+  assert.deepEqual(board.writes.map(b=>b[0]),[0x08,0x07]);
+  const sideUndo=structuredClone(main);sideUndo.sideLight=structuredClone(before.sideLight);
+  const reverted=await d.apply(main,sideUndo,null,{live:true});
+  assert.deepEqual(board.sideLed,rawSide);assert.deepEqual(board.led,[2,0,1,7,76,54,32]);
+  const final=await d.apply(reverted,before,null,{restore:true});
+  assert.deepEqual(structuredClone(final),structuredClone(before));assert.deepEqual(board.led,rawMain);
+  assert.deepEqual(board.writes.map(b=>b[0]),[0x08,0x07,0x08,0x07]);
+  await d.close();
+});
+test('R68 missing side-light reports leave the full editor working and failed side writes are reported',async()=>{
+  const {board,choose}=mock(3650,0x502,true);
+  board.features=[0xaa,1,0];board.sideUnavailable=true;
+  const d=await choose(), before=await d.read();assert.equal(before.sideLight,null);
+  const target=structuredClone(before);target.rate=8000;
+  assert.equal((await d.apply(before,target,null,{live:true})).rate,8000);
+  board.sideUnavailable=false;
+  const current=await d.read(), changed=structuredClone(current);changed.sideLight.bright=1;
+  board.ignoreSideWrite=true;
+  await assert.rejects(d.apply(current,changed,null,{live:true}),/side lighting.*partial/i);
+  assert.deepEqual(board.sideLed,[4,2,3,1,88,99,11]);
+  await d.close();
+});
+test('invalid retained side-light bytes reject the whole write plan before other settings change',async()=>{
+  const {board,choose}=mock(3650,0x502,true);
+  board.features=[0xaa,1,0];
+  const d=await choose(),before=await d.read();
+  const originalMain=[...board.led],originalSide=[...board.sideLed];
+  for(const raw of [null,[4,2,3,9,1,2,3],[4,2,3,0x17,1,2,3],[4,2,3,7,1,2]]) {
+    const target=structuredClone(before);
+    target.light.bright=1;target.act[17]=190;
+    target.sideLight={...target.sideLight,bright:1,raw};
+    await assert.rejects(d.apply(before,target,null,{live:true}),/side lighting/i);
+    assert.equal(board.writes.length,0,'invalid side data must not follow an earlier key or main LED write');
+    assert.deepEqual(board.led,originalMain);assert.deepEqual(board.sideLed,originalSide);
+  }
+  await d.close();
+});
+test('R68 refuses full editing on travel-only usage, malformed precision, or the old modifier matrix',async()=>{
+  for (const mutate of [
+    b=>b.collections[0].usage=1,
+    b=>b.features=[0xaa,3,0],
+    b=>b.map.set(mock(3650,0x502,false).board.map),
+    b=>b.map.fill(0),
+    b=>b.id=9999,
+  ]) {
+    const {board,choose}=mock(3650,0x502,true);
+    board.features=[0xaa,1,0];mutate(board);
+    const d=await choose();await assert.rejects(d.read());
+    await assert.rejects(d.apply({},{}));assert.equal(board.writes.length,0);
     await d.close();
   }
 });
