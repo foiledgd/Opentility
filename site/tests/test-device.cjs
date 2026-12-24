@@ -632,6 +632,70 @@ test('registered keyboard revisions map physical rows to live switch travel and 
     await d.close();
   }
 });
+test('R68 HE accepts both wired USB identities while keeping X68 settings locked',async()=>{
+  for (const pid of [0x502d,0x5029]) {
+    const {board,choose,X68Boards}=mock(3650,0x505,true);
+    board.productId=pid;
+    board.productName='USB Keyboard';
+    board.features=[0xaa,1,0];
+    const d=await choose();
+    assert.equal(board.reads.length,0,'selection does not probe or write');
+    assert.ok(board.options.filters.some(f=>f.vendorId===0x3151 && f.productId===pid));
+    assert.equal(await d.inspect(),null);
+    assert.equal(d.board.id,3650);
+    assert.equal(d.board.name,'R68 HE');
+    assert.equal(d.board.vid,0x3151);
+    assert.equal(d.board.pid,pid,'the session retains the actual USB identity');
+    assert.ok(Object.isFrozen(d.board));
+    assert.equal(d.board.writable,false);
+    assert.equal(d.travelAvailable,true);
+    assert.equal(d.macroReadFormat,null);
+    assert.equal((await d.travelByCode()).MetaLeft,127);
+    await assert.rejects(d.read(),/read-only/);
+    await assert.rejects(d.apply({},{}),/read-only/);
+    await assert.rejects(d.switchSlot(1),/read-only/);
+    assert.equal(board.writes.length,0);
+    assert.equal(X68Boards.byId[3650].pid,0x502d,'matching the alternate does not change the catalog');
+    await d.close();
+  }
+});
+test('R68 USB alternatives are not shared with other models or unverified interfaces',async()=>{
+  for (const [id,vid,pid] of [
+    [3650,0x3151,0x502f],[3650,0x3151,0x5030],[3650,0x39ab,0x9016],
+    [2270,0x3151,0x5029],[9999,0x3151,0x5029],
+  ]) {
+    const {board,choose}=mock(id,0x505,true);
+    board.vendorId=vid;
+    board.productId=pid;
+    board.productName='R68 HE';
+    const d=await choose();
+    await assert.rejects(d.identify(),error=>{
+      const hex=n=>n.toString(16).toUpperCase().padStart(4,'0');
+      assert.ok(error.message.includes(String(id)));
+      assert.ok(error.message.includes('V505'));
+      assert.ok(error.message.includes(hex(vid)+':'+hex(pid)), 'diagnostic includes actual USB IDs');
+      if(id===3650) assert.match(error.message,/R68 HE/);
+      return true;
+    });
+    assert.ok(board.reads.every(b=>b[0]===0x8f),'reject before probing settings or sensors');
+    await assert.rejects(d.apply({},{}));
+    assert.equal(board.writes.length,0);
+    await d.close();
+  }
+});
+test('R68 identity cannot change between supported USB alternatives within a session',async()=>{
+  for (const [before,after] of [[0x502d,0x5029],[0x5029,0x502d]]) {
+    const {board,choose}=mock(3650,0x505,true);
+    board.productId=before;
+    const d=await choose();
+    await d.identify();
+    board.productId=after;
+    await assert.rejects(d.identify(),/identity|interface|changed/i);
+    assert.equal(d.board.pid,before);
+    assert.equal(board.writes.length,0);
+    await d.close();
+  }
+});
 test('matrix locations follow each model rather than current key assignments',()=>{
   const {X68Boards:{byId}}=mock();
   for(const [id,code,expected] of [
@@ -898,7 +962,7 @@ test('explicit selection releases every failed interface and does not trust a pr
   const {board,X68Device}=mock();
   board.productName='Attack Shark X68 HE';
   board.id=1466;
-  await assert.rejects(X68Device.choose(d=>d.inspect()),/not a supported/);
+  await assert.rejects(X68Device.choose(d=>d.inspect()),/device 1466.*not verified on USB 3151:502D/);
   assert.equal(board.opened,false);
   assert.equal(board.writes.length,0);
   board.collections=[{usage:6,usagePage:1,featureReports:board.collections[0].featureReports}];

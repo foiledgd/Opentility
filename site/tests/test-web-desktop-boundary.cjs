@@ -33,15 +33,18 @@ test('controller backups remain inert and keep their exact valid maps', async ()
 
 test('a saved Gamepad launch page falls back without deleting desktop preferences', () => {
   const src=source('shell'), boot=src.slice(src.indexOf('function boot()'));
-  let rendered=0;
+  let rendered=0, accountReady;
+  const restore=Promise.resolve();
   const context=vm.createContext({GALLERY_ONLY:false,initProfiles(){},boardInit(){},prefs:{home:'gamepad'},
-    canMenu:target=>target!=='gamepad',render:()=>rendered++,accounts:{start(){}},location:{hash:''},
+    canMenu:target=>target!=='gamepad',render:()=>rendered++,accounts:{start:()=>restore},
+    manager:{start:ready=>{accountReady=ready;}},location:{hash:''},
     navigator:{},view:'gamepad',page:'gamepad'});
   vm.runInContext(boot+';boot()',context);
   assert.equal(context.view,'universal');
   assert.equal(context.page,'keyboard');
   assert.equal(context.prefs.home,'gamepad');
   assert.equal(rendered,1);
+  assert.equal(accountReady,restore);
 });
 
 test('the launch-page chooser shows the effective fallback without rewriting backups', () => {

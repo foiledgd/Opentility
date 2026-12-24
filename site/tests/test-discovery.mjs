@@ -98,9 +98,9 @@ test('Homepage explains the app and links to its web and Windows versions withou
   assert.ok(html.includes('Your keys. Your mouse.<br>Your setup.'));
   assert.ok(html.includes('class="windows-logo"'));
   assert.ok(readFileSync('web/browser.js','utf8').includes('https://github.com/foiledgd/Opentility/releases/latest/download/Opentility-Setup.exe'));
-  assert.ok(html.includes('href="/downloads/Opentility-7.1.1-Setup.exe"'));
+  assert.ok(html.includes('href="/downloads/Opentility-7.1.2-Setup.exe"'));
   assert.ok(html.includes('class="web-button" href="'+site+'/">Open web app'));
-  assert.ok(html.includes('href="/downloads/Opentility-7.1.1-notes.txt"'));
+  assert.ok(html.includes('href="/downloads/Opentility-7.1.2-notes.txt"'));
   assert.equal((await get('/about','https://presets.kamiliscool.com')).status,404);
   assert.equal(r.headers.get('Cache-Control'),'no-store');
   assert.match(html,/href="\/overview-v4.css"/);
