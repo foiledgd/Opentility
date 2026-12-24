@@ -33,10 +33,12 @@ const CommunityData = (() => {
     if (kind === 'lighting') {
       const fields = ['effect', 'speed', 'bright', 'option', 'rainbow', 'rgb'];
       if (
-        !exactly(p, ['keys', 'light', 'colors']) ||
+        !exactly(p, ['keys', 'light', 'colors', 'sideLight']) ||
         Object.keys(p.keys).length ||
         !exactly(p.light, fields) ||
-        fields.some((f) => !Object.hasOwn(p.light, f))
+        fields.some((f) => !Object.hasOwn(p.light, f)) ||
+        (p.sideLight !== undefined && (!exactly(p.sideLight, fields) ||
+          fields.some(f => !Object.hasOwn(p.sideLight, f))))
       )
         invalid();
       patch = sanitizePatch(p);
@@ -89,6 +91,7 @@ const CommunityData = (() => {
       rainbow,
     };
     const p = { keys: {}, light };
+    if (s.sideLight) p.sideLight = semanticSideLight(s.sideLight);
     if (!Object.hasOwn(effects, effect) || (effect === 13 && !s.colors))
       throw Error('Choose a supported RGB effect first.');
     if (effect === 13) {
