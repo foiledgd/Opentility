@@ -97,6 +97,59 @@ test('all 45 additional revisions can edit verified global RGB, with no matrix o
     assert.equal(d.rgbLight,null);
   }
 });
+test('both R68 wired interfaces verify RGB edits and undo without granting the full editor',async()=>{
+  for (const pid of [0x502d,0x5029]) {
+    const {board,d}=fake(3650);
+    board.productId=pid;
+    const before=[...board.led];
+    assert.equal(await d.inspect(),null);
+    assert.equal(d.board.pid,pid);
+    assert.equal(d.board.writable,false);
+    assert.equal(d.travelAvailable,true);
+    assert.ok(d.rgbLight);
+    assert.equal(board.writes.length,0,'connection only reads');
+    await assert.rejects(d.read(),/read-only/);
+    await assert.rejects(d.apply({},{}),/read-only/);
+    await assert.rejects(d.switchSlot(1),/read-only/);
+    const target={...d.rgbLight,effect:2,speed:4,bright:3,option:0,rainbow:false,rgb:[11,22,33]};
+    assert.deepEqual(await d.applyRGB(target),target);
+    assert.deepEqual(board.led,[2,0,3,7,11,22,33]);
+    assert.ok(d.rgbUndo);
+    await d.undoRGB();
+    assert.deepEqual(board.led,before);
+    assert.deepEqual(board.writes.map(b=>b[0]),[7,7]);
+    assert.equal(d.rgbUndo,false);
+    await d.close();
+  }
+});
+test('R68 usage 1 remains travel-only on either accepted USB identity',async()=>{
+  for (const pid of [0x502d,0x5029]) {
+    const {board,d}=fake(3650,1);
+    board.productId=pid;
+    assert.equal(await d.inspect(),null);
+    assert.equal(d.travelAvailable,true);
+    assert.equal(d.rgbLight,null);
+    assert.equal(d.rgbEffects.length,0);
+    await assert.rejects(d.applyRGB({}),/verified RGB/);
+    assert.equal(board.writes.length,0);
+    await d.close();
+  }
+});
+test('R68 RGB sessions reject an identity change even between accepted USB alternatives',async()=>{
+  for (const [before,after] of [[0x502d,0x5029],[0x5029,0x502d]]) {
+    const {board,d}=fake(3650);
+    board.productId=before;
+    await d.inspect();
+    const target={...d.rgbLight,bright:2};
+    board.productId=after;
+    await assert.rejects(d.applyRGB(target),/identity|interface|changed/i);
+    assert.equal(board.writes.length,0);
+    assert.equal(d.rgbLight,null);
+    assert.equal(d.rgbUndo,false);
+    await assert.rejects(d.applyRGB(target),/verified RGB/);
+    await d.close();
+  }
+});
 test('alternate palettes, rainbow inversion, options and canonical white', async()=>{
   for(const id of [2650,2938,2942,2964]) {
     const {board,d}=fake(id);
