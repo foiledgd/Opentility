@@ -23,16 +23,16 @@ const css = 'ui studio advanced macros lighting universal attackting presets lab
   .split(' ').map(name=> src(name+'.css')).join('\n');
 const stylePath = emit('styles','css',transformSync(css,{loader:'css',minify:true}).code);
 const assets = {
-  APP_VERSION:'7.1.2',
+  APP_VERSION:'7.2.1',
   MARK:read('public/favicon.svg').replace('#FFD45C','currentColor'),
   LICENSES:[src('credits.txt'),read('public/OFL.txt'),src('vendor/THREE-LICENSE.txt')].join('\n'),
 };
 const declarations = Object.entries(assets).map(([k,v])=>'const '+k+'='+JSON.stringify(v)+';').join('\n');
 const schema = read('lib/preset-schema.js').replace(/export\s*\{\s*validPreset\s*\};?\s*$/,'');
 const main = [
-  scripts('aula-layouts aula-standard aula-pro aula boards extras wooting wooting-rgb attack-rgb lamp-array via-hid device mouse-core mouse-hid mouse-razer mouse-hardware'),
+  scripts('aula-layouts aula-standard aula-pro aula boards extras wooting wooting-rgb attack-rgb r68-side-light lamp-array via-hid device mouse-core mouse-hid mouse-razer mouse-hardware'),
   "(()=>{ 'use strict';",
-  declarations, schema, scripts('assets model views sync actions studio advanced macros lighting catalog padmath presets input-state universal shell lab gradient transfer clonekey gear preset-code community-feed community-data community motion capabilities remap picker flames mainstream budget enthusiast via-lights via-definitions via brands via-editor hardware browser usb-picker cloud-profiles vault accounts manager support advanced-presets changelog mouse mouse-rgb profile-history aula-editor'),
+  declarations, schema, scripts('assets model views sync actions studio advanced macros lighting r68-side-light-ui catalog padmath presets input-state universal shell lab gradient transfer clonekey gear preset-code community-feed community-data community motion capabilities remap picker flames mainstream budget enthusiast via-lights via-definitions via brands via-editor hardware browser usb-picker cloud-profiles vault accounts manager support advanced-presets changelog mouse mouse-rgb profile-history aula-editor'),
   "boot();})();"
 ].join('\n;\n');
 const jsPath=emit('app','js',transformSync(main,{loader:'js',target:'es2022',minify:true,legalComments:'inline'}).code);
